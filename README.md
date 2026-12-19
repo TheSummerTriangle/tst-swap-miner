@@ -88,7 +88,16 @@ See the [console guide](docs/CONSOLE.md).
 
 ## Performance
 
-Measured on one GeForce RTX 3080 12 GB, mining live to a [MicroPool](docs/MICROPOOL.md) for ten minutes, with the original qualified release packages:
+<!-- BENCH-README:START -->
+<p align="center">
+  <img src="docs/assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.17 (partial); RTX 3090 24 GB 15.99; RTX 3080 12 GB 15.44 (live, Linux); RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24. RTX 5060 8 GB has no measurement." width="640">
+</p>
+<!-- BENCH-README:END -->
+
+Eleven GPUs, completed Cuckaroo29s graphs per second. Each card ran the Linux release package for about ten minutes at stock settings, and every graph was checked against a golden reference. Hatched bars are partial or preliminary. The purple bar is a live mining session, which is a different measurement.
+Energy efficiency, steady rates, status of each card and method: **[Benchmarks](docs/BENCHMARKS.md)**.
+
+**Live mining on an RTX 3080 12 GB**, ten minutes to a [MicroPool](docs/MICROPOOL.md), with the original qualified release packages:
 
 | Package | Graph rate | Accepted / rejected | Duration |
 |---|---:|---:|---:|
@@ -101,14 +110,14 @@ The Linux session averaged 342 W of board power. They are not a head-to-head com
 and **TST makes no comparison with other miners**.
 
 These numbers describe the original release packages. The complete historical results, including the earlier Windows coin-layer package, are preserved in the [benchmark documentation](docs/BENCHMARKS.md#retained-release-results). The newest setup and console work has not had a full benchmark campaign.
-Sources and method: [development status](docs/DEVELOPMENT-STATUS.md#hardware-and-performance), [benchmark methodology](docs/BENCHMARKS.md).
+Sources and method: [development status](docs/DEVELOPMENT-STATUS.md#hardware-and-performance), [benchmark methodology](docs/BENCHMARKS.md#measurement-protocol).
 
 ## Hardware
 
 | GPU | Windows x64 | Linux x86_64 |
 |---|---|---|
 | **GeForce RTX 3080, 12 GB** | Qualified | Qualified |
-| Other GeForce RTX 30, 40 and 50 cards | Built for; not yet verified on hardware | Built for; not yet verified on hardware |
+| Other GeForce RTX 30, 40 and 50 cards | Built for; not yet verified on hardware | Standalone solver benchmarks passed on several models ([results](docs/BENCHMARKS.md)); live mining not yet verified |
 | AMD and other vendors, mixed-vendor and multi-GPU rigs | Not supported | Not supported |
 
 Detecting a card is not a support claim, and the miner reports what it finds without claiming more.

@@ -17,7 +17,7 @@ fails, notes = [], []
 GUIDES = ["INSTALLATION", "QUICK-START", "CONFIGURATION", "HARDWARE", "THERMAL-PROTECTION",
           "TROUBLESHOOTING", "MICROPOOL", "GETTING-STARTED", "README"]
 PAGES = [ROOT / "README.md"] + [ROOT / "docs" / f"{g}.md" for g in GUIDES] + [
-    ROOT / "docs/CONSOLE.md"]
+    ROOT / "docs/CONSOLE.md", ROOT / "docs/BENCHMARKS.md"]
 NEW_TEXT = [ROOT / "README.md"] + [ROOT / "docs" / f"{g}.md" for g in GUIDES if g != "CONFIGURATION"]
 
 
@@ -159,6 +159,13 @@ for historical in ("15.6088", "304 / 0", "15.51838", "282 / 0", "15.441463", "14
 if "15.61 g/s" in readme or "304 / 0" in readme:
     fails.append("README must show one benchmark per operating system")
 notes.append("claim-discipline rules applied; README shows one result per OS and complete history is preserved")
+
+# 4b. benchmark charts, table and README summary are generated from docs/benchmarks/results.csv
+import subprocess
+gen = subprocess.run([sys.executable, "-I", str(ROOT / "docs/benchmarks/make_benchmarks.py"), "--check"], capture_output=True, text=True)
+if gen.returncode != 0:
+    fails.append("benchmark outputs out of date: " + gen.stdout.strip().replace("\n", "; "))
+notes.append("benchmark charts, table and README summary match docs/benchmarks/results.csv")
 
 # 5. no roadmap or agent guidance in front-door navigation
 for f in (ROOT / "README.md", ROOT / "docs/README.md"):
