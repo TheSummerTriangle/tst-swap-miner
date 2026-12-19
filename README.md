@@ -95,8 +95,9 @@ Measured on one GeForce RTX 3080 12 GB, mining live to a [MicroPool](docs/MICROP
 | Windows x64 (final coin-layer build) | 15.52 g/s | 282 / 0 | 600 s |
 | Linux x86_64 | 15.44 g/s | 145 / 0 | 600 s |
 
+Both are separate 10-minute MicroPool sessions on an RTX 3080 12 GB.
 `g/s` is completed Cuckaroo29s graphs per second, counting current-job work only. Drivers: 621.01 for Windows, 620.70.10 for Linux.
-The Linux session averaged 342 W of board power. These are separate sessions, not a head-to-head comparison,
+The Linux session averaged 342 W of board power. They are not a head-to-head comparison,
 and **TST makes no comparison with other miners**.
 
 These numbers describe the original release packages. The complete historical results, including the earlier Windows coin-layer package, are preserved in the [benchmark documentation](docs/BENCHMARKS.md#retained-release-results). The newest setup and console work has not had a full benchmark campaign.
@@ -137,6 +138,16 @@ built to work with this miner. It is a separate project that is still in develop
 
 Questions and bug reports: [open an issue](https://github.com/TheSummerTriangle/tst-swap-miner/issues).
 Please include the output of `tst-swap-miner --diagnostics`. It is a local report that redacts credentials and never starts mining.
+
+## Support development
+
+TST Swap Miner is free, open-source and permanently zero developer fee. Voluntary donations help support continued development and hardware testing.
+
+Swap (XWP) donation address:
+
+```text
+fh2xTahFo6LTcHrFd6sDUaXiXn4u8TLQbQKRAXM3TouvZDhsaX3UMgFce2nFuKwmQAGpB8p3hU7c6A63dh3hLNsb1pMCXCwhH
+```
 
 ## License
 
