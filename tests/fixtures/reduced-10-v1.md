@@ -10,7 +10,8 @@ based on Tromp's licensed graph-search algorithm and Swap key/edge generation.
 - Data: [reduced-10-v1.txt](reduced-10-v1.txt), three lines: seed, nonce, edges.
 - Generation command: `tst-solve --run --seed 0 --edge-bits 10 --graphs 64`.
   This one bounded run completed 64 graphs and actually found two cycles; the
-  first was retained here. See the [raw receipt](../../benchmarks/phase1b-smoke.json).
+  first was retained here. The raw receipt is retained in the original
+  development repository (see [Provenance](../../docs/PROVENANCE.md)).
 - Replaying this specific graph produces the recorded candidate deterministically.
   CTest verifies it with the official Swap v3.4.1 algorithm compiled with only
   `EDGEBITS` changed from 29 to 10. Original upstream source/revision and exact

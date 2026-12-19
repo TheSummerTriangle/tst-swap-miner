@@ -29,6 +29,6 @@ The snapshot leaves out material that is not needed to build, verify or use the 
 
 Kept on purpose: all production source, tests, `tools/`, the full `research/x10.17-relay/` recipes that the release build reads, third-party sources and licenses, qualification summaries (hardware matrix, Windows qualification, CUDA validation, Sentinel, `LINUX-QUALIFICATION.json`), the privacy and license audits, and `ROADMAP.md`, which the pinned workspace lock hashes.
 
-## Known gaps carried over from the source
+## Documentation link repair
 
-A few historical documents link to pages that were already missing in the source repository (for example `CUDA-TRIMMING.md`, `research/x10/`). They were not repaired here.
+Historical documents that linked to pages already missing in the source repository (for example `CUDA-TRIMMING.md`, `research/x10/`) now point to retained documentation in this repository or describe those items as receipts held in the original development repository. The complete historical benchmark results are preserved in [Benchmarks](BENCHMARKS.md#retained-release-results) and [Development status](DEVELOPMENT-STATUS.md#hardware-and-performance); the README shows one result per operating system.

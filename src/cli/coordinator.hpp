@@ -27,7 +27,7 @@ struct Info {
 std::string stable_host_id();
 
 // Read-only, versioned miner-side telemetry contract for the TST GPU
-// Control Center (tst-gpu) on Polaris. Consumes the Observatory response
+// Control Center (tst-gpu). Consumes the Observatory response
 // envelope; no coordinator mutation or lease operation is exposed.
 std::string json(std::string_view observatory_json, const Info& info);
 

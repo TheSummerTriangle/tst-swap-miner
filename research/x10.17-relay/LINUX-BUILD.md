@@ -50,7 +50,7 @@ Inputs and pins (the script verifies every one):
   `tail_pipeline.hpp` `007180a7…`, `mean_c29.relay.cu` `f43dbcdd…`,
   `mean_c29.mem8.relay.cu` `9488de24…`, and the same alias sources.
 - TARI r39d: `mean_c29.cu` `13baba06…`, `rp044_seeda_tu.cu` `748e3e4b…`,
-  `rp042_trc_schedule.h` `0b001cb6…`, `rp042_seeda_kernel.orig.cu` `e90b59e6…`,
+  `rp042_trc_schedule.h` `0b001cb6…`, `rp042_seeda_kernel.orig.cu` `1258a0e8…`,
   `rp043_msvc_compat.h` `c3629910…`, `x10_cycle_search.padfix.h` `6dececef…`.
   The base tree supplies `gpu_compat.h` `96c4e006…`, `seeda_checkpoint.h`
   `58603757…`, `compat/unistd.h` `d071537…`, and the pinned cuckoo sources.

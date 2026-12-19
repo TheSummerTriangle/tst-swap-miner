@@ -1,8 +1,20 @@
 # Benchmark methodology
 
-This document defines measurement methodology; it is not a results ledger. The original Phase 0 statement that no TST Swap Miner measurements existed is historical. The project now has retained single-GPU release and research receipts (see [README](../README.md), miner PR #27, and the TST research archive). Those receipts remain scoped to their exact hardware, artifacts and measurement type. No multi-GPU measurement exists.
+This document defines measurement methodology and retains the complete historical release results. The original Phase 0 statement that no TST Swap Miner measurements existed is historical. The project now has retained single-GPU release and research receipts (see [README](../README.md), miner PR #27, and the TST research archive). Those receipts remain scoped to their exact hardware, artifacts and measurement type. No multi-GPU measurement exists.
 
 Correctness is an entry gate. Benchmarks must be explicitly authorized, bounded and supervised; listing a GPU as available does not authorize a mining run or production pause.
+
+## Retained release results
+
+The [README](../README.md) shows one benchmark per operating system. The complete historical RTX 3080 12 GB live MicroPool release results are preserved here and in [Development status](DEVELOPMENT-STATUS.md#hardware-and-performance).
+
+| RTX 3080 12G live pool result | Current-job g/s | Accepted / rejected | Duration | Driver |
+|---|---:|---:|---:|---|
+| Windows initial package ([#21](https://github.com/TheSummerTriangle/tst-miner/pull/21)) | 15.6088 | 304 / 0 | 600.109 s | 621.01 |
+| Windows final XWP coin-layer package ([#25 acceptance](https://github.com/TheSummerTriangle/tst-research/issues/24#issuecomment-7669269807)) | 15.51838 | 282 / 0 | 600.127 s | 621.01 |
+| Linux x86_64 ([#27](https://github.com/TheSummerTriangle/tst-miner/pull/27)) | 15.441463 | 145 / 0 | 600.073 s | 620.70.10 |
+
+All three were measured on one GeForce RTX 3080 12 GB mining live to a MicroPool for ten minutes. `g/s` is completed Cuckaroo29s graphs per second, counting current-job work only. The Linux run measured 15.818084 solver starts/s and 342.489 W average board power. These are separate sessions, not a paired Windows-versus-Linux comparison, and TST makes no comparison with other miners. The newest setup and console work has not had a full benchmark campaign.
 
 ## Correctness before throughput
 

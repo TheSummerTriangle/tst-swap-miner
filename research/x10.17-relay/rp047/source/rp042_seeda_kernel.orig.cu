@@ -5,7 +5,7 @@
 // with a per-variant register policy without touching the other production
 // kernels.  It is the Phase 1 compile-only screen for TRC-S and the C16 control.
 //
-// Build (Atlas / CUDA 13.5; production flags except the register policy):
+// Build (CUDA 13.5; production flags except the register policy):
 //   Control (C16, production 64-register cap):
 //     nvcc -c -O3 -std=c++20 -arch=sm_86 -DXBITS=7 -DIDXSHIFT=9 \
 //       -DPROOFSIZE=32 -DSEEDA_TRC_S=0 -DSEEDA_TPB=512 -DSEEDA_BPSM=2 \
@@ -19,7 +19,7 @@
 //   TRC-63 @3x128 (expected to fail the 3-CTA register budget):
 //     nvcc -c ... -DSEEDA_TRC_S=63 -DSEEDA_TPB=128 -DSEEDA_BPSM=3 ...
 //
-// Host occupancy check (run on the GPU host):
+// Host occupancy check (run on a GPU host):
 //     nvcc ... -DRP042_HOST_CHECK -o seeda_check rp042_seeda_kernel.cu
 //     ./seeda_check
 //

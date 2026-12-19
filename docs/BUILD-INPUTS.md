@@ -28,7 +28,7 @@ SHA-256, license, redistribution decision, public availability and required use
 Key pins:
 
 - TST RP-047 anchors: `CMakeLists.rp047.txt` `e9950df6…`, `rp042_trc_schedule.h`
-  `0b001cb6…`, `rp042_seeda_kernel.orig.cu` `e90b59e6…`,
+  `0b001cb6…`, `rp042_seeda_kernel.orig.cu` `1258a0e8…`,
   `rp044_seeda_tu.cu` `748e3e4b…`, `rp043_msvc_compat.h` `c3629910…`,
   `x10_cycle_search.padfix.h` `6decece…`.
 - TARI upstream commit `5c46f20dcc85ecd60a3e4187773373504f3e2ed3`:

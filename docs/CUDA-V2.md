@@ -7,7 +7,7 @@ interface. V1's best direct-endpoint option is the performance comparator.
 
 ## Architectural decision
 
-Reuse [prior competition/source research](COMPETITIVE-BASELINE.md) and the retained
+Reuse the prior competition and source research in [Upstream research](UPSTREAM.md) and the retained
 positive nonce-41 proof. The operator's [original RTX 3080 review](https://1stminingrig.com/rtx-3080-mining-hashrate-review/)
 reports XWP 15.5 graphs/s at 350 W and 15.0 at 260 W. These historical claims
 lack a reproducible miner/version, graph/yield counters and measurement window;
@@ -179,8 +179,9 @@ are conservative bounds and differ because V2 has no V1 active-ID compaction.
 Exact equality is established separately by the native differentials. Maximum
 sampled benchmark temperature 49.97°C; VRAM returns to 0 MiB. Peaks are sampled
 lower bounds. Solver-clock rates agree with observed rates within 0.7%.
-Machine-readable [receipt](../benchmarks/phase2d-cuda-v2.json) retains results;
-raw logs/telemetry and scripts remain in private toolchain receipts.
+The machine-readable receipt retains these results and the raw logs/telemetry and
+scripts remain in the original development repository's private toolchain receipts
+(see [Provenance](PROVENANCE.md)).
 
 V2 improves aggregate throughput **27.73%** and graphs/J **71.42%**, with mean
 board power **25.48% lower** and essentially unchanged VRAM. **The 3 graphs/s

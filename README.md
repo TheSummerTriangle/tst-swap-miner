@@ -92,15 +92,14 @@ Measured on one GeForce RTX 3080 12 GB, mining live to a [MicroPool](docs/MICROP
 
 | Package | Graph rate | Accepted / rejected | Duration |
 |---|---:|---:|---:|
-| Windows x64 | 15.61 g/s | 304 / 0 | 600 s |
-| Windows x64, final coin-layer build | 15.52 g/s | 282 / 0 | 600 s |
+| Windows x64 (final coin-layer build) | 15.52 g/s | 282 / 0 | 600 s |
 | Linux x86_64 | 15.44 g/s | 145 / 0 | 600 s |
 
-`g/s` is completed Cuckaroo29s graphs per second, counting current-job work only. Drivers: 621.01 for the first Windows package, 620.70.10 for Linux.
+`g/s` is completed Cuckaroo29s graphs per second, counting current-job work only. Drivers: 621.01 for Windows, 620.70.10 for Linux.
 The Linux session averaged 342 W of board power. These are separate sessions, not a head-to-head comparison,
 and **TST makes no comparison with other miners**.
 
-These numbers describe the original release packages. The newest setup and console work has not had a full benchmark campaign.
+These numbers describe the original release packages. The complete historical results, including the earlier Windows coin-layer package, are preserved in the [benchmark documentation](docs/BENCHMARKS.md#retained-release-results). The newest setup and console work has not had a full benchmark campaign.
 Sources and method: [development status](docs/DEVELOPMENT-STATUS.md#hardware-and-performance), [benchmark methodology](docs/BENCHMARKS.md).
 
 ## Hardware

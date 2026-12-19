@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Offline host validation for the dual-worker search relay. No CUDA, no Atlas.
+# Offline host validation for the dual-worker search relay. No CUDA, no GPU host.
 # Stages the pinned X10.17 + padfix reference from a local tst-research checkout
 # (X10_ARCHIVE),
 # verifies every reference hash, then builds and runs the plain, ASan/UBSan and

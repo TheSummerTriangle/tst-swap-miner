@@ -146,13 +146,19 @@ required = [
 for pat, what in required:
     if not re.search(pat, readme):
         fails.append(f"README missing {what}")
-# performance figures must match the retained status table
+# performance figures must match the retained status and benchmark tables
 status = (ROOT / "docs/DEVELOPMENT-STATUS.md").read_text(encoding="utf-8")
-for shown, source in (("15.61", "15.6088"), ("15.52", "15.51838"), ("15.44", "15.441463"),
-                      ("304 / 0", "304 / 0"), ("282 / 0", "282 / 0"), ("145 / 0", "145 / 0")):
+benchmarks = (ROOT / "docs/BENCHMARKS.md").read_text(encoding="utf-8")
+for shown, source in (("15.52", "15.51838"), ("15.44", "15.441463"),
+                      ("282 / 0", "282 / 0"), ("145 / 0", "145 / 0")):
     if shown not in readme or source not in status:
         fails.append(f"performance figure {shown} not matched to DEVELOPMENT-STATUS ({source})")
-notes.append("claim-discipline rules applied; performance figures match the retained table")
+for historical in ("15.6088", "304 / 0", "15.51838", "282 / 0", "15.441463", "145 / 0"):
+    if historical not in status or historical not in benchmarks:
+        fails.append(f"historical performance figure {historical} missing from status/benchmark records")
+if "15.61 g/s" in readme or "304 / 0" in readme:
+    fails.append("README must show one benchmark per operating system")
+notes.append("claim-discipline rules applied; README shows one result per OS and complete history is preserved")
 
 # 5. no roadmap or agent guidance in front-door navigation
 for f in (ROOT / "README.md", ROOT / "docs/README.md"):

@@ -1,6 +1,6 @@
 # CUDA Cuckaroo29s solver (Phase 2A)
 
-> **Historical phase note (2026-12-03).** The solver has since been packaged and qualified for single-GPU Windows/Linux SCH1-64K releases on the tested RTX 3080 12 GB configuration (PRs #21/#27/#28). The full-size execution and release evidence are in PRODUCTION-HANDOFF.md, [LINUX-BUILD](../research/x10.17-relay/LINUX-BUILD.md) and [README](../README.md). This phase note is retained for the design lineage; it is not the current release boundary. Multi-GPU is not implemented.
+> **Historical phase note (2026-12-03).** The solver has since been packaged and qualified for single-GPU Windows/Linux SCH1-64K releases on the tested RTX 3080 12 GB configuration (PRs #21/#27/#28). The full-size execution and release evidence are retained in the original development repository's production handoff, [LINUX-BUILD](../research/x10.17-relay/LINUX-BUILD.md) and [README](../README.md). This phase note is retained for the design lineage; it is not the current release boundary. Multi-GPU is not implemented.
 
 Source implements GPU generation/trimming, CPU recovery and CPU verification.
 Native compilation and reduced 10/12-bit execution now pass on the RTX 3080 12 GB
@@ -9,7 +9,7 @@ initialization is blocked by the WDDM debugger configuration, so acceptance rema
 partial. At that phase, no full-size execution, mainnet compatibility or
 performance claim followed. The authoritative mainnet fixture gate was open at
 that phase; later single-GPU release qualification is recorded separately in
-PRODUCTION-HANDOFF.md and PR #27. The node remains suspended.
+the original development repository's production handoff and PR #27. The node remains suspended.
 
 ## Foundation and exact Swap rules
 
@@ -188,9 +188,11 @@ Earlier host-only limitations describe those individual tests, not a native pass
 ## Phase 2B.1
 
 SM 8.6 uses bounded same-stream trimming batches; the legacy path remains
-selectable. See [trimming measurements and validation](CUDA-TRIMMING.md).
+selectable. The trimming measurements and validation receipt are retained in the
+original development repository; see [Provenance](PROVENANCE.md).
 
 ## Phase 2B.2
 
 SM 8.6 now compacts active edge IDs within existing allocations; dense batched
-trimming remains selectable. See [compaction results](CUDA-COMPACTION.md).
+trimming remains selectable. Compaction results are retained in the original
+development repository; see [Provenance](PROVENANCE.md).

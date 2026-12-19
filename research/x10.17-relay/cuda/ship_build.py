@@ -116,7 +116,7 @@ POOL_RUNTIME_OVERLAY = {
 TARI_MEAN_SHA = "13baba0607637a1695bb526897d33315777d875cea80071b0108762002dc569e"
 ANCHORS = {
     ROOT / "source" / "rp042_trc_schedule.h": "0b001cb6ca7a8cbacdb40b3f861b5b7a2dc11851796c1b17672ef4e5d5821eac",
-    ROOT / "source" / "rp042_seeda_kernel.orig.cu": "e90b59e6821a501d82206b3e4f436c73ead8299a158d34eb7908c58d645c8f7c",
+    ROOT / "source" / "rp042_seeda_kernel.orig.cu": "1258a0e80f9ab9d1a9f6c7f6cc7d21600f8e2533df5010a3de96c8b8e6414def",
     ROOT / "source" / "rp044_seeda_tu.cu": "748e3e4b20a3b167bfe9f63f00c53e7c4ac8c7fdded0ee268a946f6dcff61d95",
     ROOT / "source" / "rp043_msvc_compat.h": "c362991042215c6669b66fbd1a8d998caf6fa19b1100129681e1eb5f88f5bf3f",
     ROOT / "source" / "x10_cycle_search.padfix.h": "6dececef8f1331fb6286384f29ebcf438a68265aca818929dc720e859d3425b5",

@@ -278,7 +278,8 @@ the separate mainnet fixture gate remains open. See [CUDA.md](CUDA.md).
 classification, inspired by the already admitted Tromp two-bit counting technique.
 No bucket/shared-memory implementation or new upstream source is copied. Existing
 GPL-2.0-or-later election and notices apply. The measured regression is opt-in
-only; see [CUDA-LOCALITY.md](CUDA-LOCALITY.md).
+only; its retained measurements are in the original development repository (see
+[Provenance](PROVENANCE.md)).
 
 Phase 2B.5 further adapts the admitted Tromp `mean.cu::Round` bucket-local shared
 degree table and alternating leaf filter, retaining its GPL-2.0-or-later option
@@ -347,19 +348,20 @@ sources and the source tree's normal CUDA build dependencies. Apply the patch
 to the pinned source with its GPL and third-party notices intact. No upstream
 binary, pool code, vendor archive, or toolchain is distributed on this branch.
 
-X10.2 adds [a second patch](../research/x10/x10-exact.patch) against the same
+X10.2 adds a second patch against the same
 pinned source after the X10.1 guards. It modifies `mean_c29.cu`, `graph.hpp`
 and `compress.hpp`, all within the documented Tromp/Vadura GPL-2.0-or-later
 derivation. The patch retains the original headers and notices in the source
 tree. The original TST CUDA V2 and consensus sources are linked as the bounded
-same-job fallback and proof verifier. See [X10.2](X10-EXACT.md) for build and
-qualification details.
+same-job fallback and proof verifier. Build and qualification details for X10.2
+are retained in the original development repository (see [Provenance](PROVENANCE.md)).
 
-X10.3 applies [`x10-async.patch`](../research/x10/x10-async.patch) after
+X10.3 applies `x10-async.patch` after
 the two X10.2 patches. It refactors the same `mean_c29.cu` host search
 into `x10_cycle_search.hpp` under the same GPL-2.0-or-later alternative.
 The extracted source retains Tromp/Vadura attribution.
 
 X10.4 activates the admitted `seeda_checkpoint.h` template and the pinned
 `mean_c29.cu` SeedA checkpoint entry point with C16 on SM 8.6. These files
-retain their GPL-2.0-or-later notices. [X10.4 results](X10-AMPERE.md)
+retain their GPL-2.0-or-later notices. X10.4 source and measurements are retained
+in the original development repository (see [Provenance](PROVENANCE.md)).

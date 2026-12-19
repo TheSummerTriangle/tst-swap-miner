@@ -2,7 +2,7 @@
 // Copyright (c) 2026 TST Miner contributors
 //
 // Deterministic host checks for the dual-worker search relay and the pinned
-// X10.17 + padfix reference. No CUDA, no Atlas, no hardware.
+// X10.17 + padfix reference. No CUDA, no GPU host, no hardware.
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
