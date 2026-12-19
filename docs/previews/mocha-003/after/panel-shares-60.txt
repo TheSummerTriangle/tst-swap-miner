@@ -1,0 +1,13 @@
+-- Session -------------------------------------------------
+  Accepted       248
+  Rejected       0
+  Stale          0
+  Lost           0
+
+-- Worker --------------------------------------------------
+  Submitted      248
+  Verified       248
+  Latency        11 ms
+  Accepted shares are pool shares, not confirmed blocks.
+
+------------------------------------------------------------

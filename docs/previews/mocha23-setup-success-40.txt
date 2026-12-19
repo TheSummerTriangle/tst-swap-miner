@@ -1,0 +1,23 @@
+  TST MINER  -  Mocha 2.3 setup  COMPLETE
+ ---------------------------------------
+                                        
+  Setup complete                        
+                                        
+  Configuration saved and validated.    
+                                        
+                                        
+  File          ~/.config/tst-miner/conf
+                ig.json                 
+  Profile       default                 
+  Start mining  ./tst-miner --run       
+                --config                
+                "~/.config/tst-miner/con
+                fig.json" --profile     
+                "default"               
+                                        
+   Mining never starts automatically.   
+   Run --diagnostics for a local health 
+   check.                               
+                                        
+ ---------------------------------------
+  Press Enter to exit                   

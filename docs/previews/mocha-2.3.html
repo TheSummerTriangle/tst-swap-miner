@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TST Miner Mocha 2.3 setup and diagnostics previews</title>
+<style>
+body{background:#11111b;color:#cdd6f4;font-family:system-ui,sans-serif;margin:0;padding:32px}
+h1{color:#cba6f7;font-weight:600} h2{color:#89b4fa;font-size:15px;margin:30px 0 8px}
+pre.terminal{background:#1e1e2e;border:1px solid #313244;border-radius:10px;padding:18px;
+  overflow-x:auto;font:13px/1.45 "JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:pre-wrap;max-width:1200px}
+.note{color:#7f849c;max-width:900px;line-height:1.5}
+</style></head><body>
+<h1>TST Miner - Mocha 2.3 setup and diagnostics previews</h1>
+<p class="note">Generated from the CPU-only display harness with synthetic states. The
+same renderer draws the interactive wizard and the diagnostics report. Previews include
+error, cancellation and successful completion states at 40/60/80 columns plus ASCII/colorless
+fallbacks. No GPU, driver, pool, node, coordinator or user configuration was contacted.</p>
+<h2>Setup - Welcome and compatibility - 40 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#9399b2"> STEP 1 OF 12</span><span style="color:#cdd6f4">                          </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#b4befe">Welcome to TST Miner</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">A zero-fee Swap (XWP) Cuckaroo29s</span><span style="color:#cdd6f4">     </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">miner. This wizard only writes a</span><span style="color:#cdd6f4">      </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">configuration; it never starts</span><span style="color:#cdd6f4">        </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">mining, allocates a solver workspace</span><span style="color:#cdd6f4">  </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">or changes clocks, voltage, fans or</span><span style="color:#cdd6f4">   </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">power limits.</span><span style="color:#cdd6f4">                         </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Enter: guided setup.   a: advanced</span><span style="color:#cdd6f4">    </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">defaults.   Esc: cancel.</span><span style="color:#cdd6f4">              </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#9399b2"> GPU / driver      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Detected RTX 3080</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#cdd6f4">                     </span><span style="color:#cdd6f4">12288 MiB.</span><span style="color:#cdd6f4">        </span>
+ <span style="color:#cdd6f4">                     </span><span style="color:#cdd6f4">Recommended</span><span style="color:#cdd6f4">       </span>
+ <span style="color:#cdd6f4">                     </span><span style="color:#cdd6f4">layout: 12g.</span><span style="color:#cdd6f4">      </span>
+ <span style="color:#9399b2"> Recommended layout</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">12g</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#9399b2">Configuration target:</span><span style="color:#cdd6f4">                </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#9399b2">~/.config/tst-miner/config.json</span><span style="color:#cdd6f4">      </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#9399b2"> Enter confirm  ·  Left back  ·  Esc</span><span style="color:#cdd6f4">   </span>
+ <span style="color:#9399b2"> cancel</span><span style="color:#cdd6f4">                                </span>
+</pre>
+<h2>Setup - Welcome and compatibility - 60 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3 setup</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">STEP 1 OF 12</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#b4befe">Welcome to TST Miner</span><span style="color:#cdd6f4">                                      </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">A zero-fee Swap (XWP) Cuckaroo29s miner. This wizard only</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">writes a configuration; it never starts mining, allocates</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">a solver workspace or changes clocks, voltage, fans or</span><span style="color:#cdd6f4">    </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">power limits.</span><span style="color:#cdd6f4">                                             </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Enter: guided setup.   a: advanced defaults.   Esc:</span><span style="color:#cdd6f4">       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">cancel.</span><span style="color:#cdd6f4">                                                   </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#9399b2"> GPU / driver      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Detected RTX 3080 12288 MiB.</span><span style="color:#cdd6f4">          </span>
+ <span style="color:#cdd6f4">                     </span><span style="color:#cdd6f4">Recommended layout: 12g.</span><span style="color:#cdd6f4">              </span>
+ <span style="color:#9399b2"> Recommended layout</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">12g</span><span style="color:#cdd6f4">                                   </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#9399b2">Configuration target: ~/.config/tst-miner/config.json</span><span style="color:#cdd6f4">    </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#9399b2"> Enter confirm  ·  Left back  ·  Esc cancel</span><span style="color:#cdd6f4">                </span>
+</pre>
+<h2>Setup - Welcome and compatibility - 40 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3               
+  STEP 1 OF 12                          
+ ---------------------------------------
+                                        
+  Welcome to TST Miner                  
+                                        
+  A zero-fee Swap (XWP) Cuckaroo29s     
+  miner. This wizard only writes a      
+  configuration; it never starts        
+  mining, allocates a solver workspace  
+  or changes clocks, voltage, fans or   
+  power limits.                         
+                                        
+  Enter: guided setup.   a: advanced    
+  defaults.   Esc: cancel.              
+                                        
+  GPU / driver        Detected RTX 3080 
+                      12288 MiB.        
+                      Recommended       
+                      layout: 12g.      
+  Recommended layout  12g               
+                                        
+   Configuration target:                
+   ~/.config/tst-miner/config.json      
+                                        
+ ---------------------------------------
+  Enter confirm  -  Left back  -  Esc   
+  cancel                                
+</pre>
+<h2>Setup - Welcome and compatibility - 60 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3 setup  STEP 1 OF 12               
+ -----------------------------------------------------------
+                                                            
+  Welcome to TST Miner                                      
+                                                            
+  A zero-fee Swap (XWP) Cuckaroo29s miner. This wizard only 
+  writes a configuration; it never starts mining, allocates 
+  a solver workspace or changes clocks, voltage, fans or    
+  power limits.                                             
+                                                            
+  Enter: guided setup.   a: advanced defaults.   Esc:       
+  cancel.                                                   
+                                                            
+  GPU / driver        Detected RTX 3080 12288 MiB.          
+                      Recommended layout: 12g.              
+  Recommended layout  12g                                   
+                                                            
+   Configuration target: ~/.config/tst-miner/config.json    
+                                                            
+ -----------------------------------------------------------
+  Enter confirm  -  Left back  -  Esc cancel                
+</pre>
+<h2>Setup - Validation error and correction - 40 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#9399b2"> STEP 2 OF 12</span><span style="color:#cdd6f4">                          </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#b4befe">Primary mining pool</span><span style="color:#cdd6f4">                   </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Enter the host and port of your</span><span style="color:#cdd6f4">       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">primary Swap pool.</span><span style="color:#cdd6f4">                    </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4">   </span><span style="color:#cdd6f4">https://pool.example</span><span style="color:#cba6f7">▌</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#f38ba8"> ! </span><span style="color:#f38ba8">Use HOST:PORT without a scheme or</span><span style="color:#cdd6f4">   </span>
+ <span style="color:#f38ba8"> ! </span><span style="color:#f38ba8">path.</span><span style="color:#cdd6f4">                               </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">Example: pool.example:3333  -  never</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">include a URL scheme or credentials</span><span style="color:#cdd6f4">  </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#9399b2"> Enter confirm  ·  Left back  ·  Esc</span><span style="color:#cdd6f4">   </span>
+ <span style="color:#9399b2"> cancel</span><span style="color:#cdd6f4">                                </span>
+</pre>
+<h2>Setup - Validation error and correction - 60 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3 setup</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">STEP 2 OF 12</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#b4befe">Primary mining pool</span><span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Enter the host and port of your primary Swap pool.</span><span style="color:#cdd6f4">        </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4">   </span><span style="color:#cdd6f4">https://pool.example</span><span style="color:#cba6f7">▌</span><span style="color:#cdd6f4">                                   </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#f38ba8"> ! </span><span style="color:#f38ba8">Use HOST:PORT without a scheme or path.</span><span style="color:#cdd6f4">                 </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">Example: pool.example:3333  -  never include a URL</span><span style="color:#cdd6f4">       </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">scheme or credentials</span><span style="color:#cdd6f4">                                    </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#9399b2"> Enter confirm  ·  Left back  ·  Esc cancel</span><span style="color:#cdd6f4">                </span>
+</pre>
+<h2>Setup - Validation error and correction - 40 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3               
+  STEP 2 OF 12                          
+ ---------------------------------------
+                                        
+  Primary mining pool                   
+                                        
+  Enter the host and port of your       
+  primary Swap pool.                    
+                                        
+    https://pool.example_               
+                                        
+  ! Use HOST:PORT without a scheme or   
+  ! path.                               
+                                        
+   Example: pool.example:3333  -  never 
+   include a URL scheme or credentials  
+                                        
+ ---------------------------------------
+  Enter confirm  -  Left back  -  Esc   
+  cancel                                
+</pre>
+<h2>Setup - Validation error and correction - 60 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3 setup  STEP 2 OF 12               
+ -----------------------------------------------------------
+                                                            
+  Primary mining pool                                       
+                                                            
+  Enter the host and port of your primary Swap pool.        
+                                                            
+    https://pool.example_                                   
+                                                            
+  ! Use HOST:PORT without a scheme or path.                 
+                                                            
+   Example: pool.example:3333  -  never include a URL       
+   scheme or credentials                                    
+                                                            
+ -----------------------------------------------------------
+  Enter confirm  -  Left back  -  Esc cancel                
+</pre>
+<h2>Setup - Configuration review - 40 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#9399b2"> STEP 11 OF 12</span><span style="color:#cdd6f4">                         </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#b4befe">Review configuration</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#9399b2"> Pool       </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">pool.example:3333  +</span><span style="color:#cdd6f4">     </span>
+ <span style="color:#cdd6f4">              </span><span style="color:#cdd6f4">backup</span><span style="color:#cdd6f4">                   </span>
+ <span style="color:#9399b2"> Login      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">&lt;redacted&gt;</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#9399b2"> Worker     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">not set (x)</span><span style="color:#cdd6f4">              </span>
+ <span style="color:#9399b2"> Layout     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">auto</span><span style="color:#cdd6f4">                     </span>
+ <span style="color:#9399b2"> Guardian   </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">enabled</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#9399b2"> Observatory</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">127.0.0.1:9410</span><span style="color:#cdd6f4">           </span>
+ <span style="color:#9399b2"> Statistics </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">persistent with history</span><span style="color:#cdd6f4">  </span>
+ <span style="color:#9399b2"> Console    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">compact</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#9399b2"> Profile    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">default</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#9399b2"> Save to    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">~/.config/tst-miner/confi</span>
+ <span style="color:#cdd6f4">              </span><span style="color:#cdd6f4">g.json</span><span style="color:#cdd6f4">                   </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">t: optional bounded pool</span><span style="color:#cdd6f4">             </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">connectivity check (no login, no</span><span style="color:#cdd6f4">     </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">shares)</span><span style="color:#cdd6f4">                              </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#9399b2"> Enter confirm  ·  Left back  ·  Esc</span><span style="color:#cdd6f4">   </span>
+ <span style="color:#9399b2"> cancel</span><span style="color:#cdd6f4">                                </span>
+</pre>
+<h2>Setup - Configuration review - 60 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3 setup</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">STEP 11 OF 12</span><span style="color:#cdd6f4">              </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#b4befe">Review configuration</span><span style="color:#cdd6f4">                                      </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#9399b2"> Pool       </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">pool.example:3333  + backup</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#9399b2"> Login      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">&lt;redacted&gt;</span><span style="color:#cdd6f4">                                   </span>
+ <span style="color:#9399b2"> Worker     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">not set (x)</span><span style="color:#cdd6f4">                                  </span>
+ <span style="color:#9399b2"> Layout     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">auto</span><span style="color:#cdd6f4">                                         </span>
+ <span style="color:#9399b2"> Guardian   </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">enabled</span><span style="color:#cdd6f4">                                      </span>
+ <span style="color:#9399b2"> Observatory</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">127.0.0.1:9410</span><span style="color:#cdd6f4">                               </span>
+ <span style="color:#9399b2"> Statistics </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">persistent with history</span><span style="color:#cdd6f4">                      </span>
+ <span style="color:#9399b2"> Console    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">compact</span><span style="color:#cdd6f4">                                      </span>
+ <span style="color:#9399b2"> Profile    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">default</span><span style="color:#cdd6f4">                                      </span>
+ <span style="color:#9399b2"> Save to    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">~/.config/tst-miner/config.json</span><span style="color:#cdd6f4">              </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">t: optional bounded pool connectivity check (no login,</span><span style="color:#cdd6f4">   </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#f9e2af">no shares)</span><span style="color:#cdd6f4">                                               </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#9399b2"> Enter confirm  ·  Left back  ·  Esc cancel</span><span style="color:#cdd6f4">                </span>
+</pre>
+<h2>Setup - Configuration review - 40 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3               
+  STEP 11 OF 12                         
+ ---------------------------------------
+                                        
+  Review configuration                  
+                                        
+  Pool         pool.example:3333  +     
+               backup                   
+  Login        &lt;redacted&gt;               
+  Worker       not set (x)              
+  Layout       auto                     
+  Guardian     enabled                  
+  Observatory  127.0.0.1:9410           
+  Statistics   persistent with history  
+  Console      compact                  
+  Profile      default                  
+  Save to      ~/.config/tst-miner/confi
+               g.json                   
+                                        
+   t: optional bounded pool             
+   connectivity check (no login, no     
+   shares)                              
+                                        
+ ---------------------------------------
+  Enter confirm  -  Left back  -  Esc   
+  cancel                                
+</pre>
+<h2>Setup - Configuration review - 60 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3 setup  STEP 11 OF 12              
+ -----------------------------------------------------------
+                                                            
+  Review configuration                                      
+                                                            
+  Pool         pool.example:3333  + backup                  
+  Login        &lt;redacted&gt;                                   
+  Worker       not set (x)                                  
+  Layout       auto                                         
+  Guardian     enabled                                      
+  Observatory  127.0.0.1:9410                               
+  Statistics   persistent with history                      
+  Console      compact                                      
+  Profile      default                                      
+  Save to      ~/.config/tst-miner/config.json              
+                                                            
+   t: optional bounded pool connectivity check (no login,   
+   no shares)                                               
+                                                            
+ -----------------------------------------------------------
+  Enter confirm  -  Left back  -  Esc cancel                
+</pre>
+<h2>Setup - Cancel confirmation - 40 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3 setup</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">CANCEL</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#b4befe">Cancel setup?</span><span style="color:#cdd6f4">                         </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">No configuration will be written.</span><span style="color:#cdd6f4">     </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Existing files are left untouched.</span><span style="color:#cdd6f4">    </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">y: cancel and exit    n: return to</span><span style="color:#cdd6f4">    </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">setup</span><span style="color:#cdd6f4">                                 </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#9399b2"> n / Esc: continue  -  y: cancel</span><span style="color:#cdd6f4">       </span>
+</pre>
+<h2>Setup - Cancel confirmation - 60 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3 setup</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">CANCEL</span><span style="color:#cdd6f4">                     </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#b4befe">Cancel setup?</span><span style="color:#cdd6f4">                                             </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">No configuration will be written. Existing files are left</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">untouched.</span><span style="color:#cdd6f4">                                                </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">y: cancel and exit    n: return to setup</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#9399b2"> n / Esc: continue  -  y: cancel</span><span style="color:#cdd6f4">                           </span>
+</pre>
+<h2>Setup - Cancel confirmation - 40 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3 setup  CANCEL 
+ ---------------------------------------
+                                        
+  Cancel setup?                         
+                                        
+  No configuration will be written.     
+  Existing files are left untouched.    
+                                        
+  y: cancel and exit    n: return to    
+  setup                                 
+                                        
+ ---------------------------------------
+  n / Esc: continue  -  y: cancel       
+</pre>
+<h2>Setup - Cancel confirmation - 60 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3 setup  CANCEL                     
+ -----------------------------------------------------------
+                                                            
+  Cancel setup?                                             
+                                                            
+  No configuration will be written. Existing files are left 
+  untouched.                                                
+                                                            
+  y: cancel and exit    n: return to setup                  
+                                                            
+ -----------------------------------------------------------
+  n / Esc: continue  -  y: cancel                           
+</pre>
+<h2>Setup - Cancellation state - 40 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#9399b2"> CANCELLED</span><span style="color:#cdd6f4">                             </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#f38ba8">Setup cancelled</span><span style="color:#cdd6f4">                       </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">No configuration was written.</span><span style="color:#cdd6f4">         </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Existing files were left untouched.</span><span style="color:#cdd6f4">   </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#9399b2"> Press Enter to exit</span><span style="color:#cdd6f4">                   </span>
+</pre>
+<h2>Setup - Cancellation state - 60 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3 setup</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">CANCELLED</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#f38ba8">Setup cancelled</span><span style="color:#cdd6f4">                                           </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">No configuration was written.</span><span style="color:#cdd6f4">                             </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Existing files were left untouched.</span><span style="color:#cdd6f4">                       </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#9399b2"> Press Enter to exit</span><span style="color:#cdd6f4">                                       </span>
+</pre>
+<h2>Setup - Cancellation state - 40 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3               
+  CANCELLED                             
+ ---------------------------------------
+                                        
+  Setup cancelled                       
+                                        
+  No configuration was written.         
+                                        
+  Existing files were left untouched.   
+                                        
+ ---------------------------------------
+  Press Enter to exit                   
+</pre>
+<h2>Setup - Cancellation state - 60 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3 setup  CANCELLED                  
+ -----------------------------------------------------------
+                                                            
+  Setup cancelled                                           
+                                                            
+  No configuration was written.                             
+                                                            
+  Existing files were left untouched.                       
+                                                            
+ -----------------------------------------------------------
+  Press Enter to exit                                       
+</pre>
+<h2>Setup - Successful completion and startup command - 40 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3 setup</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">COMPLETE</span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#a6e3a1">Setup complete</span><span style="color:#cdd6f4">                        </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Configuration saved and validated.</span><span style="color:#cdd6f4">    </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#9399b2"> File        </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">~/.config/tst-miner/conf</span>
+ <span style="color:#cdd6f4">               </span><span style="color:#cdd6f4">ig.json</span><span style="color:#cdd6f4">                 </span>
+ <span style="color:#9399b2"> Profile     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">default</span><span style="color:#cdd6f4">                 </span>
+ <span style="color:#9399b2"> Start mining</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">./tst-miner --run</span><span style="color:#cdd6f4">       </span>
+ <span style="color:#cdd6f4">               </span><span style="color:#cdd6f4">--config</span><span style="color:#cdd6f4">                </span>
+ <span style="color:#cdd6f4">               </span><span style="color:#cdd6f4">&quot;~/.config/tst-miner/con</span>
+ <span style="color:#cdd6f4">               </span><span style="color:#cdd6f4">fig.json&quot; --profile</span><span style="color:#cdd6f4">     </span>
+ <span style="color:#cdd6f4">               </span><span style="color:#cdd6f4">&quot;default&quot;</span><span style="color:#cdd6f4">               </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#9399b2">Mining never starts automatically.</span><span style="color:#cdd6f4">   </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#9399b2">Run --diagnostics for a local health</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#9399b2">check.</span><span style="color:#cdd6f4">                               </span>
+ <span style="color:#cdd6f4">                                       </span>
+ <span style="color:#45475a">───────────────────────────────────────</span>
+ <span style="color:#9399b2"> Press Enter to exit</span><span style="color:#cdd6f4">                   </span>
+</pre>
+<h2>Setup - Successful completion and startup command - 60 columns</h2><pre class="terminal"> <span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a">  ·  </span><span style="color:#a6adc8">Mocha 2.3 setup</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">COMPLETE</span><span style="color:#cdd6f4">                   </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#a6e3a1">Setup complete</span><span style="color:#cdd6f4">                                            </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">Configuration saved and validated.</span><span style="color:#cdd6f4">                        </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#9399b2"> File        </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">~/.config/tst-miner/config.json</span><span style="color:#cdd6f4">             </span>
+ <span style="color:#9399b2"> Profile     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">default</span><span style="color:#cdd6f4">                                     </span>
+ <span style="color:#9399b2"> Start mining</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">./tst-miner --run --config</span><span style="color:#cdd6f4">                  </span>
+ <span style="color:#cdd6f4">               </span><span style="color:#cdd6f4">&quot;~/.config/tst-miner/config.json&quot; --profile</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#cdd6f4">               </span><span style="color:#cdd6f4">&quot;default&quot;</span><span style="color:#cdd6f4">                                   </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#9399b2">Mining never starts automatically. Run --diagnostics for</span><span style="color:#cdd6f4"> </span>
+ <span style="color:#cdd6f4">  </span><span style="color:#9399b2">a local health check.</span><span style="color:#cdd6f4">                                    </span>
+ <span style="color:#cdd6f4">                                                           </span>
+ <span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+ <span style="color:#9399b2"> Press Enter to exit</span><span style="color:#cdd6f4">                                       </span>
+</pre>
+<h2>Setup - Successful completion and startup command - 40 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3 setup  COMPLETE
+ ---------------------------------------
+                                        
+  Setup complete                        
+                                        
+  Configuration saved and validated.    
+                                        
+                                        
+  File          ~/.config/tst-miner/conf
+                ig.json                 
+  Profile       default                 
+  Start mining  ./tst-miner --run       
+                --config                
+                &quot;~/.config/tst-miner/con
+                fig.json&quot; --profile     
+                &quot;default&quot;               
+                                        
+   Mining never starts automatically.   
+   Run --diagnostics for a local health 
+   check.                               
+                                        
+ ---------------------------------------
+  Press Enter to exit                   
+</pre>
+<h2>Setup - Successful completion and startup command - 60 columns ASCII/colorless</h2><pre class="terminal">  TST MINER  -  Mocha 2.3 setup  COMPLETE                   
+ -----------------------------------------------------------
+                                                            
+  Setup complete                                            
+                                                            
+  Configuration saved and validated.                        
+                                                            
+                                                            
+  File          ~/.config/tst-miner/config.json             
+  Profile       default                                     
+  Start mining  ./tst-miner --run --config                  
+                &quot;~/.config/tst-miner/config.json&quot; --profile 
+                &quot;default&quot;                                   
+                                                            
+   Mining never starts automatically. Run --diagnostics for 
+   a local health check.                                    
+                                                            
+ -----------------------------------------------------------
+  Press Enter to exit                                       
+</pre>
+<h2>Diagnostics - 40 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#cba6f7">TST MINER</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────────────</span>
+
+<span style="color:#b4befe"> Mocha 2.3</span><span style="color:#45475a">  ·  </span><span style="color:#74c7ec">DIAGNOSTICS</span>
+<span style="color:#a6adc8"> 2.3.0-dev  ·  Linux 6.8 x86_64</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Identity</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────</span>
+<span style="color:#9399b2"> Version       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mocha 2.3 (2.3.0-dev)</span>
+<span style="color:#9399b2"> Build identity</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3dff389</span>
+<span style="color:#9399b2"> Platform      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Linux 6.8 x86_64</span>
+<span style="color:#9399b2"> Package       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">release package</span>
+<span style="color:#cdd6f4">                 </span><span style="color:#a6e3a1">manifest</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Hardware</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────</span>
+<span style="color:#9399b2"> Driver API           </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">available</span>
+<span style="color:#9399b2"> GPU 0                </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">RTX 3080 -</span>
+<span style="color:#cdd6f4">                        </span><span style="color:#a6e3a1">sm_86 (Ampere)</span>
+<span style="color:#cdd6f4">                        </span><span style="color:#a6e3a1">- 12288 MiB</span>
+<span style="color:#9399b2"> GPU 0 multiprocessors</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">68</span>
+<span style="color:#9399b2"> GPU UUIDs            </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">omitted by</span>
+<span style="color:#cdd6f4">                        </span><span style="color:#cdd6f4">privacy policy</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Engines and layouts</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────</span>
+<span style="color:#9399b2"> SCH1-64K     </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">implemented</span>
+<span style="color:#9399b2"> Layout 12G   </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">solver present</span>
+<span style="color:#9399b2"> Layout 8G    </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">solver present</span>
+<span style="color:#9399b2"> CPU reference</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">available</span>
+<span style="color:#cdd6f4">                </span><span style="color:#a6e3a1">(verification and</span>
+<span style="color:#cdd6f4">                </span><span style="color:#a6e3a1">tests only)</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Configuration</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────────</span>
+<span style="color:#9399b2"> Status        </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">valid</span>
+<span style="color:#9399b2"> Profile       </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">default</span>
+<span style="color:#9399b2"> Pool endpoints</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1 endpoint(s) (values</span>
+<span style="color:#cdd6f4">                 </span><span style="color:#cdd6f4">redacted)</span>
+<span style="color:#9399b2"> Pool login    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">set (redacted)</span>
+<span style="color:#9399b2"> Guardian      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">requested</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Guardian and sensors</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────</span>
+<span style="color:#9399b2"> Sensor backend  </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">NVML available</span>
+<span style="color:#9399b2"> Thermal coverage</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">per-sensor</span>
+<span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">availability is</span>
+<span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">checked at session</span>
+<span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">start; diagnostics</span>
+<span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">never heats the</span>
+<span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">board</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Package integrity</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────</span>
+<span style="color:#9399b2"> Manifest version</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">2.3.0-dev</span>
+<span style="color:#9399b2"> Verification    </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">verified 9 file(s)</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#f9e2af">Recommendations</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────</span>
+<span style="color:#f9e2af"> • </span><span style="color:#cdd6f4">No action required. Use --setup for</span>
+<span style="color:#cdd6f4">    </span><span style="color:#cdd6f4">a guided configuration.</span>
+<span style="color:#f9e2af"> • </span><span style="color:#cdd6f4">RTX 40-series builds exist but</span>
+<span style="color:#cdd6f4">    </span><span style="color:#cdd6f4">community verification is still</span>
+<span style="color:#cdd6f4">    </span><span style="color:#cdd6f4">pending.</span>
+
+<span style="color:#45475a">────────────────────────────────────────</span>
+<span style="color:#9399b2"> Local only: no upload, account or</span>
+<span style="color:#9399b2"> telemetry. Wallet, credentials,</span>
+<span style="color:#9399b2"> endpoints, UUIDs and personal paths</span>
+<span style="color:#9399b2"> are redacted.</span>
+</pre>
+<h2>Diagnostics - 60 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#cba6f7">TST MINER</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────────────────────────────────</span>
+
+<span style="color:#b4befe"> Mocha 2.3</span><span style="color:#45475a">  ·  </span><span style="color:#74c7ec">DIAGNOSTICS</span>
+<span style="color:#a6adc8"> 2.3.0-dev  ·  Linux 6.8 x86_64</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Identity</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Version       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mocha 2.3 (2.3.0-dev)</span>
+<span style="color:#9399b2"> Build identity</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3dff389</span>
+<span style="color:#9399b2"> Platform      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Linux 6.8 x86_64</span>
+<span style="color:#9399b2"> Package       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">release package manifest</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Hardware</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Driver API           </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">available</span>
+<span style="color:#9399b2"> GPU 0                </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">RTX 3080 - sm_86 (Ampere) - 12288</span>
+<span style="color:#cdd6f4">                        </span><span style="color:#a6e3a1">MiB</span>
+<span style="color:#9399b2"> GPU 0 multiprocessors</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">68</span>
+<span style="color:#9399b2"> GPU UUIDs            </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">omitted by privacy policy</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Engines and layouts</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────</span>
+<span style="color:#9399b2"> SCH1-64K     </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">implemented</span>
+<span style="color:#9399b2"> Layout 12G   </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">solver present</span>
+<span style="color:#9399b2"> Layout 8G    </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">solver present</span>
+<span style="color:#9399b2"> CPU reference</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">available (verification and tests only)</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Configuration</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────────────────────────────</span>
+<span style="color:#9399b2"> Status        </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">valid</span>
+<span style="color:#9399b2"> Profile       </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">default</span>
+<span style="color:#9399b2"> Pool endpoints</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1 endpoint(s) (values redacted)</span>
+<span style="color:#9399b2"> Pool login    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">set (redacted)</span>
+<span style="color:#9399b2"> Guardian      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">requested</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Guardian and sensors</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────</span>
+<span style="color:#9399b2"> Sensor backend  </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">NVML available</span>
+<span style="color:#9399b2"> Thermal coverage</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">per-sensor availability is checked at</span>
+<span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">session start; diagnostics never heats</span>
+<span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">the board</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Package integrity</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────────────────────────</span>
+<span style="color:#9399b2"> Manifest version</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">2.3.0-dev</span>
+<span style="color:#9399b2"> Verification    </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">verified 9 file(s)</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#f9e2af">Recommendations</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────</span>
+<span style="color:#f9e2af"> • </span><span style="color:#cdd6f4">No action required. Use --setup for a guided</span>
+<span style="color:#cdd6f4">    </span><span style="color:#cdd6f4">configuration.</span>
+<span style="color:#f9e2af"> • </span><span style="color:#cdd6f4">RTX 40-series builds exist but community verification</span>
+<span style="color:#cdd6f4">    </span><span style="color:#cdd6f4">is still pending.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Local only: no upload, account or telemetry. Wallet,</span>
+<span style="color:#9399b2"> credentials, endpoints, UUIDs and personal paths are</span>
+<span style="color:#9399b2"> redacted.</span>
+</pre>
+<h2>Diagnostics - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#cba6f7">TST MINER</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────────────────────────────────────────────────────</span>
+
+<span style="color:#b4befe"> Mocha 2.3</span><span style="color:#45475a">  ·  </span><span style="color:#74c7ec">DIAGNOSTICS</span>
+<span style="color:#a6adc8"> 2.3.0-dev  ·  Linux 6.8 x86_64</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Identity</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Version       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mocha 2.3 (2.3.0-dev)</span>
+<span style="color:#9399b2"> Build identity</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3dff389</span>
+<span style="color:#9399b2"> Platform      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Linux 6.8 x86_64</span>
+<span style="color:#9399b2"> Package       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">release package manifest</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Hardware</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Driver API           </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">available</span>
+<span style="color:#9399b2"> GPU 0                </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">RTX 3080 - sm_86 (Ampere) - 12288 MiB</span>
+<span style="color:#9399b2"> GPU 0 multiprocessors</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">68</span>
+<span style="color:#9399b2"> GPU UUIDs            </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">omitted by privacy policy</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Engines and layouts</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> SCH1-64K     </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">implemented</span>
+<span style="color:#9399b2"> Layout 12G   </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">solver present</span>
+<span style="color:#9399b2"> Layout 8G    </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">solver present</span>
+<span style="color:#9399b2"> CPU reference</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">available (verification and tests only)</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Configuration</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Status        </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">valid</span>
+<span style="color:#9399b2"> Profile       </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">default</span>
+<span style="color:#9399b2"> Pool endpoints</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1 endpoint(s) (values redacted)</span>
+<span style="color:#9399b2"> Pool login    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">set (redacted)</span>
+<span style="color:#9399b2"> Guardian      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">requested</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Guardian and sensors</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Sensor backend  </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">NVML available</span>
+<span style="color:#9399b2"> Thermal coverage</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">per-sensor availability is checked at session start;</span>
+<span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">diagnostics never heats the board</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#89b4fa">Package integrity</span><span style="color:#45475a"> </span><span style="color:#45475a">───────────────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Manifest version</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">2.3.0-dev</span>
+<span style="color:#9399b2"> Verification    </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">verified 9 file(s)</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#f9e2af">Recommendations</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────────────────</span>
+<span style="color:#f9e2af"> • </span><span style="color:#cdd6f4">No action required. Use --setup for a guided configuration.</span>
+<span style="color:#f9e2af"> • </span><span style="color:#cdd6f4">RTX 40-series builds exist but community verification is still pending.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+<span style="color:#9399b2"> Local only: no upload, account or telemetry. Wallet, credentials, endpoints,</span>
+<span style="color:#9399b2"> UUIDs and personal paths are redacted.</span>
+</pre>
+<h2>Diagnostics - 40 columns ASCII/colorless</h2><pre class="terminal">-- TST MINER ---------------------------
+
+ Mocha 2.3  -  DIAGNOSTICS
+ 2.3.0-dev  -  Linux 6.8 x86_64
+
+-- Identity ----------------------------
+ Version         Mocha 2.3 (2.3.0-dev)
+ Build identity  3dff389
+ Platform        Linux 6.8 x86_64
+ Package         release package
+                 manifest
+
+-- Hardware ----------------------------
+ Driver API             available
+ GPU 0                  RTX 3080 -
+                        sm_86 (Ampere)
+                        - 12288 MiB
+ GPU 0 multiprocessors  68
+ GPU UUIDs              omitted by
+                        privacy policy
+
+-- Engines and layouts -----------------
+ SCH1-64K       implemented
+ Layout 12G     solver present
+ Layout 8G      solver present
+ CPU reference  available
+                (verification and
+                tests only)
+
+-- Configuration -----------------------
+ Status          valid
+ Profile         default
+ Pool endpoints  1 endpoint(s) (values
+                 redacted)
+ Pool login      set (redacted)
+ Guardian        requested
+
+-- Guardian and sensors ----------------
+ Sensor backend    NVML available
+ Thermal coverage  per-sensor
+                   availability is
+                   checked at session
+                   start; diagnostics
+                   never heats the
+                   board
+
+-- Package integrity -------------------
+ Manifest version  2.3.0-dev
+ Verification      verified 9 file(s)
+
+-- Recommendations ---------------------
+ - No action required. Use --setup for
+    a guided configuration.
+ - RTX 40-series builds exist but
+    community verification is still
+    pending.
+
+----------------------------------------
+ Local only: no upload, account or
+ telemetry. Wallet, credentials,
+ endpoints, UUIDs and personal paths
+ are redacted.
+</pre>
+<h2>Diagnostics - 60 columns ASCII/colorless</h2><pre class="terminal">-- TST MINER -----------------------------------------------
+
+ Mocha 2.3  -  DIAGNOSTICS
+ 2.3.0-dev  -  Linux 6.8 x86_64
+
+-- Identity ------------------------------------------------
+ Version         Mocha 2.3 (2.3.0-dev)
+ Build identity  3dff389
+ Platform        Linux 6.8 x86_64
+ Package         release package manifest
+
+-- Hardware ------------------------------------------------
+ Driver API             available
+ GPU 0                  RTX 3080 - sm_86 (Ampere) - 12288
+                        MiB
+ GPU 0 multiprocessors  68
+ GPU UUIDs              omitted by privacy policy
+
+-- Engines and layouts -------------------------------------
+ SCH1-64K       implemented
+ Layout 12G     solver present
+ Layout 8G      solver present
+ CPU reference  available (verification and tests only)
+
+-- Configuration -------------------------------------------
+ Status          valid
+ Profile         default
+ Pool endpoints  1 endpoint(s) (values redacted)
+ Pool login      set (redacted)
+ Guardian        requested
+
+-- Guardian and sensors ------------------------------------
+ Sensor backend    NVML available
+ Thermal coverage  per-sensor availability is checked at
+                   session start; diagnostics never heats
+                   the board
+
+-- Package integrity ---------------------------------------
+ Manifest version  2.3.0-dev
+ Verification      verified 9 file(s)
+
+-- Recommendations -----------------------------------------
+ - No action required. Use --setup for a guided
+    configuration.
+ - RTX 40-series builds exist but community verification
+    is still pending.
+
+------------------------------------------------------------
+ Local only: no upload, account or telemetry. Wallet,
+ credentials, endpoints, UUIDs and personal paths are
+ redacted.
+</pre></body></html>

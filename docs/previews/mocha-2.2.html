@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TST Miner Mocha 2.2 console previews</title>
+<style>
+body{background:#11111b;color:#cdd6f4;font-family:system-ui,sans-serif;margin:0;padding:32px}
+h1{color:#cba6f7;font-weight:600} h2{color:#89b4fa;font-size:15px;margin:30px 0 8px}
+pre.terminal{background:#1e1e2e;border:1px solid #313244;border-radius:10px;padding:18px;
+  overflow-x:auto;font:13px/1.45 "JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:pre-wrap;max-width:1200px}
+.note{color:#7f849c;max-width:900px;line-height:1.5}
+</style></head><body>
+<h1>TST Miner - Mocha 2.2 console previews</h1>
+<p class="note">Generated from the CPU-only console test binary with synthetic telemetry.
+These are the exact ANSI spans emitted by the console, including every interactive panel
+at 40, 60 and 80 columns, ASCII/colorless fallbacks, notification events and single/multi-GPU
+layouts. No GPU, pool, node or coordinator was contacted.</p>
+<h2>Banner - 80 columns</h2><pre class="terminal">
+<span style="color:#cba6f7"> TST MINER</span><span style="color:#45475a"> · </span><span style="color:#9399b2">Mocha 2.2</span>
+<span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">RTX 3080</span><span style="color:#45475a"> · </span><span style="color:#9399b2">12G layout</span><span style="color:#45475a"> · </span><span style="color:#9399b2">sm_86</span><span style="color:#45475a"> · </span><span style="color:#9399b2">3 CPU workers</span>
+<span style="color:#9399b2"> Pool </span><span style="color:#cdd6f4">pool.example:14650</span><span style="color:#45475a"> · </span><span style="color:#9399b2">worker </span><span style="color:#cdd6f4">rtx3080</span><span style="color:#45475a"> · </span><span style="color:#a6e3a1">dev fee 0%</span>
+ profile: default (~/.config/tst-miner/config.json) | login=&lt;redacted&gt; |
+password=&lt;redacted&gt; | console detailed | guardian armed | stats on
+
+</pre>
+<h2>Single GPU routine - 80 columns</h2><pre class="terminal"><span style="color:#9399b2">15:28:56</span>  <span style="color:#cba6f7">GPU 0</span>     <span style="color:#cdd6f4">RTX 3080</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span><span style="color:#45475a"> · </span><span style="color:#fab387">341 W</span><span style="color:#45475a"> · </span><span style="color:#cdd6f4">61°C</span><span style="color:#45475a"> · </span><span style="color:#94e2d5">0.046 g/J</span>
+</pre>
+<h2>Single GPU session - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#f38ba8">EXIT</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4"> </span><span style="color:#9399b2">02:03:04</span><span style="color:#9399b2"> uptime</span><span style="color:#45475a"> · </span><span style="color:#cdd6f4">11324 graphs</span><span style="color:#45475a"> · </span><span style="color:#89b4fa">15.11 g/s</span><span style="color:#9399b2"> avg</span>
+<span style="color:#cdd6f4"> </span><span style="color:#9399b2">Reason</span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">duration_limit</span>
+
+<span style="color:#cdd6f4"> </span><span style="color:#cdd6f4">RTX 3080</span><span style="color:#45475a"> · </span><span style="color:#9399b2">sch1-64k</span><span style="color:#45475a"> · </span><span style="color:#9399b2">12G</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span><span style="color:#cdd6f4">                      </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Average</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.11 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Shares</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">459</span><span style="color:#9399b2"> / </span><span style="color:#f38ba8">0</span><span style="color:#9399b2"> / </span><span style="color:#f9e2af">0</span><span style="color:#cdd6f4">                  </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power</span><span style="color:#cdd6f4">  </span><span style="color:#fab387">341 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">armed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Efficiency</span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">0.046 g/J</span><span style="color:#cdd6f4">                </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Temp</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">61°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Sensors</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">hot </span><span style="color:#f9e2af">72°C</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">mem </span><span style="color:#cdd6f4">68°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Clocks</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1815</span><span style="color:#9399b2"> MHz core</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">9601</span><span style="color:#9399b2"> MHz mem</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">VRAM</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">8.8</span><span style="color:#9399b2"> / </span><span style="color:#cdd6f4">12.0 GiB</span><span style="color:#cdd6f4">                 </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+<span style="color:#9399b2"> Board energy</span><span style="color:#cdd6f4">  </span><span style="color:#fab387">1.33 Wh</span><span style="color:#9399b2"> measured</span>
+<span style="color:#9399b2"> GPU board energy only; total system electricity is not measured</span>
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Two GPU routine - 100 columns</h2><pre class="terminal"><span style="color:#9399b2">15:28:56</span>  <span style="color:#cba6f7">GPU 0</span>     <span style="color:#cdd6f4">RTX 3080</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span><span style="color:#45475a"> · </span><span style="color:#fab387">341 W</span><span style="color:#45475a"> · </span><span style="color:#cdd6f4">61°C</span><span style="color:#45475a"> · </span><span style="color:#94e2d5">0.046 g/J</span><span style="color:#45475a"> · </span><span style="color:#89b4fa">avg 15.11 g/s</span>
+<span style="color:#9399b2">15:28:56</span>  <span style="color:#cba6f7">GPU 1</span>     <span style="color:#cdd6f4">RTX 3080</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span><span style="color:#45475a"> · </span><span style="color:#fab387">345 W</span><span style="color:#45475a"> · </span><span style="color:#cdd6f4">62°C</span><span style="color:#45475a"> · </span><span style="color:#94e2d5">0.046 g/J</span><span style="color:#45475a"> · </span><span style="color:#89b4fa">avg 15.11 g/s</span>
+<span style="color:#9399b2">15:28:56</span>  <span style="color:#b4befe">ALL</span>       <span style="color:#89b4fa">31.36 g/s</span><span style="color:#45475a"> · </span><span style="color:#fab387">686 W</span><span style="color:#45475a"> · </span><span style="color:#94e2d5">0.046 g/J</span>
+</pre>
+<h2>Two GPU session - 100 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#f38ba8">EXIT</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4"> </span><span style="color:#9399b2">02:03:04</span><span style="color:#9399b2"> uptime</span><span style="color:#45475a"> · </span><span style="color:#cdd6f4">11324 graphs</span><span style="color:#45475a"> · </span><span style="color:#89b4fa">30.22 g/s</span><span style="color:#9399b2"> avg</span>
+<span style="color:#cdd6f4"> </span><span style="color:#9399b2">Reason</span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">duration_limit</span>
+
+<span style="color:#cdd6f4"> </span><span style="color:#cba6f7">GPU 0  </span><span style="color:#cdd6f4">RTX 3080</span><span style="color:#45475a"> · </span><span style="color:#9399b2">sch1-64k</span><span style="color:#45475a"> · </span><span style="color:#9399b2">12G</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span><span style="color:#cdd6f4">                                </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Average</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.11 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Shares</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">459</span><span style="color:#9399b2"> / </span><span style="color:#f38ba8">0</span><span style="color:#9399b2"> / </span><span style="color:#f9e2af">0</span><span style="color:#cdd6f4">                            </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power</span><span style="color:#cdd6f4">  </span><span style="color:#fab387">341 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">armed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Efficiency</span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">0.046 g/J</span><span style="color:#cdd6f4">                          </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Temp</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">61°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Sensors</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">hot </span><span style="color:#f9e2af">72°C</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">mem </span><span style="color:#cdd6f4">68°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Clocks</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1815</span><span style="color:#9399b2"> MHz core</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">9601</span><span style="color:#9399b2"> MHz mem</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">VRAM</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">8.8</span><span style="color:#9399b2"> / </span><span style="color:#cdd6f4">12.0 GiB</span><span style="color:#cdd6f4">                           </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+<span style="color:#cdd6f4"> </span><span style="color:#cba6f7">GPU 1  </span><span style="color:#cdd6f4">RTX 3080</span><span style="color:#45475a"> · </span><span style="color:#9399b2">sch1-64k</span><span style="color:#45475a"> · </span><span style="color:#9399b2">12G</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span><span style="color:#cdd6f4">                                </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Average</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.11 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Shares</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">459</span><span style="color:#9399b2"> / </span><span style="color:#f38ba8">0</span><span style="color:#9399b2"> / </span><span style="color:#f9e2af">0</span><span style="color:#cdd6f4">                            </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power</span><span style="color:#cdd6f4">  </span><span style="color:#fab387">345 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">armed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Efficiency</span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">0.046 g/J</span><span style="color:#cdd6f4">                          </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Temp</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">62°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Sensors</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">hot </span><span style="color:#f9e2af">73°C</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">mem </span><span style="color:#cdd6f4">69°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Clocks</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1815</span><span style="color:#9399b2"> MHz core</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">9601</span><span style="color:#9399b2"> MHz mem</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">VRAM</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">8.8</span><span style="color:#9399b2"> / </span><span style="color:#cdd6f4">12.0 GiB</span><span style="color:#cdd6f4">                           </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+
+<span style="color:#b4befe"> All GPUs</span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">31.36 g/s</span><span style="color:#45475a"> · </span><span style="color:#fab387">686 W</span><span style="color:#45475a"> · </span><span style="color:#94e2d5">0.046 g/J</span><span style="color:#45475a"> · </span><span style="color:#cdd6f4">459 / 0 / 0</span>
+<span style="color:#9399b2"> Board energy</span><span style="color:#cdd6f4">  </span><span style="color:#fab387">2.66 Wh</span><span style="color:#9399b2"> measured</span>
+<span style="color:#9399b2"> GPU board energy only; total system electricity is not measured</span>
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Events and notifications - 60 columns</h2><pre class="terminal"><span style="color:#9399b2">15:28:56</span><span style="color:#9399b2">  INFO      </span>Session live-production
+<span style="color:#9399b2">15:28:56</span><span style="color:#94e2d5">  CONSOLE   </span>Accepted shares On
+<span style="color:#9399b2">15:28:56</span>  <span style="color:#a6e3a1">ACCEPT</span>    <span style="color:#9399b2">#</span><span style="color:#9399b2">454</span><span style="color:#45475a"> · </span><span style="color:#a6e3a1">11 ms</span>
+<span style="color:#9399b2">15:28:56</span>  <span style="color:#f38ba8">REJECT</span>    <span style="color:#9399b2">#</span><span style="color:#9399b2">455</span><span style="color:#45475a"> · </span><span style="color:#f38ba8">19 ms</span><span style="color:#45475a"> · </span><span style="color:#f38ba8">low difficulty</span>
+<span style="color:#9399b2">15:28:56</span>  <span style="color:#74c7ec">JOB</span>       <span style="color:#9399b2">Height </span><span style="color:#cdd6f4">16284342</span><span style="color:#45475a"> · </span><span style="color:#9399b2">Diff </span><span style="color:#74c7ec">1</span>
+<span style="color:#9399b2">15:28:56</span>  <span style="color:#f9e2af">NET</span>       <span style="color:#9399b2">Retry </span><span style="color:#f9e2af">1</span><span style="color:#9399b2"> in </span><span style="color:#f9e2af">2000</span><span style="color:#9399b2"> ms</span><span style="color:#45475a"> · </span><span style="color:#9399b2">pool closed</span>
+<span style="color:#9399b2">15:28:56</span>  <span style="color:#f9e2af">GUARD</span>     <span style="color:#a6e3a1">pause</span><span style="color:#45475a"> · </span><span style="color:#9399b2">core_hot</span>
+<span style="color:#9399b2">15:28:56</span>  <span style="color:#f9e2af">WATCH</span>     <span style="color:#9399b2">Restart </span><span style="color:#f9e2af">1</span><span style="color:#9399b2"> in </span><span style="color:#f9e2af">1000</span><span style="color:#9399b2"> ms</span>
+<span style="color:#9399b2">15:28:56</span><span style="color:#f9e2af">  WARNING   </span>Guardian cooling; mining will resume
+                    automatically
+<span style="color:#9399b2">15:28:56</span><span style="color:#f38ba8">  ERROR     </span>GPU 0 telemetry is stale
+</pre>
+<h2>Performance panel - 40 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate           </span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Average        </span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">14.48 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Graphs         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3850</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Uptime         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">00:09:19</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Window         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">10.0 s</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Shares</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rejected       </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Stale          </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">0</span>
+
+<span style="color:#45475a">────────────────────────────────────────</span>
+</pre>
+<h2>Performance panel - 60 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate           </span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Average        </span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">14.48 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Graphs         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3850</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Uptime         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">00:09:19</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Window         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">10.0 s</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Shares</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rejected       </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Stale          </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">0</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Performance panel - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate           </span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">15.68 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Average        </span><span style="color:#cdd6f4">  </span><span style="color:#89b4fa">14.48 g/s</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Graphs         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3850</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Uptime         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">00:09:19</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Window         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">10.0 s</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Shares</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rejected       </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Stale          </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">0</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Performance panel - 60 columns ASCII/colorless</h2><pre class="terminal">-- Session -------------------------------------------------
+  Rate             15.68 g/s
+  Average          14.48 g/s
+  Graphs           3850
+  Uptime           00:09:19
+  Window           10.0 s
+
+-- Shares --------------------------------------------------
+  Accepted         248
+  Rejected         0
+  Stale            0
+
+------------------------------------------------------------
+</pre>
+<h2>GPU panel - 40 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#cba6f7">GPU 0 · RTX 3080</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Engine         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">SCH1-64K</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Architecture   </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Ampere</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Status         </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mining</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Armed</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Temperature    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">60°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power          </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">342 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Utilization    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">100%</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">VRAM           </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">8.8 / 12.0 GiB</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Sensors        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">hot </span><span style="color:#f9e2af">72°C</span><span style="color:#cdd6f4">   </span><span style="color:#9399b2">mem </span><span style="color:#cdd6f4">68°C</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Core clock     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1815 MHz</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Memory clock   </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">9601 MHz</span>
+
+<span style="color:#45475a">────────────────────────────────────────</span>
+</pre>
+<h2>GPU panel - 60 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#cba6f7">GPU 0 · RTX 3080</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Engine         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">SCH1-64K</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Architecture   </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Ampere</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Status         </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mining</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Armed</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Temperature    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">60°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power          </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">342 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Utilization    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">100%</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">VRAM           </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">8.8 / 12.0 GiB</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Sensors        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">hot </span><span style="color:#f9e2af">72°C</span><span style="color:#cdd6f4">   </span><span style="color:#9399b2">mem </span><span style="color:#cdd6f4">68°C</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Core clock     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1815 MHz</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Memory clock   </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">9601 MHz</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>GPU panel - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#cba6f7">GPU 0 · RTX 3080</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Engine         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">SCH1-64K</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Architecture   </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Ampere</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Status         </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mining</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Armed</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Temperature    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">60°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power          </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">342 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Utilization    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">100%</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">VRAM           </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">8.8 / 12.0 GiB</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Sensors        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">hot </span><span style="color:#f9e2af">72°C</span><span style="color:#cdd6f4">   </span><span style="color:#9399b2">mem </span><span style="color:#cdd6f4">68°C</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Core clock     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1815 MHz</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Memory clock   </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">9601 MHz</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>GPU panel - 60 columns ASCII/colorless</h2><pre class="terminal">-- GPU 0 / RTX 3080 ----------------------------------------
+  Engine           SCH1-64K
+  Architecture     Ampere
+  Status           Mining
+  Guardian         Armed
+
+  Temperature      60 C
+  Power            342 W
+  Utilization      100%
+  VRAM             8.8 / 12.0 GiB
+  Sensors          hot 72 C   mem 68 C
+
+  Core clock       1815 MHz
+  Memory clock     9601 MHz
+
+------------------------------------------------------------
+</pre>
+<h2>Energy panel - 40 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Board energy   </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">48.4 Wh</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Coverage       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Complete</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Source         </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">Estimated</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Efficiency     </span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">0.046 g/J</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power          </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">342 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate           </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">0.2500 USD/kWh</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Electricity cost</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">USD 0.0121</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Board energy only; total system</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">electricity is not measured.</span>
+
+<span style="color:#45475a">────────────────────────────────────────</span>
+</pre>
+<h2>Energy panel - 60 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Board energy   </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">48.4 Wh</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Coverage       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Complete</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Source         </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">Estimated</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Efficiency     </span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">0.046 g/J</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power          </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">342 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate           </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">0.2500 USD/kWh</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Electricity cost</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">USD 0.0121</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Board energy only; total system electricity is not</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">measured.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Energy panel - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Board energy   </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">48.4 Wh</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Coverage       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Complete</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Source         </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">Estimated</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Efficiency     </span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">0.046 g/J</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power          </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">342 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rate           </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">0.2500 USD/kWh</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Electricity cost</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">USD 0.0121</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Board energy only; total system electricity is not measured.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Energy panel - 60 columns ASCII/colorless</h2><pre class="terminal">-- Session -------------------------------------------------
+  Board energy     48.4 Wh
+  Coverage         Complete
+  Source           Estimated
+  Efficiency       0.046 g/J
+  Power            342 W
+  Rate             0.2500 USD/kWh
+  Electricity cost  USD 0.0121
+  Board energy only; total system electricity is not
+  measured.
+
+------------------------------------------------------------
+</pre>
+<h2>Shares panel - 40 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rejected       </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Stale          </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Lost           </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Worker</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Submitted      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Verified       </span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are pool shares, not</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">confirmed blocks.</span>
+
+<span style="color:#45475a">────────────────────────────────────────</span>
+</pre>
+<h2>Shares panel - 60 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rejected       </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Stale          </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Lost           </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Worker</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Submitted      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Verified       </span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are pool shares, not confirmed blocks.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Shares panel - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Rejected       </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Stale          </span><span style="color:#cdd6f4">  </span><span style="color:#f9e2af">0</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Lost           </span><span style="color:#cdd6f4">  </span><span style="color:#f38ba8">0</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Worker</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Submitted      </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Verified       </span><span style="color:#cdd6f4">  </span><span style="color:#94e2d5">248</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are pool shares, not confirmed blocks.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Shares panel - 60 columns ASCII/colorless</h2><pre class="terminal">-- Session -------------------------------------------------
+  Accepted         248
+  Rejected         0
+  Stale            0
+  Lost             0
+
+-- Worker --------------------------------------------------
+  Submitted        248
+  Verified         248
+  Latency          11 ms
+  Accepted shares are pool shares, not confirmed blocks.
+
+------------------------------------------------------------
+</pre>
+<h2>Network panel - 40 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Pool</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">State          </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mining</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Endpoint       </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Primary</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Connections    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Node</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">State          </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Synced</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Height         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">16284854</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Peers          </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3 out · 1 in</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Network        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">mainnet · 3.4.1</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Observed blocks</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">11</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Candidates     </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Unavailable</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Protection</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Armed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Watchdog       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Session        </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Running</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are not blocks; block</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">candidates are unavailable.</span>
+
+<span style="color:#45475a">────────────────────────────────────────</span>
+</pre>
+<h2>Network panel - 60 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Pool</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">State          </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mining</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Endpoint       </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Primary</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Connections    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Node</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">State          </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Synced</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Height         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">16284854</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Peers          </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3 out · 1 in</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Network        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">mainnet · 3.4.1</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Observed blocks</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">11</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Candidates     </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Unavailable</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Protection</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Armed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Watchdog       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Session        </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Running</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are not blocks; block candidates are</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">unavailable.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Network panel - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Pool</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">State          </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mining</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Endpoint       </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Primary</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Connections    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Latency        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">11 ms</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Node</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">State          </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Synced</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Height         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">16284854</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Peers          </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3 out · 1 in</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Network        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">mainnet · 3.4.1</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Observed blocks</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">11</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Candidates     </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Unavailable</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Protection</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Armed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Watchdog       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Session        </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Running</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are not blocks; block candidates are unavailable.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Network panel - 60 columns ASCII/colorless</h2><pre class="terminal">-- Pool ----------------------------------------------------
+  State            Mining
+  Endpoint         Primary
+  Connections      1
+  Latency          11 ms
+
+-- Node ----------------------------------------------------
+  State            Synced
+  Height           16284854
+  Peers            3 out / 1 in
+  Network          mainnet / 3.4.1
+  Observed blocks  11
+  Candidates       Unavailable
+
+-- Protection ----------------------------------------------
+  Guardian         Armed
+  Watchdog         On
+  Session          Running
+  Accepted shares are not blocks; block candidates are
+  unavailable.
+
+------------------------------------------------------------
+</pre>
+<h2>Engine panel - 40 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Engine</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Engine         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">SCH1-64K</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Status         </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Qualified</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Profile        </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">live-production</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Layout         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">12G</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">CPU workers    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Tuning         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Fixed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Fallback       </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Disabled</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Statistics     </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Engines</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">SCH1-64K is the only implemented</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">engine in this build.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Recognized but unavailable: Supernova</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">· G1b · AMD native · CPU native.</span>
+
+<span style="color:#45475a">────────────────────────────────────────</span>
+</pre>
+<h2>Engine panel - 60 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Engine</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Engine         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">SCH1-64K</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Status         </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Qualified</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Profile        </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">live-production</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Layout         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">12G</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">CPU workers    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Tuning         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Fixed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Fallback       </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Disabled</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Statistics     </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Engines</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">SCH1-64K is the only implemented engine in this build.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Recognized but unavailable: Supernova · G1b · AMD native</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">· CPU native.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Engine panel - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Engine</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Engine         </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">SCH1-64K</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Status         </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Qualified</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Profile        </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">live-production</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Layout         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">12G</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">CPU workers    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">3</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Tuning         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Fixed</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Fallback       </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Disabled</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Statistics     </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Engines</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">SCH1-64K is the only implemented engine in this build.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Recognized but unavailable: Supernova · G1b · AMD native · CPU native.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Engine panel - 60 columns ASCII/colorless</h2><pre class="terminal">-- Engine --------------------------------------------------
+  Engine           SCH1-64K
+  Status           Qualified
+  Profile          live-production
+  Layout           12G
+  CPU workers      3
+  Tuning           Fixed
+  Fallback         Disabled
+  Statistics       On
+
+-- Engines -------------------------------------------------
+  SCH1-64K is the only implemented engine in this build.
+  Recognized but unavailable: Supernova / G1b / AMD native
+  / CPU native.
+
+------------------------------------------------------------
+</pre>
+<h2>Help panel - 40 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Panels</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">H</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Performance</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">G</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">GPU details</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">E</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Energy</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">S</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Shares</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">N</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Network</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">T</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Engine</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Console</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">A</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Accepted shares</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">J</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">New jobs</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Off</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">V</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Verbosity normal</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">C</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Display detailed</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">P</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Pause</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">R</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Resume</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">Q</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Quit</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">?</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Help</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Keys are case-insensitive. Panels</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">scroll; the console stays</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">line-oriented.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#f9e2af">Pause/resume requires supervised</span>
+<span style="color:#cdd6f4">  </span><span style="color:#f9e2af">mining. Resume never overrides</span>
+<span style="color:#cdd6f4">  </span><span style="color:#f9e2af">thermal or safety pauses.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are pool shares, not</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">confirmed blocks.</span>
+
+<span style="color:#45475a">────────────────────────────────────────</span>
+</pre>
+<h2>Help panel - 60 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Panels</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">H</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Performance</span><span style="color:#cdd6f4">             </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">G</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">GPU details</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">E</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Energy</span><span style="color:#cdd6f4">                  </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">S</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Shares</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">N</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Network</span><span style="color:#cdd6f4">                 </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">T</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Engine</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Console</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">A</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Accepted shares</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span><span style="color:#cdd6f4">     </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">J</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">New jobs</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Off</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">V</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Verbosity normal</span><span style="color:#cdd6f4">        </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">C</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Display detailed</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">P</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Pause</span><span style="color:#cdd6f4">                   </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">R</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Resume</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">Q</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Quit</span><span style="color:#cdd6f4">                    </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">?</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Help</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Keys are case-insensitive. Panels scroll; the console</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">stays line-oriented.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#f9e2af">Pause/resume requires supervised mining. Resume never</span>
+<span style="color:#cdd6f4">  </span><span style="color:#f9e2af">overrides thermal or safety pauses.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are pool shares, not confirmed blocks.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Help panel - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Panels</span><span style="color:#45475a"> </span><span style="color:#45475a">──────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">H</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Performance</span><span style="color:#cdd6f4">                       </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">G</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">GPU details</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">E</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Energy</span><span style="color:#cdd6f4">                            </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">S</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Shares</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">N</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Network</span><span style="color:#cdd6f4">                           </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">T</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Engine</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Console</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">A</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Accepted shares</span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">On</span><span style="color:#cdd6f4">               </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">J</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">New jobs</span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Off</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">V</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Verbosity normal</span><span style="color:#cdd6f4">                  </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">C</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Display detailed</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#9399b2">Session</span><span style="color:#45475a"> </span><span style="color:#45475a">─────────────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">P</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Pause</span><span style="color:#cdd6f4">                             </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">R</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Resume</span>
+<span style="color:#cdd6f4">  </span><span style="color:#cba6f7">Q</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Quit</span><span style="color:#cdd6f4">                              </span><span style="color:#cdd6f4">  </span><span style="color:#cba6f7">?</span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">Help</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Keys are case-insensitive. Panels scroll; the console stays line-oriented.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#f9e2af">Pause/resume requires supervised mining. Resume never overrides thermal or</span>
+<span style="color:#cdd6f4">  </span><span style="color:#f9e2af">safety pauses.</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Accepted shares are pool shares, not confirmed blocks.</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Help panel - 60 columns ASCII/colorless</h2><pre class="terminal">-- Panels --------------------------------------------------
+  H  Performance               G  GPU details
+  E  Energy                    S  Shares
+  N  Network                   T  Engine
+
+-- Console -------------------------------------------------
+  A  Accepted shares  On       J  New jobs  Off
+  V  Verbosity normal          C  Display detailed
+
+-- Session -------------------------------------------------
+  P  Pause                     R  Resume
+  Q  Quit                      ?  Help
+  Keys are case-insensitive. Panels scroll; the console
+  stays line-oriented.
+  Pause/resume requires supervised mining. Resume never
+  overrides thermal or safety pauses.
+  Accepted shares are pool shares, not confirmed blocks.
+
+------------------------------------------------------------
+</pre>
+<h2>Two GPU details - 80 columns</h2><pre class="terminal"><span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#cba6f7">GPU 0 · RTX 3080</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Engine         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">SCH1-64K</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Architecture   </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Ampere</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Status         </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mining</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Armed</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Temperature    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">60°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power          </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">342 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Utilization    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">100%</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">VRAM           </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">8.8 / 12.0 GiB</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Sensors        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">hot </span><span style="color:#f9e2af">72°C</span><span style="color:#cdd6f4">   </span><span style="color:#9399b2">mem </span><span style="color:#cdd6f4">68°C</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Core clock     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1815 MHz</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Memory clock   </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">9601 MHz</span>
+
+<span style="color:#45475a">──</span><span style="color:#45475a"> </span><span style="color:#cba6f7">GPU 1 · RTX 3080</span><span style="color:#45475a"> </span><span style="color:#45475a">────────────────────────────────────────────────────────────</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Engine         </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">SCH1-64K</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Architecture   </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">Ampere</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Status         </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Mining</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Guardian       </span><span style="color:#cdd6f4">  </span><span style="color:#a6e3a1">Armed</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Temperature    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">61°C</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Power          </span><span style="color:#cdd6f4">  </span><span style="color:#fab387">346 W</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Utilization    </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">100%</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">VRAM           </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">8.8 / 12.0 GiB</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Sensors        </span><span style="color:#cdd6f4">  </span><span style="color:#9399b2">hot </span><span style="color:#f9e2af">73°C</span><span style="color:#cdd6f4">   </span><span style="color:#9399b2">mem </span><span style="color:#cdd6f4">69°C</span>
+
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Core clock     </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">1815 MHz</span>
+<span style="color:#cdd6f4">  </span><span style="color:#9399b2">Memory clock   </span><span style="color:#cdd6f4">  </span><span style="color:#cdd6f4">9601 MHz</span>
+
+<span style="color:#45475a">────────────────────────────────────────────────────────────────────────────────</span>
+</pre>
+<h2>Single GPU session - ASCII/colorless</h2><pre class="terminal">-- EXIT ------------------------------------------------------------------------
+ 02:03:04 uptime | 11324 graphs | 15.11 g/s avg
+ Reason  duration_limit
+
+ RTX 3080 | sch1-64k | 12G
+  Rate  15.68 g/s                        Average  15.11 g/s
+  Shares  459 / 0 / 0                    Power  341 W
+  Guardian  armed
+  Efficiency  0.046 g/J                  Temp  61 C
+  Sensors  hot 72 C  mem 68 C
+  Clocks  1815 MHz core  9601 MHz mem
+  VRAM  8.8 / 12.0 GiB                   Latency  11 ms
+ Board energy  1.33 Wh measured
+ GPU board energy only; total system electricity is not measured
+--------------------------------------------------------------------------------
+</pre>
+<h2>Banner - ASCII/colorless</h2><pre class="terminal">
+ TST MINER / Mocha 2.2
+ RTX 3080 / 12G layout / sm_86 / 3 CPU workers
+ Pool pool.example:14650 / worker rtx3080 / dev fee 0%
+ profile: default (~/.config/tst-miner/config.json) | login=&lt;redacted&gt; |
+password=&lt;redacted&gt; | console detailed | guardian armed | stats on
+
+</pre></body></html>

@@ -1,0 +1,12 @@
+-- Session -------------------------------------------------
+  Board energy   48.4 Wh
+  Coverage       Complete
+  Energy source  Estimated power
+  Efficiency     0.046 g/J
+  Power          342 W
+  Rate           0.2500 USD/kWh
+  Energy cost    USD 0.0121
+  GPU board energy only; total system electricity is not
+  measured.
+
+------------------------------------------------------------

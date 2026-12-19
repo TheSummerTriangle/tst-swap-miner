@@ -1,0 +1,263 @@
+{
+  "build": {
+    "base_image": "docker.io/nvidia/cuda:13.5.1-devel-ubuntu22.04",
+    "cmake": "3.22.1",
+    "container_glibc": "2.35",
+    "derived_image": "localhost/tst-miner-cuda13.5-ubuntu22.04",
+    "gcc": "11.4.0",
+    "ninja": "1.10.1",
+    "nvcc": "13.5.79",
+    "source_commit": "98b4492354c9a009d3b874f2b169dd2d4a877116",
+    "target_glibc": "2.35",
+    "windows_recipe_unchanged": true
+  },
+  "build_identities": {
+    "executables": {
+      "pool12": "e8a12e23396420746e7b7a52a53a297ec762a8105e2d9de9c5c4f119899a9788",
+      "pool8": "15f905c6a5b645478fa1cb8fd724ab5b733443092dff952acda9942951cf1fad",
+      "reference": "b9b95cd7765b1f25cae30d79ee5bc756f044e7ca9fe36e019ae105d7b8e914d4"
+    },
+    "nv_fatbin": {
+      "pool12": {
+        "bytes": 2168816,
+        "sha256": "8565fc62bd0e8a6bdd3de8a936138ba187839afff97d09177042f56638b259fc"
+      },
+      "pool8": {
+        "bytes": 2323984,
+        "sha256": "a5f733f872fd9a5712de72d6f1ae08b278d191d2e6e2afb2d964ae99d5a7983c"
+      },
+      "reference": {
+        "bytes": 667408,
+        "sha256": "17d1e4d8f88bca1e46ea89e70c202e4c373930e377066f345938479935bf8075"
+      }
+    },
+    "runtime": {
+      "glibc_max": "2.34",
+      "needed_launcher": [
+        "libcuda.so.1",
+        "libc.so.6"
+      ],
+      "needed_solvers": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libcuda.so.1"
+      ],
+      "static_runtime": [
+        "libstdc++",
+        "libgcc"
+      ]
+    },
+    "tools": {
+      "tst-miner": "6a9faea6a18a696780489c6c889755a00a430027e1a3837841f864cdc318a573",
+      "tst-session": "34b31d7c169c4255dc7c3b863ac9a39678a2c4e7269d09c7db3400151400843a",
+      "tst-solve": "9629de0464d24f30d962eecad288fcdfa0dcb58ab068634237763a8c4e4e59e9",
+      "tst-verify": "a34fa1a346e541cbe62f800110727d109f76ff32d8c97af1753c9c63f21c35e5"
+    }
+  },
+  "date": "2026-12-13",
+  "evidence": "Raw logs and telemetry remain in the private the reference host/the reference host evidence stores; only summaries and SHA-256 receipts are published.",
+  "package": {
+    "bytes": 2167659,
+    "file": "tst-miner-linux-x86_64.tar.zst",
+    "sha256": "a82ee558ad64855279a49991217a995433e8702024fd34b47d1115f9c9af8501"
+  },
+  "platform": {
+    "cpu_governor": "performance",
+    "cuda_umd": "13.5",
+    "driver": "620.70.10",
+    "gpu": "NVIDIA GeForce RTX 3080 12 GB",
+    "host": "the reference host Linux (dual-boot workstation)",
+    "kernel": "7.0.0-48-generic",
+    "os": "Ubuntu 26.04.1 LTS"
+  },
+  "qualification": "Linux x86_64 production CLI",
+  "receipts": {
+    "build_receipts": {
+      "pool12": "df4d6685b988431bf110b9fa67c50cd05155f9cfcfacbfabdcffab3cc54ef219",
+      "pool8": "618e5faa97f7cb0cf792504f587cbdbe0d77cb6c7631431a2a99485af6b900a9",
+      "reference": "0f238cea236dbe53ed1b6a85595d65334c19eb0eccaf13d17ca93270d0643892"
+    },
+    "ctest": {
+      "file": "ctest-final.log",
+      "result": "18/18 passed",
+      "sha256": "6ef47eab924b78471fce9d4360e8bde6ea45e76e7249a6eb80fbc53da0160368"
+    },
+    "executables": {
+      "pool12": "e8a12e23396420746e7b7a52a53a297ec762a8105e2d9de9c5c4f119899a9788",
+      "pool8": "15f905c6a5b645478fa1cb8fd724ab5b733443092dff952acda9942951cf1fad",
+      "reference": "b9b95cd7765b1f25cae30d79ee5bc756f044e7ca9fe36e019ae105d7b8e914d4"
+    },
+    "live_pool": {
+      "pool10-final-events.jsonl": "aa6d372c3ec2ffc8d60bb972572a55c9b136538d7a4b33f4157f0a2a31394b06",
+      "pool10-final-summary.json": "379a667f2a975e97bcebab90bd89b591c66b3b496d4dacac5d157aab866e3c19",
+      "pool10-final-telemetry-summary.json": "8c0a7fb2fdc911aeb862cd2bb7bf5b39bac165c202cfc2bfbdbfe7d51fae4c6c",
+      "pool10-final-telemetry.csv": "977d607a59b90d4e2bdcc2f8c5b75e8d824d6d8631c6ff2fce3cb20a826ac559"
+    },
+    "package": {
+      "bytes": 2167659,
+      "file": "tst-miner-linux-x86_64.tar.zst",
+      "sha256": "a82ee558ad64855279a49991217a995433e8702024fd34b47d1115f9c9af8501"
+    },
+    "parity": {
+      "package-proof-verification.json": "6ae17ba1d458fcad778c4f45dc834dd081c74bca4a9a9ba1312109d5c5936704",
+      "parity-12g.log": "a01ad6a277b7527a784e70916fe8e36e4de3ac9f48e457756d599ef45537fa9d",
+      "parity-8g.log": "6a7e338d3e36b9f30a0854ebc3c06ab608eff30c41b1609dc3ef9af680d67e16",
+      "parity-graph.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "parity-proof.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "parity-reference-graph.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "parity-reference-proof.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "parity-reference.log": "af84049cb1ef02e2abf134ddde015237af87aac5ee4a32e4701c3c74cfb0c8eb"
+    },
+    "sass_compare": {
+      "file": "sass-compare.json",
+      "sha256": "51965aa9e274df3b81d7c49255ad6f74feb99b1efbb3a6c0a3149f188c4fecd7"
+    },
+    "tools": {
+      "tst-miner": "6a9faea6a18a696780489c6c889755a00a430027e1a3837841f864cdc318a573",
+      "tst-session": "34b31d7c169c4255dc7c3b863ac9a39678a2c4e7269d09c7db3400151400843a",
+      "tst-solve": "9629de0464d24f30d962eecad288fcdfa0dcb58ab068634237763a8c4e4e59e9",
+      "tst-verify": "a34fa1a346e541cbe62f800110727d109f76ff32d8c97af1753c9c63f21c35e5"
+    },
+    "watchdog_failover_shutdown": {
+      "failover-final-events.jsonl": "3c01eecdd1a4f1b79dcc548e9fbf851dbd5128da6f0e989e88d6d92a37bfb630",
+      "failover-final-summary.json": "44e9f0cb507dde68d609040c1572a56e29546c5e6cff7f7167ae07eb06e3f627",
+      "shutdown-final-nowatch-events.jsonl": "b9cb4ada6e95d2fe21c2a49d7920f44ab99c8bf1241761302e5a0d47c797b08b",
+      "shutdown-final-nowatch-summary.json": "5f50ae4baa6debb8fcfc072e5060034dc05a5860a5e17d8b39fdc39757d984bc",
+      "shutdown-final-watch-events.jsonl": "26df6744618037ebe109edac8430b59be5f2d551068f68ca1e28410cc8ac3ebf",
+      "watchdog-final-events.jsonl": "ab26942f55e5cfeb37c821d2e044b0f1b78d60cdae1fb7997079a78a33b51683",
+      "watchdog-final-summary.json": "d4665b4cbcec30e48361916113ed82db6d1167262bc9302f1b8f50be2d8275b0"
+    }
+  },
+  "reproducibility": {
+    "two_clean_builds": "identical solver, launcher and CLI SHA-256",
+    "two_packages": "identical package SHA-256 a82ee558ad64855279a49991217a995433e8702024fd34b47d1115f9c9af8501"
+  },
+  "tests": {
+    "ctest": {
+      "log_sha256": "6ef47eab924b78471fce9d4360e8bde6ea45e76e7249a6eb80fbc53da0160368",
+      "result": "18/18 passed"
+    },
+    "failover": {
+      "accepted": 27,
+      "duration_s": 60.0270828,
+      "exit_code": 0,
+      "pool_failures": 1,
+      "pool_switches": 1,
+      "rejected": 0,
+      "result": "PASS"
+    },
+    "graceful_shutdown": {
+      "gpu_after": "0%, 1 MiB, 46.9 C",
+      "no_watchdog_accepted": 6,
+      "no_watchdog_exit": 130,
+      "no_watchdog_reason": "cancelled",
+      "survivors": 0,
+      "watchdog_exit": 130
+    },
+    "live_pool": {
+      "accepted": 145,
+      "duration_s": 600.072663,
+      "endpoint": "the reference host LAN micropool, TCP 14650",
+      "gps_current_job": 15.441463,
+      "gps_solver_side": 15.818084,
+      "graphs_completed": 9266,
+      "graphs_started": 9492,
+      "graphs_superseded": 224,
+      "jobs": 138,
+      "lost_submissions": 0,
+      "protocol_errors": 0,
+      "receipt_hashes": {
+        "pool10-final-events.jsonl": "aa6d372c3ec2ffc8d60bb972572a55c9b136538d7a4b33f4157f0a2a31394b06",
+        "pool10-final-summary.json": "379a667f2a975e97bcebab90bd89b591c66b3b496d4dacac5d157aab866e3c19",
+        "pool10-final-telemetry-summary.json": "8c0a7fb2fdc911aeb862cd2bb7bf5b39bac165c202cfc2bfbdbfe7d51fae4c6c",
+        "pool10-final-telemetry.csv": "977d607a59b90d4e2bdcc2f8c5b75e8d824d6d8631c6ff2fce3cb20a826ac559"
+      },
+      "rejected": 0,
+      "remote_stale": 0,
+      "replacements": 137,
+      "solutions": 292,
+      "stale_dropped": 0,
+      "telemetry": {
+        "energy_wh": 57.08841590589837,
+        "events_sha256": "aa6d372c3ec2ffc8d60bb972572a55c9b136538d7a4b33f4157f0a2a31394b06",
+        "power_avg_w": 342.48901830282864,
+        "power_max_w": 345.25,
+        "samples": 601,
+        "summary_sha256": "379a667f2a975e97bcebab90bd89b591c66b3b496d4dacac5d157aab866e3c19",
+        "telemetry_sha256": "977d607a59b90d4e2bdcc2f8c5b75e8d824d6d8631c6ff2fce3cb20a826ac559",
+        "temp_avg_c": 57.32500831946756,
+        "temp_max_c": 58.31,
+        "util_avg_pct": 99.56572379367721,
+        "vram_avg_mib": 8626.623960066556,
+        "vram_peak_mib": 8641.0
+      },
+      "timeouts": 0
+    },
+    "parity_10k": {
+      "12g_vs_8g": {
+        "graph_differences": 0,
+        "proof_differences": 0
+      },
+      "arms": [
+        "track-a-reference",
+        "tst-miner-12g",
+        "tst-miner-8g"
+      ],
+      "batch_size": 128,
+      "batches_per_arm": 79,
+      "independent_cpu_verification": {
+        "failures": 0,
+        "proofs": 346,
+        "verified": 346
+      },
+      "log_hashes": {
+        "package-proof-verification.json": "6ae17ba1d458fcad778c4f45dc834dd081c74bca4a9a9ba1312109d5c5936704",
+        "parity-12g.log": "a01ad6a277b7527a784e70916fe8e36e4de3ac9f48e457756d599ef45537fa9d",
+        "parity-8g.log": "6a7e338d3e36b9f30a0854ebc3c06ab608eff30c41b1609dc3ef9af680d67e16",
+        "parity-graph.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "parity-proof.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "parity-reference-graph.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "parity-reference-proof.diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "parity-reference.log": "af84049cb1ef02e2abf134ddde015237af87aac5ee4a32e4701c3c74cfb0c8eb"
+      },
+      "population_per_arm": 10000,
+      "proofs_per_arm": 346,
+      "reference_vs_12g": {
+        "graph_differences": 0,
+        "proof_differences": 0
+      }
+    },
+    "selftest": {
+      "auto_12g": "PASS",
+      "auto_cap_7680": "PASS (8G)",
+      "explicit_12g": "PASS",
+      "explicit_8g": "PASS"
+    },
+    "watchdog": {
+      "exit_code": 4,
+      "hang_stall_ms": 1049,
+      "receipts": {
+        "failover-final-events.jsonl": "3c01eecdd1a4f1b79dcc548e9fbf851dbd5128da6f0e989e88d6d92a37bfb630",
+        "failover-final-summary.json": "44e9f0cb507dde68d609040c1572a56e29546c5e6cff7f7167ae07eb06e3f627",
+        "shutdown-final-nowatch-events.jsonl": "b9cb4ada6e95d2fe21c2a49d7920f44ab99c8bf1241761302e5a0d47c797b08b",
+        "shutdown-final-nowatch-summary.json": "5f50ae4baa6debb8fcfc072e5060034dc05a5860a5e17d8b39fdc39757d984bc",
+        "shutdown-final-watch-events.jsonl": "26df6744618037ebe109edac8430b59be5f2d551068f68ca1e28410cc8ac3ebf",
+        "watchdog-final-events.jsonl": "ab26942f55e5cfeb37c821d2e044b0f1b78d60cdae1fb7997079a78a33b51683",
+        "watchdog-final-summary.json": "d4665b4cbcec30e48361916113ed82db6d1167262bc9302f1b8f50be2d8275b0"
+      },
+      "restart_limit": true,
+      "restarts": 1,
+      "result": "PASS"
+    }
+  },
+  "windows_identity": {
+    "note": "All Linux SASS images for the reference, 12G and 8G builds match the Windows release byte-for-byte; the ELF .nv_fatbin container metadata differs.",
+    "pool12_nv_fatb_sha256": "7432f0a8da98ff82ac76822131faccd7f5f1b6c5217e5e4aea1edabc143618dd",
+    "pool8_nv_fatb_sha256": "56556fc9f08f23af5c69e78bc90b883bf38ae2ede2381b40c1421e2877ec19a7",
+    "reference_exe_sha256": "0c823226814509186bd34110a753c3584ed06fbc3092aff0a55551d020b7834f",
+    "reference_nv_fatb_sha256": "84de1c466a5f51388ef73a58d6cdc6190757e52b4e33c78ca123a71ca2e0dd3d",
+    "release_zip_sha256": "0bdb5d51842f674286cf4f9d0acdd8facc889cc7df7fb2dada0f5e473bdc1e2c",
+    "sass_images_compared": 14,
+    "sass_images_matching": 14
+  }
+}

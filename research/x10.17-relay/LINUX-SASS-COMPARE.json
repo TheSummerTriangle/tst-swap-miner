@@ -1,0 +1,152 @@
+{
+  "12g": {
+    "linux": {
+      "1sm_86": {
+        "bytes": 4490259,
+        "sha256": "91d75b0daf81ecafbbb9159d58c22a892eaeeac9f2dfb923071c9bc0938028e0"
+      },
+      "2sm_89": {
+        "bytes": 4490259,
+        "sha256": "96b48d53312620f7714609a4fcd1324888f94decf27274b69ad9416cf49bb69c"
+      },
+      "3sm_120": {
+        "bytes": 6525837,
+        "sha256": "68007c7014a3171d324756cada0e81ff75369c41229b138cfa959be56337c3e9"
+      },
+      "4sm_86": {
+        "bytes": 1911860,
+        "sha256": "9f35b38bc556d0d16c12608f28729f86a1bb0a54b42dc361a85c7b3bc86f3acd"
+      },
+      "5sm_89": {
+        "bytes": 1911860,
+        "sha256": "9f0c6036db888a1c2e92c401473072fe202701019c01a2eb223f9a51cb2ba174"
+      },
+      "6sm_120": {
+        "bytes": 2038792,
+        "sha256": "81da7f2afca7a7ecaaf9079d891105d13e179c5fdfcdb8061641f8f211e6d541"
+      }
+    },
+    "matches": {
+      "1sm_86": true,
+      "2sm_89": true,
+      "3sm_120": true,
+      "4sm_86": true,
+      "5sm_89": true,
+      "6sm_120": true
+    },
+    "windows": {
+      "1sm_86": {
+        "bytes": 4490259,
+        "sha256": "91d75b0daf81ecafbbb9159d58c22a892eaeeac9f2dfb923071c9bc0938028e0"
+      },
+      "2sm_89": {
+        "bytes": 4490259,
+        "sha256": "96b48d53312620f7714609a4fcd1324888f94decf27274b69ad9416cf49bb69c"
+      },
+      "3sm_120": {
+        "bytes": 6525837,
+        "sha256": "68007c7014a3171d324756cada0e81ff75369c41229b138cfa959be56337c3e9"
+      },
+      "4sm_86": {
+        "bytes": 1911860,
+        "sha256": "9f35b38bc556d0d16c12608f28729f86a1bb0a54b42dc361a85c7b3bc86f3acd"
+      },
+      "5sm_89": {
+        "bytes": 1911860,
+        "sha256": "9f0c6036db888a1c2e92c401473072fe202701019c01a2eb223f9a51cb2ba174"
+      },
+      "6sm_120": {
+        "bytes": 2038792,
+        "sha256": "81da7f2afca7a7ecaaf9079d891105d13e179c5fdfcdb8061641f8f211e6d541"
+      }
+    }
+  },
+  "8g": {
+    "linux": {
+      "1sm_86": {
+        "bytes": 4956701,
+        "sha256": "abeb710f71838ed137b96d93b35e6f76b11ccce770b4c43a7ad6b795158af599"
+      },
+      "2sm_89": {
+        "bytes": 4956701,
+        "sha256": "8107a003363821a1b2109c9fa3f02eade60eb51a821a001cdda72d671f8176bf"
+      },
+      "3sm_120": {
+        "bytes": 7351147,
+        "sha256": "e71a11955c51c7f8aade72c7bcbe37b7b772f4371cce4b0fd7ca20e4d53ba72b"
+      },
+      "4sm_86": {
+        "bytes": 1911860,
+        "sha256": "9f35b38bc556d0d16c12608f28729f86a1bb0a54b42dc361a85c7b3bc86f3acd"
+      },
+      "5sm_89": {
+        "bytes": 1911860,
+        "sha256": "9f0c6036db888a1c2e92c401473072fe202701019c01a2eb223f9a51cb2ba174"
+      },
+      "6sm_120": {
+        "bytes": 2038792,
+        "sha256": "81da7f2afca7a7ecaaf9079d891105d13e179c5fdfcdb8061641f8f211e6d541"
+      }
+    },
+    "matches": {
+      "1sm_86": true,
+      "2sm_89": true,
+      "3sm_120": true,
+      "4sm_86": true,
+      "5sm_89": true,
+      "6sm_120": true
+    },
+    "windows": {
+      "1sm_86": {
+        "bytes": 4956701,
+        "sha256": "abeb710f71838ed137b96d93b35e6f76b11ccce770b4c43a7ad6b795158af599"
+      },
+      "2sm_89": {
+        "bytes": 4956701,
+        "sha256": "8107a003363821a1b2109c9fa3f02eade60eb51a821a001cdda72d671f8176bf"
+      },
+      "3sm_120": {
+        "bytes": 7351147,
+        "sha256": "e71a11955c51c7f8aade72c7bcbe37b7b772f4371cce4b0fd7ca20e4d53ba72b"
+      },
+      "4sm_86": {
+        "bytes": 1911860,
+        "sha256": "9f35b38bc556d0d16c12608f28729f86a1bb0a54b42dc361a85c7b3bc86f3acd"
+      },
+      "5sm_89": {
+        "bytes": 1911860,
+        "sha256": "9f0c6036db888a1c2e92c401473072fe202701019c01a2eb223f9a51cb2ba174"
+      },
+      "6sm_120": {
+        "bytes": 2038792,
+        "sha256": "81da7f2afca7a7ecaaf9079d891105d13e179c5fdfcdb8061641f8f211e6d541"
+      }
+    }
+  },
+  "ref": {
+    "linux": {
+      "1sm_86": {
+        "bytes": 4490259,
+        "sha256": "91d75b0daf81ecafbbb9159d58c22a892eaeeac9f2dfb923071c9bc0938028e0"
+      },
+      "2sm_86": {
+        "bytes": 1911860,
+        "sha256": "9f35b38bc556d0d16c12608f28729f86a1bb0a54b42dc361a85c7b3bc86f3acd"
+      }
+    },
+    "matches": {
+      "1sm_86": true,
+      "2sm_86": true
+    },
+    "windows": {
+      "1sm_86": {
+        "bytes": 4490259,
+        "sha256": "91d75b0daf81ecafbbb9159d58c22a892eaeeac9f2dfb923071c9bc0938028e0"
+      },
+      "2sm_86": {
+        "bytes": 1911860,
+        "sha256": "9f35b38bc556d0d16c12608f28729f86a1bb0a54b42dc361a85c7b3bc86f3acd"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+-- GPU 0 / RTX 3080 --------------------
+  Engine           SCH1-64K
+  Architecture     Ampere
+  Status           Mining
+  Guardian         Armed
+
+  Core temperature  60 C
+  Hotspot          72 C
+  Memory temperature  68 C
+
+  Board power      342 W
+  Efficiency       0.046 g/J
+  Energy           48.4 Wh
+  Utilization      100%
+  VRAM             8.8 / 12.0 GiB
+
+  Core clock       1815 MHz
+  Memory clock     9601 MHz
+  NVML active / Aurel disabled
+
+----------------------------------------

@@ -1,0 +1,12 @@
+
+ TST MINER / Mocha 2.3
+ RTX 3080 / 12G layout / sm_86 / 3 CPU
+workers
+ Pool pool.example:14650 / worker
+rtx3080 / dev fee 0%
+ profile: default
+(~/.config/tst-miner/config.json) |
+login=<redacted> | password=<redacted>
+| console detailed | guardian armed |
+stats on
+

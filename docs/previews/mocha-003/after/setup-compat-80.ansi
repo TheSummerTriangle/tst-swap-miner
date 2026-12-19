@@ -1,0 +1,35 @@
+ [38;2;203;166;247m TST Swap Miner[0m[38;2;69;71;90m  ·  [0m[38;2;166;173;200mMocha 2.3 setup[0m[38;2;205;214;244m  [0m[38;2;147;153;178mSTEP 1 OF 13[0m[38;2;205;214;244m                              [0m
+ [38;2;69;71;90m───────────────────────────────────────────────────────────────────────────────[0m
+ [38;2;205;214;244m                                                                               [0m
+ [38;2;205;214;244m [0m[38;2;180;190;254mWelcome to TST Swap Miner[0m[38;2;205;214;244m                                                     [0m
+ [38;2;205;214;244m                                                                               [0m
+ [38;2;205;214;244m [0m[38;2;205;214;244mA zero-fee Swap (XWP) Cuckaroo29s miner. This wizard only writes a[0m[38;2;205;214;244m            [0m
+ [38;2;205;214;244m [0m[38;2;205;214;244mconfiguration; it never starts mining, allocates a solver workspace or[0m[38;2;205;214;244m        [0m
+ [38;2;205;214;244m [0m[38;2;205;214;244mchanges clocks, voltage, fans or power limits.[0m[38;2;205;214;244m                                [0m
+ [38;2;205;214;244m                                                                               [0m
+ [38;2;205;214;244m [0m[38;2;205;214;244mEnter: guided setup.   a: advanced defaults.   Esc: cancel.[0m[38;2;205;214;244m                   [0m
+ [38;2;205;214;244m                                                                               [0m
+ [38;2;147;153;178m GPU / driver      [0m[38;2;205;214;244m  [0m[38;2;205;214;244mDetected RTX 3080 (total 12288 MiB · free 12000 MiB ·[0m[38;2;205;214;244m     [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mreserved 512 MiB · usable 11488 MiB). CUDA driver API:[0m[38;2;205;214;244m    [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mCUDA 13.5 (API 13050). Kernel: Native sm_86.[0m[38;2;205;214;244m              [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mCompatibility: Eligible (compatible (native compiled[0m[38;2;205;214;244m      [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244msm_86 cubin; CUDA 13.5 (API 13050); release API baseline;[0m[38;2;205;214;244m [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mphysical qualification pending)). Physical qualification:[0m[38;2;205;214;244m [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mpending (CUDA 13.5 / API 13050 is the release API[0m[38;2;205;214;244m         [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mbaseline only; compatible but not physically qualified[0m[38;2;205;214;244m    [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244muntil a receipted GPU/OS/driver-release pairing is[0m[38;2;205;214;244m        [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mverified). Recommended layout: 12g.[0m[38;2;205;214;244m                       [0m
+ [38;2;147;153;178m Recommended layout[0m[38;2;205;214;244m  [0m[38;2;205;214;244m12g[0m[38;2;205;214;244m                                                       [0m
+ [38;2;147;153;178m Mining config     [0m[38;2;205;214;244m  [0m[38;2;205;214;244mSCH1-64K (XWP) only; single GPU; automatic tuning[0m[38;2;205;214;244m         [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244munavailable.[0m[38;2;205;214;244m                                              [0m
+ [38;2;147;153;178m Protections       [0m[38;2;205;214;244m  [0m[38;2;205;214;244mGuardian optional (thermal limits + watchdog);[0m[38;2;205;214;244m            [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mObservatory optional (loopback only).[0m[38;2;205;214;244m                     [0m
+ [38;2;147;153;178m Advanced thermal  [0m[38;2;205;214;244m  [0m[38;2;205;214;244mAurel optional, display-only, disabled by default; no[0m[38;2;205;214;244m     [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mNVIDIA library is bundled. The optional authenticated[0m[38;2;205;214;244m     [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mlightweight installer runs only with explicit consent,[0m[38;2;205;214;244m    [0m
+ [38;2;205;214;244m                     [0m[38;2;205;214;244mrequires no root and makes no system changes.[0m[38;2;205;214;244m             [0m
+ [38;2;205;214;244m                                                                               [0m
+ [38;2;205;214;244m  [0m[38;2;147;153;178mConfiguration target: ~/.config/tst-miner/config.json[0m[38;2;205;214;244m                        [0m
+ [38;2;205;214;244m                                                                               [0m
+ [38;2;69;71;90m───────────────────────────────────────────────────────────────────────────────[0m
+ [38;2;147;153;178m Enter confirm  ·  Left back  ·  Esc cancel[0m[38;2;205;214;244m                                    [0m

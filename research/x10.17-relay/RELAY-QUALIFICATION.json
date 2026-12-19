@@ -1,0 +1,41 @@
+{
+  "build_manifest_sha256": "9f0c202434e6fe80d0d040079f00332f7bb64027f50b91e1e0db905e1ae2a23b",
+  "cancellation_clean": true,
+  "cap_exact": true,
+  "evidence": "tst-miner PR #1 research/x10.17-relay/CUDA-QUALIFICATION.md",
+  "faults": 0,
+  "gpu_binary_sha256": "929a2807af46f275cd459a82e71f9682b283d20a6ef1b39c4043baf4df3ba1b5",
+  "gpu_cap_binary_sha256": "04255a8632193c33d083371dc5aec4f5fd98f021f876bfbc6d319d0b51544b2a",
+  "lease": "las_e219b761e50a4037 (the reference host:exclusive, miner, isolated; released)",
+  "parity_224": true,
+  "peak_vram_mib": 8598,
+  "population": [
+    0,
+    224
+  ],
+  "population_windows": [
+    "(0,96)",
+    "(96,128)"
+  ],
+  "proofs_exact": true,
+  "qualification": "PASS",
+  "reference": "X10.17 f0006198 + RP-046 D1 padfix + relay",
+  "relay_stats": true,
+  "retries": 0,
+  "sanitizers_clean": true,
+  "source_sha256": {
+    "mean_c29.relay.cu": "6797a668c47fe9381d190b6e6c1d88faebd82e1d1e17d97ca50083096499eeb4",
+    "swap_sm86.relay.cu": "3198855537b447ce63171890300a9b15b221ef110a8fa2bb1fb24820cf3e793e",
+    "tail_pipeline.hpp": "1ba0e07435166394348bad946b4de5a84ecbc7753cf12d2a5fad83ac7df5fa6b"
+  },
+  "timing_delta_pct": {
+    "complete": 0.3529789178510212,
+    "drain_excluded_steady": 1.4261828551015876,
+    "steady": 1.4113044243025064
+  },
+  "verifier_sha256": "25525bdbd87c1b5b1065dc0edccc70eaab985020c2a44e4ecd6f497277b77bc8",
+  "workers": [
+    1,
+    2
+  ]
+}

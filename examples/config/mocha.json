@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "default_profile": "default",
+  "defaults": {
+    "pool": {
+      "endpoints": [],
+      "login": "",
+      "password": "",
+      "agent": "TST-Miner/Swap",
+      "failover_after": 3
+    },
+    "session": {
+      "coin": "xwp",
+      "duration_ms": null,
+      "max_graphs": null,
+      "shares": null,
+      "max_reconnects": 2,
+      "connect_timeout_ms": 3000,
+      "response_timeout_ms": 2000
+    },
+    "worker": {
+      "cpu_workers": 3
+    },
+    "watchdog": {
+      "enabled": true,
+      "timeout_ms": 30000,
+      "max_restarts": 5
+    },
+    "guardian": {
+      "directory": null,
+      "pci": null,
+      "core_c": 0,
+      "hotspot_c": 0,
+      "memory_c": 0,
+      "hysteresis": 5,
+      "minimum_gps": 0
+    },
+    "observatory": {
+      "monitor_port": null,
+      "telemetry_json": false
+    },
+    "console": {
+      "output": "auto",
+      "color": "auto",
+      "unicode": "auto",
+      "verbosity": "normal",
+      "compact": true,
+      "report_interval_ms": 10000,
+      "summary_interval_ms": 180000,
+      "accepted_notifications": false,
+      "job_notifications": false
+    },
+    "logging": {
+      "event_verbosity": "normal"
+    },
+    "statistics": {
+      "persist": false,
+      "path": null
+    },
+    "device": {
+      "index": 0,
+      "uuid": null,
+      "memory_layout": "auto"
+    },
+    "engine": {
+      "id": "sch1",
+      "fallback": false
+    },
+    "multi_gpu": {
+      "enabled": false,
+      "devices": []
+    },
+    "autotune": {
+      "mode": "off"
+    }
+  },
+  "profiles": {
+    "default": {},
+    "detailed": {
+      "console": {
+        "compact": false,
+        "report_interval_ms": 10000,
+        "summary_interval_ms": 180000,
+        "accepted_notifications": false,
+        "job_notifications": false
+      },
+      "logging": {
+        "event_verbosity": "normal"
+      }
+    },
+    "quiet": {
+      "console": {
+        "compact": true,
+        "verbosity": "quiet",
+        "report_interval_ms": 30000,
+        "accepted_notifications": false,
+        "job_notifications": false
+      },
+      "logging": {
+        "event_verbosity": "quiet"
+      }
+    },
+    "mainnet": {
+      "pool": {
+        "endpoints": [
+          "pool.example:14650"
+        ],
+        "login": "YOUR_WORKER_ADDRESS",
+        "password": "YOUR_WORKER_NAME"
+      },
+      "session": {
+        "max_reconnects": 3
+      },
+      "observatory": {
+        "monitor_port": 9410
+      },
+      "console": {
+        "output": "auto",
+        "color": "auto",
+        "unicode": "auto",
+        "accepted_notifications": false,
+        "job_notifications": false
+      }
+    },
+    "lan-guardian": {
+      "pool": {
+        "endpoints": [
+          "192.0.2.10:14650"
+        ],
+        "login": "YOUR_WORKER_ADDRESS",
+        "password": "YOUR_WORKER_NAME"
+      },
+      "guardian": {
+        "directory": "guardian",
+        "pci": "0000:01:00.0",
+        "core_c": 82,
+        "hotspot_c": 92,
+        "memory_c": 98,
+        "hysteresis": 5
+      },
+      "watchdog": {
+        "enabled": true,
+        "timeout_ms": 30000,
+        "max_restarts": 5
+      },
+      "console": {
+        "compact": true,
+        "report_interval_ms": 10000,
+        "accepted_notifications": false,
+        "job_notifications": false
+      }
+    },
+    "persistent": {
+      "statistics": {
+        "persist": true,
+        "path": "statistics.json"
+      },
+      "console": {
+        "compact": true,
+        "accepted_notifications": false,
+        "job_notifications": false
+      }
+    }
+  }
+}

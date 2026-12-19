@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "default_profile": "default",
+  "defaults": {
+    "pool": {
+      "endpoints": [
+        "pool.example:14650"
+      ],
+      "login": "YOUR_WORKER_ADDRESS",
+      "password": "YOUR_WORKER_NAME"
+    },
+    "session": {
+      "coin": "xwp",
+      "max_reconnects": 3
+    },
+    "worker": {
+      "cpu_workers": 3
+    },
+    "watchdog": {
+      "enabled": true,
+      "timeout_ms": 30000,
+      "max_restarts": 5
+    },
+    "observatory": {
+      "monitor_port": 9410,
+      "telemetry_json": false
+    },
+    "console": {
+      "output": "auto",
+      "color": "auto",
+      "unicode": "auto",
+      "verbosity": "normal",
+      "compact": true,
+      "report_interval_ms": 10000,
+      "summary_interval_ms": 180000,
+      "accepted_notifications": false,
+      "job_notifications": false
+    },
+    "logging": {
+      "event_verbosity": "normal"
+    },
+    "statistics": {
+      "persist": false,
+      "path": null
+    },
+    "device": {
+      "index": 0,
+      "uuid": null,
+      "memory_layout": "auto"
+    },
+    "engine": {
+      "id": "sch1",
+      "fallback": false
+    },
+    "multi_gpu": {
+      "enabled": false,
+      "devices": []
+    },
+    "autotune": {
+      "mode": "off"
+    }
+  },
+  "profiles": {
+    "default": {}
+  }
+}

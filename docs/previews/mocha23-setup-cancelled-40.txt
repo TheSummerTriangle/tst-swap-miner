@@ -1,0 +1,12 @@
+  TST MINER  -  Mocha 2.3               
+  CANCELLED                             
+ ---------------------------------------
+                                        
+  Setup cancelled                       
+                                        
+  No configuration was written.         
+                                        
+  Existing files were left untouched.   
+                                        
+ ---------------------------------------
+  Press Enter to exit                   

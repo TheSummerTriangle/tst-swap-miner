@@ -1,0 +1,13 @@
+  TST MINER  -  Mocha 2.3 setup  CANCEL 
+ ---------------------------------------
+                                        
+  Cancel setup?                         
+                                        
+  No configuration will be written.     
+  Existing files are left untouched.    
+                                        
+  y: cancel and exit    n: return to    
+  setup                                 
+                                        
+ ---------------------------------------
+  n / Esc: continue  -  y: cancel       

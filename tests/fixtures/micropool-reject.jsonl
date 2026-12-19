@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":"1","method":"login","params":{"login":"tst-wire-fixture.1","pass":"x","agent":"TST-Miner/Swap"}}
+{"id":"1","jsonrpc":"2.0","method":"login","result":"ok","error":null}
+{"jsonrpc":"2.0","id":"2","method":"getjobtemplate","params":{}}
+{"id":"2","jsonrpc":"2.0","method":"getjobtemplate","result":{"algo":"cuckaroo","edgebits":29,"proofsize":32,"noncebytes":4,"difficulty":1,"height":16276148,"job_id":"1199556709","pre_pow":"0b0b6bd41d6b000000005b5e5dfbe784d55b4ab23381c52b679f5fc668aa804fa891d61c25bb18163369596b8932c3fca75e90764ea1fdea2c96a3a3b57267513da185e40ca77450497b018800000000000000"},"error":null}
+{"jsonrpc":"2.0","id":"3","method":"submit","params":{"height":16276148,"job_id":"1199556709","edge_bits":29,"nonce":4294967295,"pow":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}}
+{"id":"3","jsonrpc":"2.0","method":"submit","result":null,"error":{"code":-32502,"message":"wrong hash"}}

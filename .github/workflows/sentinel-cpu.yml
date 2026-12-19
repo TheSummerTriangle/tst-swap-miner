@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Project Sentinel CPU-only quality gates. No CUDA, GPU, secrets, network pools
+# or self-hosted runners. Tests use literal loopback endpoints only.
+#
+# Execution note: adding this workflow does not authorize paid CI minutes or a
+# GitHub Actions run. It is manual-only until the supervisor approves execution.
+# After approval, a pull_request trigger may be added with the same path filter.
+name: sentinel-cpu
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentinel-cpu-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TST_ENABLE_CUDA: "OFF"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  linux-cpu:
+    name: linux-cpu-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTST_ENABLE_CUDA=OFF -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --timeout 300 --output-junit build/ctest-linux.xml
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-linux-ctest
+          path: build/ctest-linux.xml
+          retention-days: 7
+          if-no-files-found: warn
+
+  linux-sanitizers:
+    name: linux-asan-ubsan
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      ASAN_OPTIONS: "detect_leaks=1:abort_on_error=1:strict_string_checks=1"
+      UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure sanitizers
+        run: >
+          cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug
+          -DTST_ENABLE_CUDA=OFF -DBUILD_TESTING=ON
+          -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: Build
+        run: cmake --build build-sanitize --parallel 2
+      - name: Sanitizer tests
+        run: >
+          ctest --test-dir build-sanitize --output-on-failure --timeout 300
+          --output-junit build-sanitize/ctest-sanitize.xml
+          -L "sentinel-sanitizer"
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-sanitizer-ctest
+          path: build-sanitize/ctest-sanitize.xml
+          retention-days: 7
+          if-no-files-found: warn
+
+  windows-cpu:
+    name: windows-cpu-release
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DTST_ENABLE_CUDA=OFF -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Portable unit tests
+        run: ctest --test-dir build -C Release -L portable --output-on-failure --timeout 300 --output-junit build/ctest-windows.xml
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-windows-ctest
+          path: build/ctest-windows.xml
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,11 @@
+23:49:19  INFO      Session live-production
+23:49:19  CONSOLE   Accepted shares On
+23:49:19  ACCEPT    #454 | 11 ms
+23:49:19  REJECT    #455 | 19 ms | low difficulty
+23:49:19  JOB       Height 16284342 | Diff 1
+23:49:19  NET       Retry 1 in 2000 ms | pool closed
+23:49:19  GUARD     pause | core_hot
+23:49:19  WATCH     Restart 1 in 1000 ms
+23:49:19  WARNING   Guardian cooling; mining will resume
+                    automatically
+23:49:19  ERROR     GPU 0 telemetry is stale

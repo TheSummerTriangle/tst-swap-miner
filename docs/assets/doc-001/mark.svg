@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TST Summer Triangle mark">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <rect width="64" height="64" rx="14" fill="#1e1e2e"/>
+  <path d="M16 20 L48 14 L33 50 Z" fill="none" stroke="#b4befe" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>
+  <circle cx="16" cy="20" r="4.5" fill="#f5e0dc"/><circle cx="48" cy="14" r="3.4" fill="#cdd6f4"/><circle cx="33" cy="50" r="4" fill="#f9e2af"/>
+</svg>

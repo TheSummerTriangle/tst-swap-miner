@@ -1,0 +1,16 @@
+-- GPU 0 / RTX 3080 ----------------------------------------
+  Engine           SCH1-64K
+  Architecture     Ampere
+  Status           Mining
+  Guardian         Armed
+
+  Temperature      60 C
+  Power            342 W
+  Utilization      100%
+  VRAM             8.8 / 12.0 GiB
+  Sensors          hot 72 C   mem 68 C
+
+  Core clock       1815 MHz
+  Memory clock     9601 MHz
+
+------------------------------------------------------------

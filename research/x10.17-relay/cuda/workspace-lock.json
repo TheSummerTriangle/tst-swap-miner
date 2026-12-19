@@ -1,0 +1,502 @@
+{
+  "base_files": {
+    "CMakeLists.txt": {
+      "bytes": 11843,
+      "mode": 436,
+      "sha256": "880b635f50125b3e6775f75b764fdff08402829e968b5ce38f59749bccd0c56c"
+    },
+    "LICENSE": {
+      "bytes": 35823,
+      "mode": 436,
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+    },
+    "cmake/EmbedPtx.cmake": {
+      "bytes": 471,
+      "mode": 436,
+      "sha256": "372c079de3ffb2f0a4e712b24e9fd5aac2e701ad9bbe32398e50bb123999f267"
+    },
+    "include/tst/cuckaroo29s.hpp": {
+      "bytes": 3098,
+      "mode": 436,
+      "sha256": "6bb2aada54873fc1467b28b269f31ec762a5e8f12437d0353984dbe732063fdd"
+    },
+    "include/tst/cuda.hpp": {
+      "bytes": 6017,
+      "mode": 436,
+      "sha256": "8a63f7f231ed19f15775dff89c739690ef4f9c4b295b76dc7c3f49e52772d846"
+    },
+    "include/tst/cuda_execution.hpp": {
+      "bytes": 4546,
+      "mode": 436,
+      "sha256": "a87267e6cf2345c81ee58e70410423532da91bb6ce02f2ce639a2492f155a06b"
+    },
+    "include/tst/detail/cuda_algorithm.hpp": {
+      "bytes": 2444,
+      "mode": 436,
+      "sha256": "30e246f0471b1e85ccd458b9f35bbcbbf2861100c57a5005a089dab0bfeb4e5f"
+    },
+    "include/tst/solver.hpp": {
+      "bytes": 3372,
+      "mode": 436,
+      "sha256": "300e4101a42347799d1aa2558600a9ce54374f2b0cdb5b42646b8db052e714d2"
+    },
+    "include/tst/stratum.hpp": {
+      "bytes": 2995,
+      "mode": 436,
+      "sha256": "2283e0015a430744dcb53250ddbcbddd850353561ecf44fbe60ade502b3649db"
+    },
+    "src/README.md": {
+      "bytes": 597,
+      "mode": 436,
+      "sha256": "f4d80c96167cb5439da703de9ce22ad3e1ada514f485d10d1cef645adf833d01"
+    },
+    "src/cli/cuda_info.cpp": {
+      "bytes": 2731,
+      "mode": 436,
+      "sha256": "64a70cee75958e4f50a0cc0161499480b9d010b753d53f4e1f43eeac5770e066"
+    },
+    "src/cli/cuda_solve.cpp": {
+      "bytes": 21245,
+      "mode": 436,
+      "sha256": "9b79287e4d324ec4f657d31063a9c1cb923766e451d8a9d958a187fa683a4337"
+    },
+    "src/cli/session.cpp": {
+      "bytes": 3988,
+      "mode": 436,
+      "sha256": "ab980c4ecd49b4196fd6594e23b94ce93b7f362e590f7acb9f40766cfb623cce"
+    },
+    "src/cli/solve.cpp": {
+      "bytes": 6845,
+      "mode": 436,
+      "sha256": "ca01ed4dcba064520376ca5fee21ace58e431680028255ffc9d8b5d00a8ad49d"
+    },
+    "src/cli/verify.cpp": {
+      "bytes": 2562,
+      "mode": 436,
+      "sha256": "6fcbb86d527137df831c4dcb384f6c4d0423ccb20475203ff5b117f114238539"
+    },
+    "src/consensus/cuckaroo29s.cpp": {
+      "bytes": 9246,
+      "mode": 436,
+      "sha256": "21836ff32a1d9bd8d084ce1ba036af71abf7b03909de64f272816f53eb80fa8d"
+    },
+    "src/consensus/cycle.hpp": {
+      "bytes": 1005,
+      "mode": 436,
+      "sha256": "0a1905edb65af18f5c39c58d5ad3f7f1cc63ac27798e797b48d89cd5fcaee804"
+    },
+    "src/consensus/text.cpp": {
+      "bytes": 2818,
+      "mode": 436,
+      "sha256": "8b4d93309bad17bdd2159541f4baa97765361fe580d3409fe514135fce93c806"
+    },
+    "src/cuda/backend.cpp": {
+      "bytes": 7196,
+      "mode": 436,
+      "sha256": "efc7d203aa76119bdd92021aa5a762f48dc6f8a8c4c9dae6f8dd7fc80cbb220b"
+    },
+    "src/cuda/executor.cpp": {
+      "bytes": 22694,
+      "mode": 436,
+      "sha256": "e24f7bd7e4ff12d2436684fa14cf7e93ba39b0906a39ecde460df53cedf1dcad"
+    },
+    "src/cuda/kernels.cu": {
+      "bytes": 12528,
+      "mode": 436,
+      "sha256": "1a85aa0a5babe0a06f5456064d6b67aaafb1e4a8399d176dcbcd3daca9a8c290"
+    },
+    "src/cuda/native.cpp": {
+      "bytes": 4422,
+      "mode": 436,
+      "sha256": "ffa0cb76ad6366202fdbbaf0b737b943afc49f3a85993430744b3797aa26d0b5"
+    },
+    "src/cuda/solver.cpp": {
+      "bytes": 33729,
+      "mode": 436,
+      "sha256": "07b141e9c013480c2408a60a070db59c48e70f63cb11c6c087352fb7b968a2c9"
+    },
+    "src/cuda/v2_executor.cpp": {
+      "bytes": 15671,
+      "mode": 436,
+      "sha256": "f83e5465d030c9b93eed8f060bba06f7025abbb4c82b181e2f0fb071b8bb90e7"
+    },
+    "src/cuda/v2_kernels.cuh": {
+      "bytes": 11585,
+      "mode": 436,
+      "sha256": "7098d5efd2b7ba0f9394db9c5a498c4b886da7335338d3730e141f47d00af6cf"
+    },
+    "src/solver/cpu_reference.cpp": {
+      "bytes": 9018,
+      "mode": 436,
+      "sha256": "f5f7ae48e553f9cc12edd7a8a0809519c7efc190595471c235c38aa5c5845c5b"
+    },
+    "src/stratum/client.cpp": {
+      "bytes": 13689,
+      "mode": 436,
+      "sha256": "4e72b342731ec914c664f664a4e6f577d5afe45894f89682df0a5eae37e27428"
+    },
+    "src/stratum/json.hpp": {
+      "bytes": 4367,
+      "mode": 436,
+      "sha256": "7945cc0e86297f6910a1eb6076bf74b8201aa9fd46a66f2a23b2d6e2750d1be0"
+    },
+    "src/stratum/protocol.cpp": {
+      "bytes": 11615,
+      "mode": 436,
+      "sha256": "e04f9f532e367089f0837b5f8b9bf450d818ef2565a1c5043f34f48675ef5d02"
+    },
+    "third_party/README.md": {
+      "bytes": 14565,
+      "mode": 436,
+      "sha256": "54ad3ce3bd33ea1e7280fbf5bbd416663e67451fbcdd4f7ebe2b71f767e88314"
+    },
+    "third_party/licenses/CC0-1.0.txt": {
+      "bytes": 7169,
+      "mode": 436,
+      "sha256": "f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328"
+    },
+    "third_party/licenses/Swap-BSD.txt": {
+      "bytes": 2771,
+      "mode": 436,
+      "sha256": "d0902737bff96feb59f514fbb337f7c98ea2bbf13b9b1b543f58113e49176fa2"
+    },
+    "third_party/licenses/Tromp-LICENSE.txt": {
+      "bytes": 1532,
+      "mode": 436,
+      "sha256": "97303485bf2b4f50ce083b0f956be871bb1fcbd72bc3d7249b48fcf2f11e5840"
+    },
+    "third_party/swap-c29/blake2-impl.h": {
+      "bytes": 4335,
+      "mode": 436,
+      "sha256": "296b4af9af23b01c33e2f3dc8846255c9a6f39c071b56c3d379bccd75f08ad6d"
+    },
+    "third_party/swap-c29/blake2.h": {
+      "bytes": 6662,
+      "mode": 436,
+      "sha256": "07c7318eb89eb09f960c13e29acc8549deaff3d63a626dcc0c214a31989d8545"
+    },
+    "third_party/swap-c29/blake2b-ref.c": {
+      "bytes": 8543,
+      "mode": 436,
+      "sha256": "e2feaf66672e92ca99064b2d6c3b87aaf469dce29e5575257869ebb4f2e48c9b"
+    },
+    "third_party/swap-c29/cuckaroo29s.cpp": {
+      "bytes": 4632,
+      "mode": 436,
+      "sha256": "7b3a99597d8dd3751db7d980d42144e759e61a1c1ddab9421f55289253f9ad73"
+    },
+    "third_party/swap-c29/cuckaroo29s.h": {
+      "bytes": 741,
+      "mode": 436,
+      "sha256": "f8331b27cbd8b83c6318dea16f2bfbd5cf27982e24402c0edd59e4afb30b008e"
+    },
+    "third_party/swap-c29/difficulty64.inc": {
+      "bytes": 2565,
+      "mode": 436,
+      "sha256": "47d3b056c4d3a59930d899b088883df72e5512f3010d1d0c9b946deff63f42df"
+    },
+    "third_party/swap-c29/hashing_blob.inc": {
+      "bytes": 1037,
+      "mode": 436,
+      "sha256": "e08690866ba00bbbbca66f7fcee176d541c4d033632c59af6db921cba1a53f26"
+    },
+    "third_party/swap-c29/int-util.h": {
+      "bytes": 8702,
+      "mode": 436,
+      "sha256": "a2f6a020b500fbb9ffd60a1e2a3d64c475b621b989972b6ba13468e1446cae5d"
+    },
+    "third_party/swap-c29/portable_endian.h": {
+      "bytes": 3109,
+      "mode": 436,
+      "sha256": "033538c74d6646532ce0608735b281b30ecda2504131c3bfb8ad4b00e5152012"
+    },
+    "third_party/yyjson/LICENSE": {
+      "bytes": 1105,
+      "mode": 436,
+      "sha256": "7b14b8632bf3d5cb64c7a5f1ddfa9062e9c6eba38ac495a0897541d6658d3ad2"
+    },
+    "third_party/yyjson/yyjson.c": {
+      "bytes": 367073,
+      "mode": 436,
+      "sha256": "e6d313463dee14acf209fc24ebd28821403d490bc0341a230d4aad24b76e3b2e"
+    },
+    "third_party/yyjson/yyjson.h": {
+      "bytes": 315641,
+      "mode": 436,
+      "sha256": "09c6a4a2d08db7fc615220859b92df68401b5ecaf9f1af9c81870e543bcade6d"
+    }
+  },
+  "base_inventory_sha256": "2c2f70bbf89fb992893e7612c56764013e63057bf94f92d69e98a150c6b028c4",
+  "commit": "3545e39f43aa70b43258925b6c6ef57bb6705dae",
+  "excluded_non_build_paths": [
+    "docs/",
+    "tests/",
+    "benchmarks/",
+    "examples/",
+    "apps/",
+    "services/",
+    "research/",
+    ".github/",
+    "AGENTS.md",
+    "README.md",
+    "ROADMAP.md",
+    ".gitignore",
+    "tools/",
+    "src/README.md"
+  ],
+  "final_files": {
+    "CMakeLists.txt": {
+      "bytes": 11843,
+      "mode": 436,
+      "sha256": "880b635f50125b3e6775f75b764fdff08402829e968b5ce38f59749bccd0c56c"
+    },
+    "LICENSE": {
+      "bytes": 35823,
+      "mode": 436,
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+    },
+    "cmake/EmbedPtx.cmake": {
+      "bytes": 471,
+      "mode": 436,
+      "sha256": "372c079de3ffb2f0a4e712b24e9fd5aac2e701ad9bbe32398e50bb123999f267"
+    },
+    "include/tst/cuckaroo29s.hpp": {
+      "bytes": 3098,
+      "mode": 436,
+      "sha256": "6bb2aada54873fc1467b28b269f31ec762a5e8f12437d0353984dbe732063fdd"
+    },
+    "include/tst/cuda.hpp": {
+      "bytes": 6017,
+      "mode": 436,
+      "sha256": "8a63f7f231ed19f15775dff89c739690ef4f9c4b295b76dc7c3f49e52772d846"
+    },
+    "include/tst/cuda_execution.hpp": {
+      "bytes": 4546,
+      "mode": 436,
+      "sha256": "a87267e6cf2345c81ee58e70410423532da91bb6ce02f2ce639a2492f155a06b"
+    },
+    "include/tst/detail/cuda_algorithm.hpp": {
+      "bytes": 2444,
+      "mode": 436,
+      "sha256": "30e246f0471b1e85ccd458b9f35bbcbbf2861100c57a5005a089dab0bfeb4e5f"
+    },
+    "include/tst/solution_limit.hpp": {
+      "bytes": 1812,
+      "mode": 420,
+      "sha256": "6008d2030d01edad20da306c407ae5f649887aa0d9df6f009b08c36042a2bdd2"
+    },
+    "include/tst/solver.hpp": {
+      "bytes": 3372,
+      "mode": 436,
+      "sha256": "300e4101a42347799d1aa2558600a9ce54374f2b0cdb5b42646b8db052e714d2"
+    },
+    "include/tst/stratum.hpp": {
+      "bytes": 2995,
+      "mode": 436,
+      "sha256": "2283e0015a430744dcb53250ddbcbddd850353561ecf44fbe60ade502b3649db"
+    },
+    "src/README.md": {
+      "bytes": 597,
+      "mode": 436,
+      "sha256": "f4d80c96167cb5439da703de9ce22ad3e1ada514f485d10d1cef645adf833d01"
+    },
+    "src/cli/cuda_info.cpp": {
+      "bytes": 2731,
+      "mode": 436,
+      "sha256": "64a70cee75958e4f50a0cc0161499480b9d010b753d53f4e1f43eeac5770e066"
+    },
+    "src/cli/cuda_solve.cpp": {
+      "bytes": 21245,
+      "mode": 436,
+      "sha256": "9b79287e4d324ec4f657d31063a9c1cb923766e451d8a9d958a187fa683a4337"
+    },
+    "src/cli/session.cpp": {
+      "bytes": 3988,
+      "mode": 436,
+      "sha256": "ab980c4ecd49b4196fd6594e23b94ce93b7f362e590f7acb9f40766cfb623cce"
+    },
+    "src/cli/solve.cpp": {
+      "bytes": 6845,
+      "mode": 436,
+      "sha256": "ca01ed4dcba064520376ca5fee21ace58e431680028255ffc9d8b5d00a8ad49d"
+    },
+    "src/cli/verify.cpp": {
+      "bytes": 2562,
+      "mode": 436,
+      "sha256": "6fcbb86d527137df831c4dcb384f6c4d0423ccb20475203ff5b117f114238539"
+    },
+    "src/consensus/cuckaroo29s.cpp": {
+      "bytes": 9246,
+      "mode": 436,
+      "sha256": "21836ff32a1d9bd8d084ce1ba036af71abf7b03909de64f272816f53eb80fa8d"
+    },
+    "src/consensus/cycle.hpp": {
+      "bytes": 1005,
+      "mode": 436,
+      "sha256": "0a1905edb65af18f5c39c58d5ad3f7f1cc63ac27798e797b48d89cd5fcaee804"
+    },
+    "src/consensus/text.cpp": {
+      "bytes": 2818,
+      "mode": 436,
+      "sha256": "8b4d93309bad17bdd2159541f4baa97765361fe580d3409fe514135fce93c806"
+    },
+    "src/cuda/backend.cpp": {
+      "bytes": 7196,
+      "mode": 436,
+      "sha256": "efc7d203aa76119bdd92021aa5a762f48dc6f8a8c4c9dae6f8dd7fc80cbb220b"
+    },
+    "src/cuda/executor.cpp": {
+      "bytes": 22694,
+      "mode": 436,
+      "sha256": "e24f7bd7e4ff12d2436684fa14cf7e93ba39b0906a39ecde460df53cedf1dcad"
+    },
+    "src/cuda/kernels.cu": {
+      "bytes": 12528,
+      "mode": 436,
+      "sha256": "1a85aa0a5babe0a06f5456064d6b67aaafb1e4a8399d176dcbcd3daca9a8c290"
+    },
+    "src/cuda/native.cpp": {
+      "bytes": 4422,
+      "mode": 436,
+      "sha256": "ffa0cb76ad6366202fdbbaf0b737b943afc49f3a85993430744b3797aa26d0b5"
+    },
+    "src/cuda/solver.cpp": {
+      "bytes": 33736,
+      "mode": 420,
+      "sha256": "6043494b0ee3f52ada3cb51c71521642e94f0ba6ad8bb6578dce8952ad8d1df3"
+    },
+    "src/cuda/v2_executor.cpp": {
+      "bytes": 15671,
+      "mode": 436,
+      "sha256": "f83e5465d030c9b93eed8f060bba06f7025abbb4c82b181e2f0fb071b8bb90e7"
+    },
+    "src/cuda/v2_kernels.cuh": {
+      "bytes": 11585,
+      "mode": 436,
+      "sha256": "7098d5efd2b7ba0f9394db9c5a498c4b886da7335338d3730e141f47d00af6cf"
+    },
+    "src/solver/cpu_reference.cpp": {
+      "bytes": 9018,
+      "mode": 436,
+      "sha256": "f5f7ae48e553f9cc12edd7a8a0809519c7efc190595471c235c38aa5c5845c5b"
+    },
+    "src/stratum/client.cpp": {
+      "bytes": 13689,
+      "mode": 436,
+      "sha256": "4e72b342731ec914c664f664a4e6f577d5afe45894f89682df0a5eae37e27428"
+    },
+    "src/stratum/json.hpp": {
+      "bytes": 4367,
+      "mode": 436,
+      "sha256": "7945cc0e86297f6910a1eb6076bf74b8201aa9fd46a66f2a23b2d6e2750d1be0"
+    },
+    "src/stratum/protocol.cpp": {
+      "bytes": 11615,
+      "mode": 436,
+      "sha256": "e04f9f532e367089f0837b5f8b9bf450d818ef2565a1c5043f34f48675ef5d02"
+    },
+    "third_party/README.md": {
+      "bytes": 14565,
+      "mode": 436,
+      "sha256": "54ad3ce3bd33ea1e7280fbf5bbd416663e67451fbcdd4f7ebe2b71f767e88314"
+    },
+    "third_party/licenses/CC0-1.0.txt": {
+      "bytes": 7169,
+      "mode": 436,
+      "sha256": "f4e7f373b9b996950337e8d41a4a2939c2d90b7725e9baf3d5084a22717ad328"
+    },
+    "third_party/licenses/Swap-BSD.txt": {
+      "bytes": 2771,
+      "mode": 436,
+      "sha256": "d0902737bff96feb59f514fbb337f7c98ea2bbf13b9b1b543f58113e49176fa2"
+    },
+    "third_party/licenses/Tromp-LICENSE.txt": {
+      "bytes": 1532,
+      "mode": 436,
+      "sha256": "97303485bf2b4f50ce083b0f956be871bb1fcbd72bc3d7249b48fcf2f11e5840"
+    },
+    "third_party/swap-c29/blake2-impl.h": {
+      "bytes": 4335,
+      "mode": 436,
+      "sha256": "296b4af9af23b01c33e2f3dc8846255c9a6f39c071b56c3d379bccd75f08ad6d"
+    },
+    "third_party/swap-c29/blake2.h": {
+      "bytes": 6662,
+      "mode": 436,
+      "sha256": "07c7318eb89eb09f960c13e29acc8549deaff3d63a626dcc0c214a31989d8545"
+    },
+    "third_party/swap-c29/blake2b-ref.c": {
+      "bytes": 8543,
+      "mode": 436,
+      "sha256": "e2feaf66672e92ca99064b2d6c3b87aaf469dce29e5575257869ebb4f2e48c9b"
+    },
+    "third_party/swap-c29/cuckaroo29s.cpp": {
+      "bytes": 4632,
+      "mode": 436,
+      "sha256": "7b3a99597d8dd3751db7d980d42144e759e61a1c1ddab9421f55289253f9ad73"
+    },
+    "third_party/swap-c29/cuckaroo29s.h": {
+      "bytes": 741,
+      "mode": 436,
+      "sha256": "f8331b27cbd8b83c6318dea16f2bfbd5cf27982e24402c0edd59e4afb30b008e"
+    },
+    "third_party/swap-c29/difficulty64.inc": {
+      "bytes": 2565,
+      "mode": 436,
+      "sha256": "47d3b056c4d3a59930d899b088883df72e5512f3010d1d0c9b946deff63f42df"
+    },
+    "third_party/swap-c29/hashing_blob.inc": {
+      "bytes": 1037,
+      "mode": 436,
+      "sha256": "e08690866ba00bbbbca66f7fcee176d541c4d033632c59af6db921cba1a53f26"
+    },
+    "third_party/swap-c29/int-util.h": {
+      "bytes": 8702,
+      "mode": 436,
+      "sha256": "a2f6a020b500fbb9ffd60a1e2a3d64c475b621b989972b6ba13468e1446cae5d"
+    },
+    "third_party/swap-c29/portable_endian.h": {
+      "bytes": 3109,
+      "mode": 436,
+      "sha256": "033538c74d6646532ce0608735b281b30ecda2504131c3bfb8ad4b00e5152012"
+    },
+    "third_party/yyjson/LICENSE": {
+      "bytes": 1105,
+      "mode": 436,
+      "sha256": "7b14b8632bf3d5cb64c7a5f1ddfa9062e9c6eba38ac495a0897541d6658d3ad2"
+    },
+    "third_party/yyjson/yyjson.c": {
+      "bytes": 367073,
+      "mode": 436,
+      "sha256": "e6d313463dee14acf209fc24ebd28821403d490bc0341a230d4aad24b76e3b2e"
+    },
+    "third_party/yyjson/yyjson.h": {
+      "bytes": 315641,
+      "mode": 436,
+      "sha256": "09c6a4a2d08db7fc615220859b92df68401b5ecaf9f1af9c81870e543bcade6d"
+    }
+  },
+  "final_inventory_sha256": "41e03f2a75c6072bc1b5b8e7e3915456d6aaaf4a03dd81d23d39a63b141aaf56",
+  "included_files": [
+    "CMakeLists.txt",
+    "LICENSE"
+  ],
+  "included_prefixes": [
+    "cmake/",
+    "src/",
+    "include/",
+    "third_party/"
+  ],
+  "repository": "TheSummerTriangle/tst-miner",
+  "schema_version": 1,
+  "v2_overlay": {
+    "include/tst/solution_limit.hpp": {
+      "sha256": "6008d2030d01edad20da306c407ae5f649887aa0d9df6f009b08c36042a2bdd2",
+      "source": "research/x10.17-relay/v2/solution_limit.hpp"
+    },
+    "src/cuda/solver.cpp": {
+      "sha256": "6043494b0ee3f52ada3cb51c71521642e94f0ba6ad8bb6578dce8952ad8d1df3",
+      "source": "research/x10.17-relay/v2/solver.v2limit.cpp"
+    }
+  }
+}

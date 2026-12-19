@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="TST mark">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later. Original artwork. Palette: Catppuccin Mocha. -->
+  <rect width="64" height="64" rx="14" fill="#89b4fa"/>
+  <path transform="translate(9.05 25.25) scale(2.7)" fill="#11111b" d="M-0.02 -0.02h5.04v1.04h-5.04zM1.98 0.98h1.04v4.04h-1.04zM5.98 -0.02h4.04v1.04h-4.04zM5.98 0.98h1.04v1.04h-1.04zM5.98 1.98h5.04v1.04h-5.04zM9.98 2.98h1.04v1.04h-1.04zM6.98 3.98h4.04v1.04h-4.04zM11.98 -0.02h5.04v1.04h-5.04zM13.98 0.98h1.04v4.04h-1.04z"/>
+</svg>

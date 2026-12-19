@@ -1,0 +1,23 @@
+-- EXIT --------------------------------
+ 02:03:04 uptime | 11324 graphs
+ 15.11 g/s avg
+ Reason  duration_limit
+
+ RTX 3080
+  Rate  15.68 g/s
+  Average  15.11 g/s
+  Shares  459 / 0 / 0
+  Power  341 W
+  Guardian  armed
+  Efficiency  0.046 g/J
+  Temp  61 C
+  Fan  Fan 75%
+  Sensors  hot 72 C  mem 68 C
+  Core  1815 MHz
+  Memory  9601 MHz
+  VRAM  8.8 / 12.0 GiB
+  Latency  11 ms
+ Board energy  1.33 Wh measured
+ GPU board energy only; total system
+ electricity is not measured
+----------------------------------------

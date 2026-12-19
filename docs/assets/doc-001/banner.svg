@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="240 0 800 280" role="img" aria-labelledby="t d">
+  <title id="t">TST Swap Miner</title>
+  <desc id="d">Three stars joined by thin lines to form the Summer Triangle, on a deep violet night sky.</desc>
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later. Palette: Catppuccin Mocha. -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="48%" r="60%">
+      <stop offset="0" stop-color="#313244"/>
+      <stop offset="0.55" stop-color="#1e1e2e"/>
+      <stop offset="1" stop-color="#11111b"/>
+    </radialGradient>
+    <radialGradient id="star" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f5e0dc" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#f5e0dc" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="240" width="800" height="280" rx="16" fill="url(#glow)"/>
+  <g fill="#585b70" opacity="0.55">
+    <circle cx="96" cy="52" r="1.4"/><circle cx="214" cy="212" r="1.2"/><circle cx="318" cy="88" r="1.6"/>
+    <circle cx="402" cy="236" r="1.2"/><circle cx="470" cy="40" r="1.2"/><circle cx="868" cy="236" r="1.4"/>
+    <circle cx="934" cy="62" r="1.6"/><circle cx="1038" cy="208" r="1.2"/><circle cx="1124" cy="84" r="1.4"/>
+    <circle cx="1204" cy="196" r="1.6"/><circle cx="160" cy="140" r="1"/><circle cx="1166" cy="30" r="1"/>
+  </g>
+  <!-- Summer Triangle: Vega, Deneb, Altair (schematic, not to scale) -->
+  <g stroke="#b4befe" stroke-opacity="0.45" stroke-width="1.5" fill="none" stroke-linecap="round">
+    <path d="M520 84 L760 64 L664 214 Z" stroke-dasharray="2 7"/>
+  </g>
+  <g>
+    <circle cx="520" cy="84" r="26" fill="url(#star)"/><circle cx="520" cy="84" r="6.5" fill="#f5e0dc"/>
+    <circle cx="760" cy="64" r="20" fill="url(#star)"/><circle cx="760" cy="64" r="4.5" fill="#cdd6f4"/>
+    <circle cx="664" cy="214" r="22" fill="url(#star)"/><circle cx="664" cy="214" r="5.5" fill="#f9e2af"/>
+  </g>
+</svg>

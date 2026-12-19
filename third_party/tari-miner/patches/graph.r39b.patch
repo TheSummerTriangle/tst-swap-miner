@@ -1,0 +1,84 @@
+--- a/graph.hpp
++++ b/graph.hpp
+@@ -10,6 +10,9 @@
+ #ifndef GRAPH_UNION_SKIP
+ #define GRAPH_UNION_SKIP 0
+ #endif
++#ifndef X10_GRAPH_SPARSE_RESET
++#define X10_GRAPH_SPARSE_RESET 1
++#endif
+ 
+ typedef word_t proof[PROOFSIZE];
+ 
+@@ -42,6 +45,9 @@
+   u32 MAXSOLS;
+   proof *sols;
+   u32 nsols;
++  static constexpr uint64_t SEARCH_LIMIT = 16'000'000;
++  uint64_t steps_left;
++  bool search_limited;
+ 
+   graph(word_t maxedges, word_t maxnodes, u32 maxsols) : visited(2*maxnodes) {
+     MAXEDGES = maxedges;
+@@ -144,6 +150,10 @@
+   // shared memory, which others may write between resets, always clears in
+   // full.
+   void reset() {
++#if !X10_GRAPH_SPARSE_RESET
++    reset_full();
++    return;
++#endif
+     if (!cleared || !compressu || sharedmem ||
+         compressu->nnodes > MAXNODES || compressv->nnodes > MAXNODES) {
+       reset_full();
+@@ -175,6 +185,8 @@
+ 
+   void resetcounts() {
+     nlinks = nsols = 0;
++    steps_left = SEARCH_LIMIT;
++    search_limited = false;
+     // visited has entries set only during cycles() call
+   }
+ 
+@@ -221,6 +233,11 @@
+ 
+   void cycles_with_link(u32 len, word_t u, word_t dest) {
+     // printf("cycles_with_link(%d, %x, %x)\n", len, u, dest);
++    if (steps_left == 0) {
++      search_limited = true;
++      return;
++    }
++    --steps_left;
+     if (visited.test(u))
+       return;
+     if (u == dest) {
+@@ -238,7 +255,7 @@
+     word_t au1 = adjlist[u];
+     if (au1 != NIL) {
+       visited.set(u);
+-      for (; au1 != NIL; au1 = links[au1].next) {
++      for (; au1 != NIL && !search_limited && nsols < MAXSOLS; au1 = links[au1].next) {
+         sols[nsols][len] = au1/2;
+         cycles_with_link(len+1, links[au1 ^ 1].to, dest);
+       }
+@@ -279,7 +296,19 @@
+ #endif
+   }
+ 
++  void prefetch_edge(word_t u, word_t v) const {
++    if (compressu) {
++      compressu->prefetch(u);
++      compressv->prefetch(v);
++      compressu->prefetch2(u);
++      compressv->prefetch2(v);
++    }
++  }
++
+   void add_compress_edge(word_t u, word_t v) {
+-    add_edge(compressu->compress(u), compressv->compress(v));
++    const auto ui = compressu->compress(u);
++    const auto vi = compressv->compress(v);
++    if (ui != NIL && vi != NIL)
++      add_edge(ui, vi);
+   }
+ };

@@ -1,0 +1,166 @@
+--- a/research/x10.17-relay/cuda/swap_sm86.relay.cu
++++ b/research/x10.17-relay/cuda/swap_sm86.relay.cu
+@@ -9,11 +9,13 @@
+ #include <memory>
+ #include <mutex>
+ #include <optional>
++#include <string>
+ #include <string_view>
+ #include <vector>
+ 
+ #include "tail_pipeline.hpp"
+ #include "tst/cuda_execution.hpp"
++#include "tst/solution_limit.hpp"
+ #if X10_K_HANDOFF
+ #include <string>
+ #include "keystone_engine.hpp"
+@@ -290,21 +292,32 @@
+         attempt.fault = X10_INVALID_PROOF;
+ }
+ 
+-// V2 fallback solution limit. Real graphs carry at most a few solutions; the
+-// forced test builds with a smaller value to drive the over-limit path, which
+-// must fail loudly (V2 reports solution_limit and run_fallback throws) rather
+-// than publish a partial set.
++// V2 fallback solution limit: a graph may publish up to this many solutions,
++// and the run aborts loudly only when a graph has more (tst/solution_limit.hpp;
++// V2 itself halts only above the limit with the v2limit patch). Real graphs
++// carry at most a few solutions; the forced tests build with 1 and 2 so that
++// real graphs sit exactly at and one above the limit.
+ #ifndef X10_V2_SOLUTION_LIMIT
+ #define X10_V2_SOLUTION_LIMIT 64
+ #endif
++static_assert(X10_V2_SOLUTION_LIMIT >= 1 && X10_V2_SOLUTION_LIMIT <= 64, "V2 accepts 1..64 solution slots");
+ 
+ void run_fallback(tst::cuda::CudaSolver& reference, GraphAttempt& attempt, std::stop_token stop) {
+     constexpr tst::solver::Limits limits{8589934592ULL, 300000000000ULL, X10_V2_SOLUTION_LIMIT};
+     const auto& job = attempt.job;
+     auto result = reference.solve(job, limits, stop);
+     reference.release_resources();
+-    if (result.status != tst::solver::Status::complete || result.statistics.graphs_completed != 1)
++    switch (tst::solver::fallback_verdict(result.status, result.candidates.size(), limits.max_solutions)) {
++    case tst::solver::FallbackVerdict::over_limit:
++        throw std::runtime_error("V2 fallback over the solution limit (solution_limit): more than " +
++                                 std::to_string(limits.max_solutions) + " solutions");
++    case tst::solver::FallbackVerdict::incomplete:
+         throw std::runtime_error(std::string("V2 fallback incomplete: ") + std::string(tst::solver::describe(result.status)));
++    case tst::solver::FallbackVerdict::publish:
++        break;
++    }
++    if (result.statistics.graphs_completed != 1)
++        throw std::runtime_error("V2 fallback incomplete: graphs_completed != 1");
+ 
+     attempt.proofs.clear();
+     attempt.survivors = static_cast<u32>(result.statistics.survivors);
+@@ -325,9 +338,16 @@
+     return options;
+ }
+ 
++// Default search-relay workers: 3, the count measured for D-ship (68.663 ms,
++// tst-research #106). --workers 1 is the bit-for-bit fallback (traced-identical
++// to S3 D at W1).
++#ifndef X10_DEFAULT_WORKERS
++#define X10_DEFAULT_WORKERS 3
++#endif
++
+ struct RunOptions {
+     bool async = true;
+-    unsigned workers = 1;
++    unsigned workers = X10_DEFAULT_WORKERS; // promoted D-ship default; --workers 1 is the fallback
+     bool profile = false;
+     u32 timeout_ms = 55000;
+ };
+@@ -350,9 +370,9 @@
+ #if X10_K_HANDOFF
+         k_init_lanes();
+ #endif
+-        std::printf("search-guard graph_cap=%u search_cap=%u tail_copy=%d v2_limit=%u\n",
++        std::printf("search-guard graph_cap=%u search_cap=%u tail_copy=%d v2_limit=%u workers=%u\n",
+                     graph_cap(fast_solver().cg), search_cap_, fast_solver().trimmer.tail_copy_mode,
+-                    (unsigned)X10_V2_SOLUTION_LIMIT);
++                    (unsigned)X10_V2_SOLUTION_LIMIT, options_.workers);
+         std::fflush(stdout);
+         if (startup_trace())
+             std::printf("startup host_survivors %.6f workers %u\n", seconds_since(a), options_.workers);
+@@ -767,11 +787,12 @@
+ 
+ int main(int argc, char** argv) {
+     if (argc < 3) {
+-        std::fprintf(stderr, "usage: tst_x10_swap FIRST_NONCE GRAPH_COUNT [--serial] [--workers 1|2|3] [--profile-buckets] [--timeout-ms MS]\n");
++        std::fprintf(stderr, "usage: tst_x10_swap FIRST_NONCE GRAPH_COUNT [--serial] [--workers 1|2|3 (default 3)] [--profile-buckets] [--timeout-ms MS]\n");
+         return 2;
+     }
+     try {
+         RunOptions options;
++        bool workers_given = false;
+         for (int i = 3; i < argc; ++i) {
+             const std::string_view flag = argv[i];
+             if (flag == "--serial") {
+@@ -780,6 +801,7 @@
+                 options.workers = tst::c29s::parse_u32(argv[++i]);
+                 if (options.workers < 1 || options.workers > 3)
+                     throw std::invalid_argument("workers must be 1, 2 or 3");
++                workers_given = true;
+             } else if (flag == "--profile-buckets") {
+                 options.profile = true;
+             } else if (flag == "--timeout-ms" && i + 1 < argc) {
+@@ -790,6 +812,8 @@
+                 throw std::invalid_argument("invalid X10 option");
+             }
+         }
++        if (!options.async && !workers_given)
++            options.workers = 1;  // --serial keeps its old meaning: one worker, serial path
+         return run(tst::c29s::parse_u32(argv[1]), tst::c29s::parse_u32(argv[2]), options);
+     } catch (const std::exception& error) {
+         std::fprintf(stderr, "X10 graph run failed: %s\n", error.what());
+--- a/ws/src/cuda/solver.cpp
++++ b/ws/src/cuda/solver.cpp
+@@ -4,6 +4,7 @@
+ // and graph.hpp; (c) 2013-2020 John Tromp, (c) 2018-2020 Jiri Vadura (photon)
+ // and John Tromp. GPL-2.0-or-later option selected; third_party/README.md.
+ #include "tst/cuda_execution.hpp"
++#include "tst/solution_limit.hpp" // x10.17-relay v2limit: abort only above the limit
+ #include <algorithm>
+ #include <chrono>
+ #include <condition_variable>
+@@ -73,7 +74,7 @@
+     void step() override { control_.step(); }
+     void emit(const solver::Candidate& candidate) override {
+         result_.candidates.push_back(candidate);
+-        if (result_.candidates.size() == limits_.max_solutions) throw Halt{solver::Status::solution_limit};
++        if (solver::exceeds_solution_limit(result_.candidates.size(), limits_.max_solutions)) throw Halt{solver::Status::solution_limit};
+     }
+ private:
+     const solver::Limits& limits_;
+@@ -178,7 +179,7 @@
+     }
+     void emit(const solver::Candidate& candidate) override {
+         outcome_.candidates.push_back(candidate);
+-        if (outcome_.candidates.size() == max_solutions_) throw Halt{solver::Status::solution_limit};
++        if (solver::exceeds_solution_limit(outcome_.candidates.size(), max_solutions_)) throw Halt{solver::Status::solution_limit};
+     }
+ private:
+     std::stop_token stop_;
+@@ -267,7 +268,7 @@
+     if (plan.buckets) plan.degree_bytes += 4ULL*(2*plan.buckets+1+(plan.buckets+255)/256+2);
+     plan.device_bytes = 9ULL*plan.edges + plan.degree_bytes + 12ULL*plan.survivor_capacity + 4;
+     // Host: records 12C + labels 8C + heads 8C + links 16C + visited 2C.
+-    plan.host_bytes = 46ULL*plan.survivor_capacity + limits.max_solutions*sizeof(solver::Candidate);
++    plan.host_bytes = 46ULL*plan.survivor_capacity + solver::solution_slots(limits.max_solutions)*sizeof(solver::Candidate);
+     if (options.v2) {
+         plan.v2=true;
+         plan.local_bits=std::min(graph.edge_bits,14u);
+@@ -386,10 +387,10 @@
+         if (plan.total_bytes() > limits.memory_bytes || plan.total_bytes() > std::numeric_limits<std::size_t>::max())
+             throw Halt{solver::Status::memory_limit};
+         if (plan.edges > limits.work_steps) throw Halt{solver::Status::work_limit};
+-        result.candidates.reserve(limits.max_solutions);
++        result.candidates.reserve(solver::solution_slots(limits.max_solutions));
+         const auto slots = result.candidates.capacity()*sizeof(solver::Candidate);
+-        if (slots > limits.max_solutions*sizeof(solver::Candidate) &&
+-            slots - limits.max_solutions*sizeof(solver::Candidate) > limits.memory_bytes-plan.total_bytes())
++        if (slots > solver::solution_slots(limits.max_solutions)*sizeof(solver::Candidate) &&
++            slots - solver::solution_slots(limits.max_solutions)*sizeof(solver::Candidate) > limits.memory_bytes-plan.total_bytes())
+             throw Halt{solver::Status::memory_limit};
+         if (resources && (configuration_->poisoned.load() || resources->plan.v2!=plan.v2 || resources->plan.edges!=plan.edges || resources->plan.survivor_capacity!=plan.survivor_capacity || resources->plan.buckets!=plan.buckets || resources->plan.endpoint_locality!=plan.endpoint_locality || resources->plan.fused_rebucket!=plan.fused_rebucket)) {
+             Timer timer{result.statistics.teardown_seconds};

@@ -1,0 +1,2 @@
+# The pinned Windows workspace base is verified byte for byte; never convert line endings.
+research/x10.17-relay/cuda/workspace-base/** -text

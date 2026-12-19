@@ -1,0 +1,219 @@
+--- a/cuda/swap_sm86.relay.cu
++++ b/cuda/swap_sm86.relay.cu
+@@ -178,6 +178,11 @@
+     }
+     attempt.survivors = trim.nedges;
+     attempt.edges = edges;
++    // The tail D2H is asynchronous (pinned host buffer, copyStream); a traced
++    // run must not read the edges before it completes. Timing arms set none of
++    // these variables and do not wait here.
++    if (std::getenv("X10_SURVIVOR_DIGEST") || std::getenv("X10_K_DUMP_DIR") || std::getenv("X10_PADDING_TRACE"))
++        check_cuda(cudaEventSynchronize(solver.trimmer.copy_event(slot)));
+     if (std::getenv("X10_SURVIVOR_DIGEST")) {
+         u64 s1 = 0, s2 = 0;
+         rp044_survivor_digest(edges, attempt.survivors, s1, s2);
+@@ -253,8 +258,16 @@
+         attempt.fault = X10_INVALID_PROOF;
+ }
+ 
++// V2 fallback solution limit. Real graphs carry at most a few solutions; the
++// forced test builds with a smaller value to drive the over-limit path, which
++// must fail loudly (V2 reports solution_limit and run_fallback throws) rather
++// than publish a partial set.
++#ifndef X10_V2_SOLUTION_LIMIT
++#define X10_V2_SOLUTION_LIMIT 64
++#endif
++
+ void run_fallback(tst::cuda::CudaSolver& reference, GraphAttempt& attempt, std::stop_token stop) {
+-    constexpr tst::solver::Limits limits{8589934592ULL, 300000000000ULL, 64};
++    constexpr tst::solver::Limits limits{8589934592ULL, 300000000000ULL, X10_V2_SOLUTION_LIMIT};
+     const auto& job = attempt.job;
+     auto result = reference.solve(job, limits, stop);
+     reference.release_resources();
+@@ -300,6 +313,12 @@
+             extra_graphs_[lane - 1] = std::make_unique<graph<word_t>>(MAXEDGES, MAXEDGES, MAXSOLS, IDXSHIFT);
+         for (unsigned s = 1; s <= options_.workers; ++s)
+             extra_survivors_[s - 1].emplace();
++        if (const char* c = std::getenv("X10_SEARCH_CAP"))
++            search_cap_ = static_cast<u32>(std::strtoul(c, nullptr, 10));
++        std::printf("search-guard graph_cap=%u search_cap=%u tail_copy=%d v2_limit=%u\n",
++                    graph_cap(fast_solver().cg), search_cap_, fast_solver().trimmer.tail_copy_mode,
++                    (unsigned)X10_V2_SOLUTION_LIMIT);
++        std::fflush(stdout);
+         if (startup_trace())
+             std::printf("startup host_survivors %.6f workers %u\n", seconds_since(a), options_.workers);
+     }
+@@ -360,6 +379,25 @@
+                         attempt.job.nonce, search_nedges, attempt.survivors, first_bad);
+             std::fflush(stdout);
+         }
++        // Edge- and node-cap guard (on in every build; supervisor, 2026-12-11).
++        // The cycle finder's graph holds MAXEDGES edges (2*MAXEDGES links) and
++        // MAXNODES nodes per side, and its compressor 2^(EDGEBITS-IDXSHIFT) nodes
++        // per side; add_edge does not bound-check. Distinct nodes per side never
++        // exceed the edge count, so capping the edges at the smallest of the
++        // three keeps every buffer in bounds. A longer list faults (and takes
++        // the exact V2 fallback) instead of being inserted. (D: all three are
++        // 2^20; K': 2^23.)
++        const u32 search_cap = std::min<u32>(graph_cap(*attempt.search_graph), search_cap_);
++        if (search_nedges > search_cap) {
++            std::fprintf(stderr, "x10-search-cap %u nedges=%u cap=%u\n", attempt.job.nonce, search_nedges,
++                         search_cap);
++            std::fflush(stderr);
++            attempt.fault = X10_TAIL_CAPACITY;
++            attempt.timing.search.end = Clock::now();
++            attempt.edges = nullptr;
++            attempt.search_graph = nullptr;
++            return;
++        }
+         attempt.cycles = x10_find_cycle_candidates(*attempt.search_graph, search_edges, search_nedges,
+                                                    [stop] { return stop.stop_requested(); });
+         attempt.timing.search.end = Clock::now();
+@@ -463,6 +501,19 @@
+     unsigned proofs_ = 0;
+     unsigned fallbacks_ = 0;
+     Clock::time_point first_completion_{}, last_completion_{};
++    // Edge-cap guard limit; X10_SEARCH_CAP (test hook) lowers it below MAXEDGES.
++    u32 search_cap_ = MAXEDGES;
++
++    // Largest edge list the cycle finder's graph can take without writing past
++    // its links (2*MAXEDGES), adjacency (2*MAXNODES) or compressor table.
++    static u32 graph_cap(const graph<word_t>& g) {
++        u32 cap = std::min<u32>(static_cast<u32>(g.MAXEDGES), static_cast<u32>(g.MAXNODES));
++        if (g.compressu)
++            cap = std::min<u32>(cap, static_cast<u32>(g.compressu->SIZE));
++        if (g.compressv)
++            cap = std::min<u32>(cap, static_cast<u32>(g.compressv->SIZE));
++        return cap;
++    }
+ };
+ 
+ int run(u32 first, u32 count, RunOptions options) {
+--- a/cuda/mean_c29.relay.cu
++++ b/cuda/mean_c29.relay.cu
+@@ -2277,6 +2277,22 @@
+   // slots 0..3: S3/W3 has workers+1 = 4 in-flight graphs (W1/W2 use 0..2).
+   cudaStream_t copyStream = nullptr;
+   cudaEvent_t copyDone[4] = {nullptr, nullptr, nullptr, nullptr};
++  // D-ship tail staging (supervisor, 2026-12-11: the D2H from bufferB raced the
++  // next graph's SeedA, which writes bufferB through bufferAB). The tail leaves
++  // bufferB by a device-to-device copy on the trim stream, which the next SeedA
++  // follows in stream order; the D2H then reads cutDev on copyStream and
++  // overlaps the next trim. cutFree is the D2H that last read cutDev; the next
++  // D2D waits on it. X10_TAIL_COPY selects the mode (read once at start-up):
++  //   stage  (default) D2D to cutDev, then D2H from cutDev
++  //   direct legacy D2H from bufferB; the next trim waits only before Round 0
++  //          (SeedA may overwrite bufferB while the D2H still reads it)
++  //   serial legacy D2H from bufferB; the next trim waits before SeedA
++  enum { X10_TAIL_STAGE = 0, X10_TAIL_DIRECT = 1, X10_TAIL_SERIAL = 2 };
++  int tail_copy_mode = X10_TAIL_STAGE;
++  uint2 *cutDev = nullptr;
++  cudaEvent_t cutFree = nullptr;
++  cudaEvent_t pending_seed = nullptr;
++  cudaEvent_t stageDone[4] = {nullptr, nullptr, nullptr, nullptr};
+   cudaEvent_t pending_copy = nullptr;
+ #if TRIM_CUDA_GRAPH
+   cudaGraphExec_t graphExec = nullptr; // Round 0 through the final count copy
+@@ -2298,6 +2314,22 @@
+     checkCudaErrors_V(cudaEventCreateWithFlags(&copyDone[1], cudaEventDisableTiming));
+     checkCudaErrors_V(cudaEventCreateWithFlags(&copyDone[2], cudaEventDisableTiming));
+     checkCudaErrors_V(cudaEventCreateWithFlags(&copyDone[3], cudaEventDisableTiming));
++    for (int s = 0; s < 4; s++)
++      checkCudaErrors_V(cudaEventCreateWithFlags(&stageDone[s], cudaEventDisableTiming));
++    if (const char *mode = getenv("X10_TAIL_COPY")) {
++      if (!strcmp(mode, "stage"))
++        tail_copy_mode = X10_TAIL_STAGE;
++      else if (!strcmp(mode, "direct"))
++        tail_copy_mode = X10_TAIL_DIRECT;
++      else if (!strcmp(mode, "serial"))
++        tail_copy_mode = X10_TAIL_SERIAL;
++      else {
++        fprintf(stderr, "X10_TAIL_COPY must be stage, direct or serial\n");
++        exit(2);
++      }
++    }
++    if (tail_copy_mode == X10_TAIL_STAGE)
++      checkCudaErrors_V(cudaMalloc((void**)&cutDev, sizeof(uint2) * (size_t)MAXEDGES));
+     sizeA = ROW_EDGES_A * NX * sizeof(uint2);
+     sizeB = ROW_EDGES_B * NX * sizeof(uint2);
+     sizeDstA = (size_t)X10_NXSUB * X10_EDGES_S * sizeof(uint2);
+@@ -2447,6 +2479,11 @@
+       checkCudaErrors_V(cudaEventDestroy(copyDone[3]));
+     if (copyStream)
+       checkCudaErrors_V(cudaStreamDestroy(copyStream));
++    for (int s = 0; s < 4; s++)
++      if (stageDone[s])
++        checkCudaErrors_V(cudaEventDestroy(stageDone[s]));
++    if (cutDev)
++      checkCudaErrors_V(cudaFree(cutDev));
+     if (bufferA)
+       checkCudaErrors_V(cudaFree(bufferA));
+ #if X10_LOG_REFINE
+@@ -2482,16 +2519,37 @@
+ #endif
+   }
+ 
+-  // Starts the survivor transfer after the trim kernels (the blocking count
+-  // copy above has already ordered them) and records its completion. The
+-  // search worker waits on the event; the next trim waits on it before it can
+-  // overwrite bufferB.
+-  cudaError_t copy_to_host_async(void *dst, const void *src, size_t bytes, unsigned slot) {
+-    cudaError_t rc = cudaMemcpyAsync(dst, src, bytes, cudaMemcpyDeviceToHost, copyStream);
++  // Starts the tail transfer after the trim kernels (the blocking count copy in
++  // trim() has already ordered them) and records its completion in
++  // copyDone[slot], which the search worker waits on. The mode decides what the
++  // next trim waits on before it may overwrite bufferB (see X10_TAIL_COPY).
++  // K' records its timeline events around the same operations.
++  cudaError_t tail_copy_async(void *dst, const void *src, size_t bytes, unsigned slot) {
++    cudaError_t rc = cudaSuccess;
++    const void *from = src;
++    if (tail_copy_mode == X10_TAIL_STAGE) {
++      if (rc == cudaSuccess && cutFree)
++        rc = cudaStreamWaitEvent(stream, cutFree, 0);
++      if (rc == cudaSuccess)
++        rc = cudaMemcpyAsync(cutDev, src, bytes, cudaMemcpyDeviceToDevice, stream);
++      from = cutDev;
++    }
++    if (rc == cudaSuccess)
++      rc = cudaEventRecord(stageDone[slot], stream);
++    if (rc == cudaSuccess)
++      rc = cudaStreamWaitEvent(copyStream, stageDone[slot], 0);
++    if (rc == cudaSuccess)
++      rc = cudaMemcpyAsync(dst, from, bytes, cudaMemcpyDeviceToHost, copyStream);
+     if (rc == cudaSuccess)
+       rc = cudaEventRecord(copyDone[slot], copyStream);
+-    if (rc == cudaSuccess)
+-      pending_copy = copyDone[slot];
++    if (rc == cudaSuccess) {
++      if (tail_copy_mode == X10_TAIL_STAGE)
++        cutFree = copyDone[slot];
++      else if (tail_copy_mode == X10_TAIL_DIRECT)
++        pending_copy = copyDone[slot];
++      else
++        pending_seed = copyDone[slot];
++    }
+     return rc;
+   }
+ 
+@@ -2581,6 +2639,12 @@
+     nedges = 0;
+     trim_error = cudaSuccess;
+     x10_capacity_fault = 0;
++    if (pending_seed) {
++      trim_error = cudaStreamWaitEvent(stream, pending_seed, 0);
++      pending_seed = nullptr;
++      if (trim_error != cudaSuccess)
++        return 0;
++    }
+     if (x10_profile_buckets)
+       x10_zero_stage_counters();
+     u32 qA = 0;
+@@ -3123,7 +3187,7 @@
+ #if TRIM_STAGE_TIMING
+     cudaEventRecord(copyStart, trimmer.stream);
+ #endif
+-    cudaError_t edge_copy_error = trimmer.copy_to_host_async(outEdges,
++    cudaError_t edge_copy_error = trimmer.tail_copy_async(outEdges,
+ #if FUSE_FINAL_TAIL_CURRENT
+                trimmer.bufferA,
+ #else

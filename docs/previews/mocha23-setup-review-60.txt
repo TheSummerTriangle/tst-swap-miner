@@ -1,0 +1,21 @@
+  TST MINER  -  Mocha 2.3 setup  STEP 11 OF 12              
+ -----------------------------------------------------------
+                                                            
+  Review configuration                                      
+                                                            
+  Pool         pool.example:3333  + backup                  
+  Login        <redacted>                                   
+  Worker       not set (x)                                  
+  Layout       auto                                         
+  Guardian     enabled                                      
+  Observatory  127.0.0.1:9410                               
+  Statistics   persistent with history                      
+  Console      compact                                      
+  Profile      default                                      
+  Save to      ~/.config/tst-miner/config.json              
+                                                            
+   t: optional bounded pool connectivity check (no login,   
+   no shares)                                               
+                                                            
+ -----------------------------------------------------------
+  Enter confirm  -  Left back  -  Esc cancel                

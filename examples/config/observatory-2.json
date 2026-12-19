@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "default_profile": "observatory",
+  "defaults": {
+    "observatory": {
+      "monitor_port": 9410,
+      "telemetry_json": false
+    },
+    "statistics": {
+      "persist": true,
+      "path": null,
+      "history_enabled": true,
+      "history_interval_ms": 10000,
+      "history_retention_ms": 86400000,
+      "history_max_samples": 512,
+      "electricity_rate_per_kwh": 0.15,
+      "currency": "USD"
+    },
+    "node": {
+      "enabled": false,
+      "endpoint": null,
+      "poll_interval_ms": 10000,
+      "allow_lan": false,
+      "confirmation_threshold": 6
+    },
+    "coordinator": {
+      "host_id": null,
+      "role": "mining"
+    }
+  },
+  "profiles": {
+    "observatory": {},
+    "observatory-node-loopback": {
+      "node": {
+        "enabled": true,
+        "endpoint": "http://127.0.0.1:19950",
+        "poll_interval_ms": 10000,
+        "allow_lan": false,
+        "confirmation_threshold": 6
+      }
+    }
+  }
+}

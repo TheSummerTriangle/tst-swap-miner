@@ -1,0 +1,13 @@
+
+[38;2;203;166;247m TST Swap Miner[0m[38;2;69;71;90m · [0m[38;2;147;153;178mMocha 2.3[0m
+[38;2;147;153;178m Profile    [0m[38;2;205;214;244mprofile: default (~/.config/tst-miner/config.json)[0m
+[38;2;147;153;178m Engine     [0m[38;2;205;214;244mSWAP / CUCKAROO29S / SCH1-64K[0m
+[38;2;147;153;178m GPU        [0m[38;2;205;214;244mRTX 3080[0m[38;2;69;71;90m · [0m[38;2;147;153;178m12G layout[0m[38;2;69;71;90m · [0m[38;2;147;153;178msm_86[0m[38;2;69;71;90m · [0m[38;2;147;153;178m3 CPU workers[0m
+[38;2;205;214;244m [0m[38;2;147;153;178mDriver[0m
+[38;2;205;214;244m   [0m[38;2;166;227;161mcompatible (CUDA 13.5 (API 13050); CUDA 13.x R580+ minor-version[0m
+[38;2;205;214;244m   [0m[38;2;166;227;161mcompatibility; not a physical qualification claim)[0m
+[38;2;147;153;178m Physical   [0m[38;2;249;226;175mdetected sm_86 native image; physical qualification not established[0m
+[38;2;147;153;178m State      [0m[38;2;147;153;178mGuardian[0m[38;2;205;214;244m [0m[38;2;166;227;161mArmed[0m[38;2;69;71;90m · [0m[38;2;147;153;178mObservatory[0m[38;2;205;214;244m [0m[38;2;147;153;178mOff[0m[38;2;69;71;90m · [0m[38;2;147;153;178mAurel[0m[38;2;205;214;244m [0m[38;2;147;153;178mDisabled (optional)[0m
+[38;2;147;153;178m Pool       [0m[38;2;205;214;244mpool.example:14650[0m[38;2;69;71;90m · [0m[38;2;147;153;178mworker [0m[38;2;205;214;244mrtx3080[0m[38;2;69;71;90m · [0m[38;2;166;227;161mdev fee 0%[0m
+[38;2;147;153;178m Settings   [0m[38;2;147;153;178mlogin=<redacted> | password=<redacted> | console detailed | stats on[0m
+

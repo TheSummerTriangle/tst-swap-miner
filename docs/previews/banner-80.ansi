@@ -1,0 +1,7 @@
+
+[38;2;203;166;247m TST MINER[0m[38;2;69;71;90m · [0m[38;2;147;153;178mMocha 2.2[0m
+[38;2;205;214;244m [0m[38;2;205;214;244mRTX 3080[0m[38;2;69;71;90m · [0m[38;2;147;153;178m12G layout[0m[38;2;69;71;90m · [0m[38;2;147;153;178msm_86[0m[38;2;69;71;90m · [0m[38;2;147;153;178m3 CPU workers[0m
+[38;2;147;153;178m Pool [0m[38;2;205;214;244mpool.example:14650[0m[38;2;69;71;90m · [0m[38;2;147;153;178mworker [0m[38;2;205;214;244mrtx3080[0m[38;2;69;71;90m · [0m[38;2;166;227;161mdev fee 0%[0m
+ profile: default (~/.config/tst-miner/config.json) | login=<redacted> |
+password=<redacted> | console detailed | guardian armed | stats on
+

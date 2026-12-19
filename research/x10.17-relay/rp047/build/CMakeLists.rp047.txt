@@ -1,0 +1,86 @@
+# RP-044 diagnostic build: production main TU (SeedA excluded) plus a
+# separately compiled, compiler-qualified SeedA TU, device-linked together.
+#
+# Required cache variables:
+#   RP044_WS          existing ws CMake root (provides tst_cuda)
+#   RP044_TARI        scratch tari tree with mean_c29.rp044.cu and the SeedA TU
+#   RP044_SEEDA_TU    rp044_seeda_tu.cu path
+#   RP044_S / RP044_TPB / RP044_BPSM   variant geometry
+#   RP044_CAP         ON for the C16 control (64-register cap on SeedA)
+cmake_minimum_required(VERSION 3.20)
+project(tst_x10_swap LANGUAGES C CXX)
+
+if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "RP-044 requires the Windows x64 MSVC toolchain")
+endif()
+set(TST_ENABLE_CUDA ON)
+set(BUILD_TESTING OFF)
+find_package(CUDAToolkit REQUIRED)
+add_subdirectory("${RP044_WS}" tst)
+
+set(ref "${RP044_TARI}/third_party/cuckoo/src")
+set(tst_include "${RP044_WS}/include")
+set(common_flags
+    -O3 -std=c++20 -arch=sm_86 --default-stream per-thread
+    -DXBITS=7 -DIDXSHIFT=9 -DPROOFSIZE=32 -DGRAPH_UNION_SKIP=1
+    -DRECOVERY_SMALL_OUTPUT=1 -DSEEDA_CHECKPOINT=16
+    -Xptxas -flcm=cg -Xptxas -v
+    -Xcompiler /MD,/EHsc,/wd4244,/wd4267,/wd4334,/wd4018)
+set(include_flags
+    "-I${RP044_TARI}" "-I${RP044_TARI}/compat"
+    "-I${ref}/cuckaroo" "-I${ref}/crypto"
+    "-I${tst_include}")
+
+if(NOT DEFINED RP044_SQUASH_OUTPUT)
+    set(RP044_SQUASH_OUTPUT 1)
+endif()
+
+if(RP044_STAGE_TIMING)
+    set(stage_flag -DTRIM_STAGE_TIMING=1)
+else()
+    set(stage_flag -DTRIM_STAGE_TIMING=0)
+endif()
+set(forced_flag "")
+if(RP044_FORCED_CAP)
+    set(forced_flag -DX10_R0_OV_CAP=${RP044_FORCED_CAP})
+endif()
+
+set(swap_cuda_object "${CMAKE_CURRENT_BINARY_DIR}/swap_sm86.obj")
+add_custom_command(OUTPUT "${swap_cuda_object}"
+    COMMAND "${CUDAToolkit_NVCC_EXECUTABLE}" -c ${common_flags}
+        -DRP044_EXTERNAL_SEEDA=1
+        -DSEEDA_TRC_S=${RP044_S} -DSEEDA_TRC_TPB=${RP044_TPB}
+        -DSEEDA_TRC_BPSM=${RP044_BPSM} -DRP044_SQUASH_OUTPUT=${RP044_SQUASH_OUTPUT}
+        ${stage_flag} ${forced_flag} -maxrregcount=64 ${include_flags}
+        "${CMAKE_CURRENT_SOURCE_DIR}/swap_sm86.cu" -o "${swap_cuda_object}"
+    DEPENDS swap_sm86.cu tail_pipeline.hpp "${RP044_TARI}/mean_c29.cu"
+        "${RP044_TARI}/rp042_trc_schedule.h"
+        "${tst_include}/tst/cuda_execution.hpp"
+    VERBATIM)
+set_source_files_properties("${swap_cuda_object}" PROPERTIES
+    EXTERNAL_OBJECT TRUE GENERATED TRUE)
+
+if(RP044_CAP)
+    set(seeda_cap -maxrregcount=64)
+else()
+    set(seeda_cap "")
+endif()
+set(seeda_object "${CMAKE_CURRENT_BINARY_DIR}/seedA_rp044.obj")
+add_custom_command(OUTPUT "${seeda_object}"
+    COMMAND "${CUDAToolkit_NVCC_EXECUTABLE}" -c ${common_flags}
+        -include "${RP044_TARI}/rp043_msvc_compat.h"
+        -DSEEDA_TRC_S=${RP044_S} -DSEEDA_TPB=${RP044_TPB}
+        -DSEEDA_BPSM=${RP044_BPSM} ${seeda_cap} ${include_flags}
+        "${RP044_SEEDA_TU}" -o "${seeda_object}"
+    DEPENDS "${RP044_SEEDA_TU}" "${RP044_TARI}/rp042_seeda_kernel_rp044.cu"
+        "${RP044_TARI}/rp042_trc_schedule.h"
+    VERBATIM)
+set_source_files_properties("${seeda_object}" PROPERTIES
+    EXTERNAL_OBJECT TRUE GENERATED TRUE)
+
+add_executable(tst_x10_swap "${swap_cuda_object}" "${seeda_object}"
+    "${ref}/crypto/blake2b-ref.c")
+set_target_properties(tst_x10_swap PROPERTIES LINKER_LANGUAGE CXX)
+find_package(Threads REQUIRED)
+target_link_libraries(tst_x10_swap PRIVATE tst_cuda CUDA::cudart_static
+    Threads::Threads)

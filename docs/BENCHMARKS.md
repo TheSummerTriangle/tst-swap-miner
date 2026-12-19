@@ -1,0 +1,130 @@
+# Benchmark methodology
+
+This document defines measurement methodology; it is not a results ledger. The original Phase 0 statement that no TST Swap Miner measurements existed is historical. The project now has retained single-GPU release and research receipts (see [README](../README.md), miner PR #27, and the TST research archive). Those receipts remain scoped to their exact hardware, artifacts and measurement type. No multi-GPU measurement exists.
+
+Correctness is an entry gate. Benchmarks must be explicitly authorized, bounded and supervised; listing a GPU as available does not authorize a mining run or production pause.
+
+## Correctness before throughput
+
+Use the pinned official Swap verifier as an independent oracle. Establish
+attributable full Cuckaroo29s positive vectors plus invalid order, duplicate,
+range, short/disconnected-cycle, nonce/endian and target-boundary vectors.
+Reduced graphs are useful unit tests, not evidence of mainnet validity. Verify
+key derivation, edge generation, sorted 32-edge proofs, 116-byte bitpacking and
+difficulty arithmetic independently before comparing GPU outputs.
+
+Every submitted solution passes CPU verification. Count GPU candidates,
+CPU-valid/invalid proofs, target-eligible proofs, submitted/accepted shares and
+blocks separately. A local proof can be correct but below target, stale or
+rejected for a protocol reason. Independent verification must not merely call
+the same GPU implementation twice. Protocol replay then tests job replacement,
+nonce allocation and submissions without exposing funds or using a public pool.
+
+## Defined measurement boundaries
+
+Let `T` be the measured steady-state wall interval in seconds. Let `G` count
+unique completed graph attempts, including attempts yielding no cycle. A completed
+attempt includes the selected solver's full generation/trimming, cycle search
+and required recovery work. GPU kernels alone do not define completed graphs.
+Disclose trim settings, solver limits and any cycle/edge loss. A faster solver
+that loses solutions must not be presented as equivalent useful throughput.
+
+| Metric | Required definition and reporting |
+| --- | --- |
+| Graphs per second | `GPS = G/T`; monotonic host timestamps, per-device and aggregate. Separate started, completed, aborted, duplicate and overflowed graphs. Do not count cancelled partial work as completed |
+| Graphs per joule | `G / integral(P(t) dt)` over exactly the same interval. Use sampled energy integration, not an unweighted average of inconsistent runs. Equivalent to GPS/mean watts only with the same interval/boundary |
+| Power | Device **board** power where measurable; sample units, source, cadence, timestamps and missing data. Also measure whole-system wall power/energy when available. Report chip-only estimates separately; a configured cap is not consumption |
+| VRAM | Requested solver buffers, observed high-water resident/used memory, allocation failures, driver/display reservations and usable budget. Report bytes and GiB, distinguishing driver-reported from engine-accounted memory |
+| Solutions/shares | Counts at every verification/submission stage; accepted, invalid, duplicate, low-difficulty, unauthorized and unknown rejects by reason; local verification and remote responses both retained |
+| Stale shares | Identify explicit pool stale rejections and locally detected outdated jobs separately. Report stale/submitted with numerator, denominator and adapter policy; unknown rejects are not automatically stale |
+| Job-switch latency | From complete new-job reception (or local tip event) to cancellation request, final old-job work, first new-job kernel start and first new-job graph completion. Report median/p95/max and sample count |
+| CPU overhead | Process-tree user/system CPU seconds divided by elapsed time, thread count, core-equivalents, peak RSS and host details. Include cycle finding, recovery, protocol and helper processes |
+| Stability | Duration, GPU faults, timeouts, verification failures, allocation failures, restarts, disconnects, sensor maxima and drift in time bins. An interrupted or invalid run remains recorded as such |
+
+Do not derive measured GPS by multiplying shares by 32 or treat solutions/s as
+graphs/s. Solution discovery is stochastic; share-based rate estimates need
+long windows, known target/yield and uncertainty. Label such estimates separately.
+If a comparator exposes no trustworthy completed-graph counter, report its
+self-reported rate and independent accepted work separately; do not certify its
+GPS from a console label alone.
+
+For power, propose a one-second sampling cadence initially and integrate on
+monotonic timestamps (trapezoidal integration where appropriate). Record sensor
+averaging/update interval and time alignment. Sensor cadence may be slower than
+requested. Mark missing/stale readings; invalidate energy comparisons with
+material gaps instead of fabricating samples. Report gross board energy and
+gross wall energy separately. Optional idle-subtracted energy needs the measured
+idle baseline, explicit formula and a separate label; never mix it with gross
+results. Per-device board and aggregate wall efficiency are different metrics.
+
+## Controlled comparison protocol
+
+1. Record consent, workload scope, stop thresholds, timeout/watchdog and any
+   initially active workloads. Do not stop existing jobs without authorization.
+   Confirm device identity, sensors and safe cleanup before loading a solver.
+2. Record GPU model/VRAM/board firmware, driver/runtime and compiler, OS/kernel,
+   CPU/RAM, miner revision or binary version (release binaries should have a
+   checksum), exact Cuckaroo29s mode, pool/dialect and all solver parameters.
+3. Hold the same GPU, clocks/limits, cooling/fan policy, ambient conditions,
+   display state and background load across comparisons. Record observed clocks,
+   watts and temperatures, not only requested values. Default stock settings;
+   any authorized hardware changes must be documented and restored. No hidden
+   privilege escalation or disabled thermal protections.
+4. Use deterministic **offline** pre_pow/nonce fixtures for solver comparison.
+   Compare the same graph sequence and settings/yield; changes to bucket/trim
+   tradeoffs require disclosure and validity/yield analysis. Prevent nonce reuse
+   in live mode and distinguish offline replay from real share submissions.
+5. Initial controlled plan: up to 2 minutes warmup, then three 10-minute measured
+   runs per configuration, sequentially with thermal stabilization and alternating
+   order (A/B then B/A). Extend warmup only if the predeclared thermal criterion
+   is unmet. Use the same duration for paired runs and retain all outcomes.
+   This is a future procedure, not permission to execute it now.
+6. Record startup/JIT/allocation time separately. Report each run and median/range;
+   aggregate graphs/J from total graphs divided by total energy. Do not average
+   ratios across unequal-duration runs or cherry-pick the fastest pass.
+7. Follow functional replay with separately authorized pool/solo interoperability
+   checks and scheduled-job-switch tests. Pool share rates are stochastic and
+   network-dependent; record RTT, target, tip/job rate and fee intervals. Do not
+   require finding a real mainnet block for every correctness test.
+8. Qualify stability in later scoped sessions: a short functional run first,
+   then an authorized longer run (proposed 1 hour, followed by 24 hours for a
+   release candidate). A watchdog and attended fault response remain required;
+   do not convert these durations into unsupervised stress permission.
+
+For low share counts, publish count/time and an appropriate uncertainty interval;
+zero rejected shares does not prove a zero rejection probability. Job-switch
+percentiles require enough samples; publish the sample count and raw event
+latencies. Multi-GPU tests report per-device and aggregate throughput/energy,
+nonce uniqueness, CPU saturation, worker failure isolation and pool reconnection
+behavior. Test identical and mixed-vendor rigs separately.
+
+## Existing miner comparisons
+
+Select a version that actually supports Swap Cuckaroo29s, not another C29
+variant. The [upstream research](UPSTREAM.md) lists historical candidates and their
+limitations; it contains no validated same-hardware baseline. Confirm licenses
+permit external evaluation before running third-party binaries. Do not bundle
+fee miners or use their source without a license admission decision.
+
+Measure both total solver work and useful user-address work when a comparator
+has fee intervals. Publish observed fee duty, rejected/stale work and effective
+user throughput. A shorter run that misses a fee window cannot establish net
+efficiency. If workload replay or counters are unavailable, label the comparison
+as partially controlled and state the limitation. Do not claim a speed win
+from unequal clocks, power caps, graph yield, OS or driver conditions.
+
+## Safety and public artifacts
+
+Agree hardware-specific thermal thresholds with the operator before each
+campaign; record them in the run manifest. Stop on those thresholds, invalid
+critical sensors, fan failure, driver/GPU faults or watchdog expiry. Preserve
+vendor protections. Restore only settings and workloads the run was authorized
+to change. A persistent hardware fault ends testing and is reported, not reset
+in a loop. No Phase 0 hardware campaign is authorized.
+
+A future sanitized run directory should contain a versioned manifest, timestamped
+telemetry CSV, graph/solution/share event counts, latency events, exit status and
+a concise result with caveats. Include configuration, software identifiers,
+measurement boundaries and unsuccessful runs. Keep addresses, credentials,
+private endpoints and raw private traffic out of public artifacts; do not replace
+missing results with illustrative numbers that resemble measurements.

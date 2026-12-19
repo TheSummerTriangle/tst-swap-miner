@@ -1,0 +1,64 @@
+-- TST Swap Miner --------------------------------------------------------------
+
+ Mocha 2.3  -  DIAGNOSTICS
+ 2.3.0-dev  -  Linux 6.8 x86_64
+
+-- Identity --------------------------------------------------------------------
+ Version         Mocha 2.3 (2.3.0-dev)
+ Build identity  3dff389
+ Platform        Linux 6.8 x86_64
+ Package         release package manifest
+
+-- Hardware --------------------------------------------------------------------
+ Driver API                available
+ Driver status             ready
+ Driver API version        CUDA 13.5 (API 13050)
+ Driver release            620.70.10
+ Driver API compatibility  compatible (CUDA 13.5 (API 13050); CUDA 13.x R580+
+                           minor-version compatibility; not a physical
+                           qualification claim)
+ Driver qualification      compatible; physical GPU/driver pairing
+                           qualification is separate
+ Physical qualification    pending (CUDA 13.5 / API 13050 is the release API
+                           baseline only; compatible but not physically
+                           qualified until a receipted GPU/OS/driver-release
+                           pairing is verified)
+ Driver API target         CUDA 13.x R580+ compatibility (API 13000 minimum;
+                           native cubins); PTX fallback requires API 13050+;
+                           physical qualification is separate; no CUDA toolkit
+                           required
+ GPU 0                     RTX 3080 - sm_86 (Ampere) - 12288 MiB
+ GPU 0 engine              SCH1-64K: native compiled sm_86 image; detection is
+                           not physical qualification
+ GPU 0 multiprocessors     68
+ GPU UUIDs                 omitted by privacy policy
+
+-- Engines and layouts ---------------------------------------------------------
+ SCH1-64K       implemented
+ Layout 12G     solver present
+ Layout 8G      solver present
+ CPU reference  available (verification and tests only)
+
+-- Configuration ---------------------------------------------------------------
+ Status          valid
+ Profile         default
+ Pool endpoints  1 endpoint(s) (values redacted)
+ Pool login      set (redacted)
+ Guardian        requested
+
+-- Guardian and sensors --------------------------------------------------------
+ Sensor backend    NVML available
+ Thermal coverage  per-sensor availability is checked at session start;
+                   diagnostics never heats the board
+
+-- Package integrity -----------------------------------------------------------
+ Manifest version  2.3.0-dev
+ Verification      verified 9 file(s)
+
+-- Recommendations -------------------------------------------------------------
+ - No action required. Use --setup for a guided configuration.
+ - RTX 40-series builds exist but community verification is still pending.
+
+--------------------------------------------------------------------------------
+ Local only: no upload, account or telemetry. Wallet, credentials, endpoints,
+ UUIDs and personal paths are redacted.

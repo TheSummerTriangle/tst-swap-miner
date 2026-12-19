@@ -1,0 +1,16 @@
+  TST Swap Miner  -  Mocha 2.3 setup  STEP 2 OF 12          
+ -----------------------------------------------------------
+                                                            
+  Primary mining pool                                       
+                                                            
+  Enter the host and port of your primary Swap pool.        
+                                                            
+    https://pool.example_                                   
+                                                            
+  ! Use HOST:PORT without a scheme or path.                 
+                                                            
+   Example: pool.example:3333  -  never include a URL       
+   scheme or credentials                                    
+                                                            
+ -----------------------------------------------------------
+  Enter confirm  -  Left back  -  Esc cancel                

@@ -1,0 +1,12 @@
+-- Session -------------------------------------------------
+  Board energy     48.4 Wh
+  Coverage         Complete
+  Source           Estimated
+  Efficiency       0.046 g/J
+  Power            342 W
+  Rate             0.2500 USD/kWh
+  Electricity cost  USD 0.0121
+  Board energy only; total system electricity is not
+  measured.
+
+------------------------------------------------------------

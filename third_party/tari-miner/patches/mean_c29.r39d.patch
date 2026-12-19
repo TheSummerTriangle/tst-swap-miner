@@ -1,0 +1,2463 @@
+--- a/mean_c29.cu
++++ b/mean_c29.cu
+@@ -34,6 +34,7 @@
+ #endif
+ 
+ const u32 MAXEDGES = NEDGES >> IDXSHIFT;
++#include "x10_cycle_search.hpp"
+ 
+ #ifndef XBITS
+ #ifndef XBITS
+@@ -62,6 +63,35 @@
+ const u32 EDGES_A = NZ * NEPS_A / NEPS;
+ const u32 EDGES_B = NZ * NEPS_B / NEPS;
+ 
++// RP-026 O2 / RP-030 O6: destination-owned Round 0 sub-buckets. The SeedB
++// transpose keys each destination stream on u >> (ZBITS - X10_SUBBITS) instead
++// of u >> ZBITS. All edges with the same full node0 still share one stream, so
++// the saturating 2-bit bucket-local counter identity is exact.
++//
++// RP-030 candidate A uses one bit fewer of sub-bucket key (32,768 sub-buckets
++// of ~16.4k edges instead of 65,536 of ~8.2k). Round 0 then has half as many
++// blocks over twice the edges, so the deep-log output has half as many
++// (block, segment) runs and twice the run length; SeedB uses 256 bins of 13
++// slots (three 512-thread blocks/SM). The deep log and Round1Deep are
++// unchanged.
++#ifndef X10_SUBBITS
++#define X10_SUBBITS 1
++#endif
++#ifndef X10_EDGES_S
++#define X10_EDGES_S 17920
++#endif
++#ifndef X10_STAGING_SLOTS
++#define X10_STAGING_SLOTS 13
++#endif
++static_assert(X10_EDGES_S >= (1u << (ZBITS - X10_SUBBITS)) + 1536u,
++              "RP-030 candidate A needs a 1536-edge capacity margin over the mean sub-bucket");
++constexpr int X10_NSUB = 1 << X10_SUBBITS;
++constexpr u32 X10_NZSUB = NZ >> X10_SUBBITS;
++constexpr u32 X10_NXSUB = NX2 << X10_SUBBITS;
++constexpr u32 X10_BINS_PER_ROW = NX << X10_SUBBITS;
++constexpr u32 X10_BINMASK = X10_BINS_PER_ROW - 1;
++constexpr u32 X10_SUBMASK = X10_NSUB - 1;
++
+ const u32 ROW_EDGES_A = EDGES_A * NY;
+ const u32 ROW_EDGES_B = EDGES_B * NY;
+ 
+@@ -174,6 +204,68 @@
+ #ifndef TRIM_CUDA_GRAPH
+ #define TRIM_CUDA_GRAPH 0
+ #endif
++// Experimental. A trim round normally reads each source bucket twice: once to
++// build the shared degree bitmaps and once to filter and write survivors. When
++// ROUND_STAGE_CACHE is set, single-part rounds also copy the leading part of the
++// bucket into dynamic shared memory during the counting pass and filter from
++// that copy, so the second pass stops re-reading those edges from DRAM. Only the
++// first stageEdges slots of a bucket are staged; the rest of a wider bucket keeps
++// the existing two-read path, so the limit can be tuned per round to the shared
++// memory an SM can supply without losing resident blocks. The host checks the
++// device's shared memory limits before opting a kernel in and falls back to the
++// two-read path if they do not fit.
++#ifndef ROUND_STAGE_CACHE
++#define ROUND_STAGE_CACHE 1
++#endif
++// Rounds 0, 2 and 3 run 1024 threads per block, which already limits the SM to one
++// resident block at the 64-register cap, so they can stage as much of the bucket as
++// shared memory holds: a whole Round 2 or Round 3 bucket, a third of a Round 0 one.
++#ifndef ROUND0_STAGE_EDGES
++#define ROUND0_STAGE_EDGES (EDGES_B / 2)
++#endif
++#ifndef ROUND23_STAGE_EDGES
++#define ROUND23_STAGE_EDGES (EDGES_B / 2)
++#endif
++// Late rounds run 320 threads per block and must keep ROUND_LATE_BLOCKS_PER_SM
++// resident blocks per SM, so their staging is capped.
++#ifndef ROUND_LATE_STAGE_EDGES
++#define ROUND_LATE_STAGE_EDGES 2560
++#endif
++// Resident late-round blocks per SM that staging must not take away: 320 threads at
++// the 64-register cap.
++#ifndef ROUND_LATE_BLOCKS_PER_SM
++#define ROUND_LATE_BLOCKS_PER_SM 3
++#endif
++// RP-032 (rebased from RP-027 S6): from this late round on, use a register-window
++// sparse kernel that keeps the whole bucket in registers (no shared staging, no
++// second read).  X10.12's late rounds are byte-identical to X10.10's.
++#ifndef ROUND_LATE_SPARSE_FROM
++#define ROUND_LATE_SPARSE_FROM 11
++#endif
++#ifndef ROUND_LATE_SPARSE_TPB
++#define ROUND_LATE_SPARSE_TPB 128
++#endif
++#ifndef ROUND_LATE_SPARSE_WIN
++#define ROUND_LATE_SPARSE_WIN 8
++#endif
++// Diagnostics only: with this set, every Round block adds its staged and re-read edge
++// counts to two global counters that the host can read back outside the timed region.
++// It costs two global atomics per block per round inside the timed region, so the
++// screened build leaves it off.
++#ifndef ROUND_STAGE_DIAGNOSTICS
++#define ROUND_STAGE_DIAGNOSTICS 0
++#endif
++// Template argument of the launched Round instantiations; 0 with the flag off, which
++// is the original kernel taking no dynamic shared memory.
++#if ROUND_STAGE_CACHE
++#define ROUND0_STAGE_CAP ROUND0_STAGE_EDGES
++#define ROUND23_STAGE_CAP ROUND23_STAGE_EDGES
++#define ROUND_LATE_STAGE_CAP ROUND_LATE_STAGE_EDGES
++#else
++#define ROUND0_STAGE_CAP 0
++#define ROUND23_STAGE_CAP 0
++#define ROUND_LATE_STAGE_CAP 0
++#endif
+ #if TRIM_CUDA_GRAPH && !SQUASH_OUTPUT
+ #error "TRIM_CUDA_GRAPH needs SQUASH_OUTPUT: the verbose path syncs the device between rounds"
+ #endif
+@@ -198,7 +290,12 @@
+ #endif
+ 
+ __constant__ uint2 recoveredges[PROOFSIZE];
+-__constant__ uint2 e0 = {0,0};
++// X10 runs a single slot, so one sticky error word covers all trim launches.
++__device__ unsigned x10_trim_fault;
++
++__device__ void x10_flag_trim_fault(X10Fault fault) {
++  atomicOr(&x10_trim_fault, fault);
++}
+ 
+ __device__ u64 dipblock(const siphash_keys &keys, const word_t edge, u64 *buf) {
+   diphash_state<> shs(keys);
+@@ -221,27 +318,42 @@
+ #define FLUSHA 8
+ #endif
+ 
++// Rank 1 SeedA (cooperative four-edge flush): staging window in uint2 slots.
++// 46 uint2 = 92 banks per row (gcd(92,32)=4) is bank-strided, unlike the old
++// 32-slot 64-bank (aliased) row. 46*NX*8 + NX*4 = 47,616 B keeps two 512-thread
++// blocks under the 48 KiB static shared limit and the SM86 register file.
++#ifndef SEEDA_STAGING_A
++#define SEEDA_STAGING_A 46
++#endif
++
+ // SeedA's per-edge body. Every thread of the block must call it the same
+ // number of times (64 per edge block), because it has two barriers.
++// Keep the upstream flush threshold and reserve extra shared slots for skew.
+ template<int maxOut>
+-__device__ __forceinline__ void seedAEmit(const u64 edge, uint2 (*tmp)[2*FLUSHA], int *counters, const int col,
++__device__ __forceinline__ void seedAEmit(const u64 edge, uint2 (*tmp)[4*FLUSHA], int *counters, const int col,
+                                           ulonglong4 * __restrict__ buffer, u32 * __restrict__ indexes) {
+-  const int FLUSHA2 = 2*FLUSHA;
++  const int STAGING_A = 4*FLUSHA;
+   const int TMPPERLL4 = sizeof(ulonglong4) / sizeof(uint2);
+   u32 node0 = edge & EDGEMASK;
+   u32 node1 = (edge >> 32) & EDGEMASK;
+   int row = node0 >> YZBITS;
+-  int counter = min((int)atomicAdd(counters + row, 1), (int)(FLUSHA2-1)); // assuming ROWS_LIMIT_LOSSES checked
+-  tmp[row][counter] = make_uint2(node0, node1);
++  int counter = atomicAdd(counters + row, 1);
++  if (counter < STAGING_A)
++    tmp[row][counter] = make_uint2(node0, node1);
++  else
++    x10_flag_trim_fault(X10_SEEDA_SHARED);
+   __syncthreads();
+   if (counter == FLUSHA-1) {
+-    int localIdx = min(FLUSHA2, counters[row]);
++    int localIdx = min(STAGING_A, counters[row]);
+     int newCount = localIdx % FLUSHA;
+     int nflush = localIdx - newCount;
+     u32 grp = row * NX + col;
+-    int cnt = min((int)atomicAdd(indexes + grp, nflush), (int)(maxOut - nflush));
+-    for (int i = 0; i < nflush; i += TMPPERLL4)
+-      buffer[((u64)grp * maxOut + cnt + i) / TMPPERLL4] = *(ulonglong4 *)(&tmp[row][i]);
++    int cnt = atomicAdd(indexes + grp, nflush);
++    if (cnt > maxOut - nflush)
++      x10_flag_trim_fault(X10_SEEDA_BUCKET);
++    else
++      for (int i = 0; i < nflush; i += TMPPERLL4)
++        buffer[((u64)grp * maxOut + cnt + i) / TMPPERLL4] = *(ulonglong4 *)(&tmp[row][i]);
+     for (int t = 0; t < newCount; t++) {
+       tmp[row][t] = tmp[row][t + nflush];
+     }
+@@ -250,6 +362,92 @@
+   __syncthreads();
+ }
+ 
++// Rank 1 cooperative SeedA flushing. seedAPush stages or directly overflows one
++// edge and performs no barrier; every thread of the block must still call it 64
++// times per 64-edge block (in emit order). seedAFlush drains each row's staged
++// window using the four threads that own that row (512-thread block, NX=128 rows
++// => exactly 4 owner threads per row: row = lid >> 2, sub = lid & 3).
++//
++// The SipHash C16 checkpoint schedule (seedaCheckpointBlock) is untouched: it
++// calls emit() exactly 64 times, so the caller flushes once every four pushes.
++// 64 is a multiple of 4, so flushes fall in lockstep across every thread and
++// both barriers stay a whole-block rendezvous.
++
++// One staged-or-direct edge, no barrier. Mirrors the X10.6 SeedB direct-overflow
++// mechanism so a staging spill never faults the whole graph.
++template<int maxOut>
++__device__ __forceinline__ void seedAPush(const u64 edge, uint2 (*tmp)[SEEDA_STAGING_A], int *counters,
++                                          const int col, ulonglong4 * __restrict__ buffer,
++                                          u32 * __restrict__ indexes) {
++  const u32 node0 = edge & EDGEMASK;
++  const u32 node1 = (edge >> 32) & EDGEMASK;
++  const int row = node0 >> YZBITS;
++  const int counter = atomicAdd(counters + row, 1);
++  if (counter < SEEDA_STAGING_A) {
++    tmp[row][counter] = make_uint2(node0, node1);
++  } else {
++    // Direct overflow is already ordered by the shared ticket; reserve one slot.
++    const u32 grp = row * NX + col;
++    const int cnt = atomicAdd(indexes + grp, 1);
++    if (cnt >= maxOut)
++      x10_flag_trim_fault(X10_SEEDA_BUCKET);
++    else
++      reinterpret_cast<uint2 *>(buffer)[(u64)grp * maxOut + cnt] = make_uint2(node0, node1);
++  }
++}
++
++// Cooperative four-lane flush for the row that owns thread `lid`.
++template<int maxOut>
++__device__ __noinline__ void seedAFlush(uint2 (*tmp)[SEEDA_STAGING_A], int *counters, const int col,
++                                           ulonglong4 * __restrict__ buffer, u32 * __restrict__ indexes,
++                                           const int lid) {
++  __syncthreads(); // publish every staged write / direct reservation of the batch
++  const int row = lid >> 2;   // 0..NX-1 when dim == NX*4
++  const int sub = lid & 3;    // 0..3 within the owner group
++  if (row < NX) {
++    const u32 grp = (u32)row * NX + col;
++    int newCount = 0, nflush = 0, cnt = 0;
++    if (sub == 0) {
++      const int localIdx = min(SEEDA_STAGING_A, counters[row]);
++      newCount = localIdx & 3;         // residual tickets 0..3
++      nflush = localIdx - newCount;    // multiple of 4
++      if (nflush > 0)
++        cnt = atomicAdd(indexes + grp, nflush);
++    }
++    const int leader = lid & 28; // warp-local lane of this owner group's sub==0 lane
++    newCount = __shfl_sync(0xffffffffu, newCount, leader);
++    nflush   = __shfl_sync(0xffffffffu, nflush,   leader);
++    cnt      = __shfl_sync(0xffffffffu, cnt,      leader);
++    if (nflush > 0) {
++      if (cnt > maxOut - nflush) {
++        if (sub == 0)
++          x10_flag_trim_fault(X10_SEEDA_BUCKET);
++      } else if (cnt & 1) {
++        // A prior direct overflow left the base unaligned: exact per-slot stores.
++        uint2 *dst2 = reinterpret_cast<uint2 *>(buffer) + (u64)grp * maxOut + cnt;
++#pragma unroll 1
++        for (int i = sub; i < nflush; i += 4)
++          dst2[i] = tmp[row][i];
++      } else {
++        // Aligned fast path. Odd row stride (46) keeps rows 16-byte (uint4) but
++        // not 32-byte aligned, so drain as uint4 (two uint2 each), not ulonglong4.
++        uint4 *dst4 = reinterpret_cast<uint4 *>(buffer) + ((u64)grp * maxOut + cnt) / 2;
++        const uint4 *src4 = reinterpret_cast<const uint4 *>(&tmp[row][0]);
++#pragma unroll 1
++        for (int j = sub; j < (nflush >> 1); j += 4)
++          dst4[j] = src4[j];
++      }
++      __syncwarp(0xFu << leader); // the four owner lanes only: finish staging reads before overwriting residual slots
++#pragma unroll 1
++      for (int t = sub; t < newCount; t += 4)
++        tmp[row][t] = tmp[row][nflush + t];
++      if (sub == 0)
++        counters[row] = newCount;
++    }
++  }
++  __syncthreads(); // stage the reset before the next batch's pushes
++}
++
+ template<int maxOut>
+ __global__ void SeedA(const siphash_keys sipkeys, ulonglong4 * __restrict__ buffer, u32 * __restrict__ indexes) {
+   const int group = blockIdx.x;
+@@ -257,11 +455,9 @@
+   const int lid = threadIdx.x;
+   const int gid = group * dim + lid;
+   const int nthreads = gridDim.x * dim;
+-  const int FLUSHA2 = 2*FLUSHA;
+ 
+-  __shared__ TARI_LDS_ALIGN_ULL4 uint2 tmp[NX][FLUSHA2]; // needs to be ulonglong4 aligned
++  __shared__ TARI_LDS_ALIGN_ULL4 uint2 tmp[NX][SEEDA_STAGING_A]; // rows 16-byte (uint4) aligned
+   __shared__ int counters[NX];
+-  const int TMPPERLL4 = sizeof(ulonglong4) / sizeof(uint2);
+ #if !SEEDA_CHECKPOINT && !SEEDA_REHASH
+   u64 buf[EDGE_BLOCK_SIZE];
+ #endif
+@@ -272,11 +468,16 @@
+ 
+   const int col = group % NX;
+   const int loops = NEDGES / nthreads; // assuming THREADS_HAVE_EDGES checked
++  int emitted = 0; // per-thread emit counter; flush once every four pushes
+   for (int blk = 0; blk < loops; blk += EDGE_BLOCK_SIZE) {
+     u32 nonce0 = gid * loops + blk;
+ #if SEEDA_CHECKPOINT
+     static_assert(EDGE_BLOCK_SIZE == 64, "seedaCheckpointBlock assumes 64-edge blocks");
+-    auto emit = [&](const u64 edge) { seedAEmit<maxOut>(edge, tmp, counters, col, buffer, indexes); };
++    auto emit = [&](const u64 edge) {
++      seedAPush<maxOut>(edge, tmp, counters, col, buffer, indexes);
++      if (((++emitted) & 3) == 0)
++        seedAFlush<maxOut>(tmp, counters, col, buffer, indexes, lid);
++    };
+     seedaCheckpointBlock<SEEDA_CHECKPOINT, diphash_state<> >(sipkeys, nonce0 & ~EDGE_BLOCK_MASK, emit);
+ #elif SEEDA_REHASH
+     const word_t edge0 = nonce0 & ~EDGE_BLOCK_MASK;
+@@ -301,15 +502,29 @@
+       seedAEmit<maxOut>(buf[e] ^ last, tmp, counters, col, buffer, indexes);
+ #endif
+   }
+-  uint2 zero = make_uint2(0, 0);
++  const uint2 padding = make_uint2(UINT32_MAX, UINT32_MAX);
++  __syncthreads(); // last batch flush is complete: staging residual and counters are final
+   for (int row = lid; row < NX; row += dim) {
+-    int localIdx = min(FLUSHA2, counters[row]);
+-    u32 grp = row * NX + col;
+-    for (int j = localIdx; j % TMPPERLL4; j++)
+-      tmp[row][j] = zero;
+-    for (int i = 0; i < localIdx; i += TMPPERLL4) {
+-      int cnt = min((int)atomicAdd(indexes + grp, TMPPERLL4), (int)(maxOut - TMPPERLL4));
+-      buffer[((u64)grp * maxOut + cnt) / TMPPERLL4] = *(ulonglong4 *)(&tmp[row][i]);
++    const int localIdx = min(SEEDA_STAGING_A, counters[row]);
++    const u32 grp = row * NX + col;
++    if (localIdx == 0)
++      continue;
++    const int padded = (localIdx + 1) & ~1; // round up to a whole uint4 (two uint2)
++    for (int j = localIdx; j < padded; j++) // pad the final odd slot
++      tmp[row][j] = padding;
++    const u64 base = (u64)grp * maxOut;
++#pragma unroll 1
++    for (int i = 0; i < padded; i += 2) {
++      const int cnt = atomicAdd(indexes + grp, 2);
++      if (cnt > maxOut - 2)
++        x10_flag_trim_fault(X10_SEEDA_BUCKET);
++      else if ((cnt & 1) != 0) { // direct overflow left base unaligned: exact uint2 slots
++        reinterpret_cast<uint2 *>(buffer)[base + cnt]     = tmp[row][i];
++        reinterpret_cast<uint2 *>(buffer)[base + cnt + 1] = tmp[row][i + 1];
++      } else {
++        reinterpret_cast<uint4 *>(buffer)[(base + cnt) / 2] =
++            *reinterpret_cast<const uint4 *>(&tmp[row][i]);
++      }
+     }
+   }
+ }
+@@ -321,89 +536,119 @@
+ }
+ 
+ __device__ bool null(uint2 nodes) {
+-  return nodes.x == 0 && nodes.y == 0;
++  return nodes.x == UINT32_MAX && nodes.y == UINT32_MAX;
+ }
+ 
+ #ifndef FLUSHB
+ #define FLUSHB 8
+ #endif
+ 
+-template<int maxOut>
++template<int maxSrc, int maxOut>
+ __global__ void SeedB(const uint2 * __restrict__ source, ulonglong4 * __restrict__ destination, const u32 * __restrict__ srcIdx, u32 * __restrict__ dstIdx) {
+   const int group = blockIdx.x;
+   const int dim = blockDim.x;
+   const int lid = threadIdx.x;
+-  const int FLUSHB2 = 2 * FLUSHB;
++  // RP-026: stage by the full RP-026 sub-bucket key (u >> (ZBITS - SUBBITS)),
++  // so the drain has four contiguous sub-runs ready and never rescans.
++  // 512 rows of 9 usable uint2 slots plus counters fit under 48 KiB and keep
++  // two 512-thread blocks per SM. EDGE_BATCH*512/bins = 4 arrivals per bin per
++  // batch; a 9-slot window holds the normal Poisson tail.
++  constexpr int EDGE_BATCH = 4;
++  constexpr int STAGING_SLOTS = X10_STAGING_SLOTS;
++  constexpr int STAGING_STRIDE = STAGING_SLOTS + 2;
+ 
+-  __shared__ TARI_LDS_ALIGN_ULL4 uint2 tmp[NX][FLUSHB2];
+-  const int TMPPERLL4 = sizeof(ulonglong4) / sizeof(uint2);
+-  __shared__ int counters[NX];
++  __shared__ TARI_LDS_ALIGN_ULL4 uint2 tmp[X10_BINS_PER_ROW][STAGING_STRIDE];
++  __shared__ int counters[X10_BINS_PER_ROW];
+ 
+-  for (int col = lid; col < NX; col += dim)
+-    counters[col] = 0;
++  for (int bin = lid; bin < X10_BINS_PER_ROW; bin += dim)
++    counters[bin] = 0;
+   __syncthreads();
+   const int row = group / NX;
+-  const int bucketEdges = min((int)srcIdx[group], (int)maxOut);
+-  const int loops = (bucketEdges + dim-1) / dim;
++  const int bucketEdges = srcIdx[group] <= maxSrc ? srcIdx[group] : 0;
++  const int loops = (bucketEdges + dim * EDGE_BATCH - 1) / (dim * EDGE_BATCH);
++  const int sub = lid & 3;       // four owner lanes per destination bin
++  const int binLane = lid >> 2;  // bin within the current 128-bin pass
+   for (int loop = 0; loop < loops; loop++) {
+-    int col;
+-    int counter = 0;
+-#if SEEDB_REVERSE_LOOP
+-    const int edgeIndex = (loops - 1 - loop) * dim + lid;
+-#else
+-    const int edgeIndex = loop * dim + lid;
+-#endif
+-    if (edgeIndex < bucketEdges) {
+-      const int index = group * maxOut + edgeIndex;
+-      uint2 edge = __ldg(&source[index]);
+-      if (!null(edge)) {
+-        u32 node1 = edge.x;
+-        col = (node1 >> ZBITS) & XMASK;
+-        counter = min((int)atomicAdd(counters + col, 1), (int)(FLUSHB2-1)); // assuming COLS_LIMIT_LOSSES checked
+-        tmp[col][counter] = edge;
++#pragma unroll
++    for (int p = 0; p < EDGE_BATCH; p++) {
++      const int edgeIndex = (loop * EDGE_BATCH + p) * dim + lid;
++      if (edgeIndex < bucketEdges) {
++        const int index = group * maxSrc + edgeIndex;
++        const uint2 edge = __ldg(&source[index]);
++        if (!null(edge)) {
++          const int dcol = (edge.x >> (ZBITS - X10_SUBBITS)) & X10_BINMASK;
++          const int counter = atomicAdd(counters + dcol, 1);
++          if (counter < STAGING_SLOTS) {
++            tmp[dcol][counter] = edge;
++          } else {
++            // Overflow is already ordered by the shared ticket. Write it
++            // directly into its sub-bucket instead of losing the edge or
++            // forcing a whole-graph fallback; the drain accounts only for
++            // staged edges.
++            const u32 grp = (u32)row * X10_BINS_PER_ROW + dcol;
++            const int cnt = atomicAdd(dstIdx + grp, 1);
++            if (cnt >= maxOut)
++              x10_flag_trim_fault(X10_SEEDB_BUCKET);
++            else
++              reinterpret_cast<uint2 *>(destination)[(u64)grp * maxOut + cnt] = edge;
++          }
+         }
++      }
+     }
+     __syncthreads();
+-    if (counter == FLUSHB-1) {
+-      int localIdx = min(FLUSHB2, counters[col]);
+-      int newCount = localIdx % FLUSHB;
+-      int nflush = localIdx - newCount;
+-      u32 grp = row * NX + col;
+-#ifdef SYNCBUG
+-      if (grp==0x2d6) printf("group %x size %d lid %d nflush %d\n", group, bucketEdges, lid, nflush);
+-#endif
+-      int cnt = min((int)atomicAdd(dstIdx + grp, nflush), (int)(maxOut - nflush));
+-      for (int i = 0; i < nflush; i += TMPPERLL4)
+-        destination[((u64)grp * maxOut + cnt + i) / TMPPERLL4] = *(ulonglong4 *)(&tmp[col][i]);
+-      for (int t = 0; t < newCount; t++) {
+-        tmp[col][t] = tmp[col][t + nflush];
++    // Cooperative drain over 128 bins per pass: the four lanes that own a bin
++    // reserve its whole staged run with one atomic and write it together as
++    // contiguous 8-byte lane stores (four lanes cover 32 bytes per shot).
++    // Every staged edge is written exactly once into its own sub-bucket.
++    const int binsPerPass = dim >> 2;
++    for (int binBase = 0; binBase < X10_BINS_PER_ROW; binBase += binsPerPass) {
++      const int bin = binBase + binLane;
++      int localIdx = 0, cnt = 0;
++      if (sub == 0)
++        localIdx = min(STAGING_SLOTS, counters[bin]);
++      localIdx = __shfl_sync(0xffffffffu, localIdx, 0, 4);
++      if (sub == 0 && localIdx)
++        cnt = atomicAdd(dstIdx + (u32)row * X10_BINS_PER_ROW + bin, localIdx);
++      cnt = __shfl_sync(0xffffffffu, cnt, 0, 4);
++      if (localIdx) {
++        if (cnt > maxOut - localIdx) {
++          if (sub == 0)
++            x10_flag_trim_fault(X10_SEEDB_BUCKET);
++        } else {
++          uint2 *dst2 = reinterpret_cast<uint2 *>(destination) +
++                        (u64)((u32)row * X10_BINS_PER_ROW + bin) * maxOut + cnt;
++#pragma unroll 1
++          for (int i = sub; i < localIdx; i += 4)
++            dst2[i] = tmp[bin][i];
++        }
++        if (sub == 0)
++          counters[bin] = 0;
+       }
+-      counters[col] = newCount;
+     }
+     __syncthreads();
+   }
+-  uint2 zero = make_uint2(0, 0);
+-  for (int col = lid; col < NX; col += dim) {
+-    int localIdx = min(FLUSHB2, counters[col]);
+-    u32 grp = row * NX + col;
+-#ifdef SYNCBUG
+-    if (group==0x2f2 && grp==0x2d6) printf("group %x size %d lid %d localIdx %d\n", group, bucketEdges, lid, localIdx);
+-#endif
+-    for (int j = localIdx; j % TMPPERLL4; j++)
+-      tmp[col][j] = zero;
+-    for (int i = 0; i < localIdx; i += TMPPERLL4) {
+-      int cnt = min((int)atomicAdd(dstIdx + grp, TMPPERLL4), (int)(maxOut - TMPPERLL4));
+-      destination[((u64)grp * maxOut + cnt) / TMPPERLL4] = *(ulonglong4 *)(&tmp[col][i]);
+-    }
+-  }
+ }
+-
+ #ifndef ROUND_COUNTER_PAD
+ #define ROUND_COUNTER_PAD 1
+ #endif
+ 
++// Cumulative over the trimmed graphs: how many single-part round source edges were read
++// once (staged in shared memory between the counting and the filter pass) and how many
++// were still read twice. Both counters are zeroed per graph and read back by the host
++// outside the timed region.
++__device__ unsigned long long g_roundStageEdges = 0;
++__device__ unsigned long long g_roundStageReread = 0;
++
++__device__ __forceinline__ void x10_add_stage_counter(unsigned long long *counter, const unsigned long long amount) {
++  if (amount)
++    atomicAdd(counter, amount);
++}
++
+ constexpr int DUP_COUNTER_OFFSET = NZ / 32 + ROUND_COUNTER_PAD;
+ constexpr int ROUND_COUNTER_WORDS = NZ / 16 + ROUND_COUNTER_PAD;
++// Counter planes for one RP-026 sub-bucket: X10_NZSUB uZ values, two bits each.
++constexpr int X10_SUB_DUP_OFFSET = X10_NZSUB / 32 + ROUND_COUNTER_PAD;
++constexpr int X10_SUB_COUNTER_WORDS = X10_NZSUB / 16 + ROUND_COUNTER_PAD;
+ 
+ // DUP_OFFSET is the word offset of the "seen twice" bitmap; RoundMulti uses
+ // a larger one for its BPB-bucket bitmap.
+@@ -443,6 +688,36 @@
+ #endif
+ }
+ 
++// Load form used by the counting pass of Round, kept in one place so a paired
++// step and a single-edge step read a round shape the same way.
++template<int NP, int maxIn, int maxOut, int UORV>
++__device__ __forceinline__ uint2 LoadRoundCountEdge(const uint2 *src, const int index) {
++#if ROUND1_COUNT_NORMAL_LOAD || ROUND23_COUNT_NORMAL_LOAD
++  if constexpr ((ROUND1_COUNT_NORMAL_LOAD &&
++                 NP == NB && maxIn == EDGES_B/NB && maxOut == EDGES_B/2 && UORV == 1) ||
++                (ROUND23_COUNT_NORMAL_LOAD &&
++                 NP == 1 && ((maxIn == EDGES_B/2 && maxOut == EDGES_A/4 && UORV == 0) ||
++                             (maxIn == EDGES_A/4 && maxOut == EDGES_B/4 && UORV == 1))))
++    return src[index];
++  else
++    return LoadRoundEdge(src, index);
++#else
++  return LoadRoundEdge(src, index);
++#endif
++}
++
++// One edge of the counting pass: the null test and the two-bit degree counter
++// update exactly as Round does them.
++template<int CHECK_NULL, int UORV>
++__device__ __forceinline__ void CountRoundEdge(u32 *ecounters, const uint2 edge) {
++  if constexpr (CHECK_NULL) {
++    if (null(edge))
++      return;
++  }
++  const u32 node = UORV ? edge.y : edge.x;
++  Increase2bCounter(ecounters, node & ZMASK);
++}
++
+ #if ROUND0_DST_HASH_DYNAMIC_BITS
+ constexpr u32 ROUND0_DST_HASH_EMPTY = 0xffffffffu;
+ constexpr int ROUND0_DST_HASH_DYNAMIC_SLOTS = 1 << ROUND0_DST_HASH_DYNAMIC_BITS;
+@@ -496,11 +771,17 @@
+   if (lane == leader)
+     base = atomicAdd(dstIdx + bucket, count);
+   base = tari_shfl_sync(mask, base, leader);
+-  const u32 bktIdx = min(base + rank, (u32)(maxOut - 1));
+-  StoreRoundEdge(dst, bucket * maxOut + bktIdx, edge);
+-#else
+-  const int bktIdx = min(atomicAdd(dstIdx + bucket, 1), maxOut - 1);
+-  StoreRoundEdge(dst, bucket * maxOut + bktIdx, edge);
++  const u32 bktIdx = base + rank;
++  if (bktIdx < maxOut)
++    StoreRoundEdge(dst, bucket * maxOut + bktIdx, edge);
++  else
++    x10_flag_trim_fault(X10_ROUND_BUCKET);
++#else
++  const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++  if (bktIdx < maxOut)
++    StoreRoundEdge(dst, bucket * maxOut + bktIdx, edge);
++  else
++    x10_flag_trim_fault(X10_ROUND_BUCKET);
+ #endif
+ }
+ 
+@@ -567,8 +848,11 @@
+     }
+ #if ROUND0_DST_HASH_FALLBACK_PLAIN
+     if (fallback) {
+-      const int bktIdx = min(atomicAdd(dstIdx + bucket, 1), (u32)(maxOut - 1));
+-      StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++      const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++      if (bktIdx < maxOut)
++        StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++      else
++        x10_flag_trim_fault(X10_ROUND_BUCKET);
+     }
+ #else
+     const unsigned fallbackMask = tari_ballot_sync(tari_activemask(), fallback);
+@@ -619,46 +903,81 @@
+ // With ZERO_SRC_IDX, block `group` (the only reader of srcIdx[group]) zeroes
+ // that count after its last read, so the index buffer is already clear when a
+ // later round uses it as its destination.
+-template<int NP, int maxIn, int maxOut, int UORV, int CHECK_NULL, int ZERO_SRC_IDX = 0>
++//
++// STAGE is how many leading source edges this launch can keep in dynamic shared memory
++// between the two passes (0 keeps the original behavior of reading the source bucket from
++// global memory twice). The counting pass stores each edge it reads into stageBucket[] and
++// the filter pass reads it back, which takes one global read per staged edge out of the
++// round. Both passes still see the same uint2, at the same source index, in the same order,
++// so the two-bit counters, ballots, reservations, stores and bucket capacities are exactly
++// as before; an edge that does not fit in the staged window is read from global memory by
++// the filter pass as before.
++__host__ __device__ constexpr int RoundStageEdges(const int cap, const int maxIn) {
++  return cap < maxIn ? cap : maxIn;
++}
++
++// Dynamic shared memory a staged round asks for, on top of the static
++// ROUND_COUNTER_WORDS degree bitmap that every Round block already uses.
++__host__ __device__ constexpr size_t RoundStageSmem(const int cap, const int maxIn) {
++  return (size_t)RoundStageEdges(cap, maxIn) * sizeof(uint2);
++}
++
++template<int NP, int maxIn, int maxOut, int UORV, int CHECK_NULL, int ZERO_SRC_IDX = 0, int STAGE = 0>
+ __global__ void Round(const uint2 * __restrict__ src, uint2 * __restrict__ dst,
+                       typename std::conditional<ZERO_SRC_IDX != 0, u32, const u32>::type * __restrict__ srcIdx,
+-                      u32 * __restrict__ dstIdx) {
++                      u32 * __restrict__ dstIdx, const int stageEdges) {
+   const int group = blockIdx.x;
+   const int dim = blockDim.x;
+   const int lid = threadIdx.x;
+ 
+   __shared__ u32 ecounters[ROUND_COUNTER_WORDS];
++  extern __shared__ uint2 stageBucket[]; // stageEdges entries, dynamic: may exceed 48 KB
++  constexpr int stageMax = RoundStageEdges(STAGE, maxIn);
++  static_assert(NP == 1 || STAGE == 0, "the staged bucket covers one source plane");
++  const int stageN = stageEdges < stageMax ? stageEdges : stageMax;
++#if ROUND_STAGE_DIAGNOSTICS
++  int stagedEdges = 0, rereadEdges = 0; // per-block tallies for the single-read fraction
++#endif
+   for (int i = lid; i < ROUND_COUNTER_WORDS; i += dim)
+     ecounters[i] = 0;
+   __syncthreads();
+ 
+   for (int i = 0; i < NP; i++, src += NX2 * maxIn, srcIdx += NX2) {
+-    const int edgesInBucket = min(srcIdx[group], maxIn);
++    const int edgesInBucket = srcIdx[group] <= maxIn ? srcIdx[group] : 0;
+     // if (!group && !lid) printf("round %d size  %d\n", round, edgesInBucket);
+     const int loops = (edgesInBucket + dim-1) / dim;
++#if ROUND_STAGE_DIAGNOSTICS
++    if (lid == 0) {
++      const int staged = edgesInBucket < stageN ? edgesInBucket : stageN;
++      stagedEdges += staged;
++      rereadEdges += edgesInBucket - staged;
++    }
++#endif
++    // Iterations 0 .. full-1 have every lane in range, so their loads need no
++    // bounds test and can be taken two at a time: both edge loads are issued
++    // before either counter update, keeping two memory requests in flight.
++    const int full = edgesInBucket / dim;
++    const uint2 *const row = src + maxIn * group;
+ 
+-    for (int loop = 0; loop < loops; loop++) {
++    int loop = 0;
++    for (; loop + 1 < full; loop += 2) {
++      const int lindex = loop * dim + lid;
++      const uint2 edge0 = LoadRoundCountEdge<NP, maxIn, maxOut, UORV>(row, lindex);
++      const uint2 edge1 = LoadRoundCountEdge<NP, maxIn, maxOut, UORV>(row, lindex + dim);
++      if (lindex < stageN)
++        stageBucket[lindex] = edge0; // the filter pass reads this copy back
++      if (lindex + dim < stageN)
++        stageBucket[lindex + dim] = edge1;
++      CountRoundEdge<CHECK_NULL, UORV>(ecounters, edge0);
++      CountRoundEdge<CHECK_NULL, UORV>(ecounters, edge1);
++    }
++    for (; loop < loops; loop++) {
+       const int lindex = loop * dim + lid;
+       if (lindex < edgesInBucket) {
+-        const int index = maxIn * group + lindex;
+-#if ROUND1_COUNT_NORMAL_LOAD || ROUND23_COUNT_NORMAL_LOAD
+-        uint2 edge;
+-        if constexpr ((ROUND1_COUNT_NORMAL_LOAD &&
+-                       NP == NB && maxIn == EDGES_B/NB && maxOut == EDGES_B/2 && UORV == 1) ||
+-                      (ROUND23_COUNT_NORMAL_LOAD &&
+-                       NP == 1 && ((maxIn == EDGES_B/2 && maxOut == EDGES_A/4 && UORV == 0) ||
+-                                   (maxIn == EDGES_A/4 && maxOut == EDGES_B/4 && UORV == 1))))
+-          edge = src[index];
+-        else
+-          edge = LoadRoundEdge(src, index);
+-#else
+-        uint2 edge = LoadRoundEdge(src, index);
+-#endif
+-        if constexpr (CHECK_NULL) {
+-          if (null(edge)) continue;
+-        }
+-        u32 node = UORV ? edge.y : edge.x;
+-        Increase2bCounter(ecounters, node & ZMASK);
++        const uint2 edge = LoadRoundCountEdge<NP, maxIn, maxOut, UORV>(row, lindex);
++        if (lindex < stageN)
++          stageBucket[lindex] = edge; // the filter pass reads this copy back
++        CountRoundEdge<CHECK_NULL, UORV>(ecounters, edge);
+       }
+     }
+   }
+@@ -667,13 +986,17 @@
+ 
+   src -= NP * NX2 * maxIn; srcIdx -= NP * NX2;
+   for (int i = 0; i < NP; i++, src += NX2 * maxIn, srcIdx += NX2) {
+-    const int edgesInBucket = min(srcIdx[group], maxIn);
++    const int edgesInBucket = srcIdx[group] <= maxIn ? srcIdx[group] : 0;
+     const int loops = (edgesInBucket + dim-1) / dim;
+     for (int loop = 0; loop < loops; loop++) {
+       const int lindex = loop * dim + lid;
+       if (lindex < edgesInBucket) {
+         const int index = maxIn * group + lindex;
+-        uint2 edge = LoadRoundEdge(src, index);
++        uint2 edge;
++        if (lindex < stageN)
++          edge = stageBucket[lindex]; // staged by the counting pass, no global read
++        else
++          edge = LoadRoundEdge(src, index);
+         if constexpr (CHECK_NULL) {
+           if (null(edge)) continue;
+         }
+@@ -693,21 +1016,38 @@
+           if (lane == leader)
+             base = atomicAdd(dstIdx + bucket, count);
+           base = tari_shfl_sync(mask, base, leader);
+-          const u32 bktIdx = min(base + rank, (u32)(maxOut - 1));
+-          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          const u32 bktIdx = base + rank;
++          if (bktIdx < maxOut)
++            StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          else
++            x10_flag_trim_fault(X10_ROUND_BUCKET);
+           } else {
+-          const int bktIdx = min(atomicAdd(dstIdx + bucket, 1), maxOut - 1);
+-          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++          if (bktIdx < maxOut)
++            StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          else
++            x10_flag_trim_fault(X10_ROUND_BUCKET);
+           }
+ #else
+-          const int bktIdx = min(atomicAdd(dstIdx + bucket, 1), maxOut - 1);
+-          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++          if (bktIdx < maxOut)
++            StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          else
++            x10_flag_trim_fault(X10_ROUND_BUCKET);
+ #endif
+         }
+       }
+     }
+   }
+ 
++#if ROUND_STAGE_DIAGNOSTICS
++  if (lid == 0) {
++    // One global read per staged edge instead of two, and one re-read kept.
++    x10_add_stage_counter(&g_roundStageEdges, stagedEdges);
++    x10_add_stage_counter(&g_roundStageReread, rereadEdges);
++  }
++#endif
++
+   if constexpr (ZERO_SRC_IDX != 0) {
+     static_assert(NP == 1, "ZERO_SRC_IDX supports single-part rounds only");
+     srcIdx -= NP * NX2;
+@@ -718,6 +1058,752 @@
+   }
+ }
+ 
++// RP-032 (rebased from RP-027 S6): sparse late-round kernel. The whole bucket is held
++// in a register window (ROUND_LATE_SPARSE_WIN per thread). When the bucket fits
++// the window (every sparse late round) the degree plane is initialized lazily:
++// each thread clears exactly the two words its own edges use, then counts, then
++// filters from the same registers. Untouched words keep stale bits but are never
++// read; every word that is read was zeroed before any increment. Buckets beyond
++// the window take the conservative full clear and the two-read fallback, so
++// semantics are identical to Round.
++template<int maxIn, int maxOut, int UORV, int WIN>
++__global__ void RoundSparse(const uint2 * __restrict__ src, uint2 * __restrict__ dst,
++                            const u32 * __restrict__ srcIdx, u32 * __restrict__ dstIdx) {
++  const int group = blockIdx.x;
++  const int dim = blockDim.x;
++  const int lid = threadIdx.x;
++
++  __shared__ u32 ecounters[ROUND_COUNTER_WORDS];
++  static_assert(ROUND_LATE_SPARSE_TPB == 128, "RoundSparse window mapping assumes 128 threads");
++  const int WINDOW = WIN * ROUND_LATE_SPARSE_TPB;
++  const uint2 nullEdge = make_uint2(UINT32_MAX, UINT32_MAX);
++
++  const int edgesInBucket = srcIdx[group] <= maxIn ? srcIdx[group] : 0;
++  const uint2 * const row = src + (u64)maxIn * group;
++
++  uint2 e[WIN];
++#pragma unroll
++  for (int k = 0; k < WIN; k++) {
++    const int index = k * dim + lid;
++    e[k] = index < edgesInBucket ? __ldg(&row[index]) : nullEdge;
++  }
++
++  if (edgesInBucket <= WINDOW) {
++#pragma unroll
++    for (int k = 0; k < WIN; k++) {
++      if (!null(e[k])) {
++        const u32 z = (UORV ? e[k].y : e[k].x) & ZMASK;
++        const int word = z >> 5;
++        atomicExch(ecounters + word, 0u);
++        atomicExch(ecounters + word + DUP_COUNTER_OFFSET, 0u);
++      }
++    }
++    __syncthreads();
++
++#pragma unroll
++    for (int k = 0; k < WIN; k++) {
++      if (!null(e[k]))
++        Increase2bCounter(ecounters, (UORV ? e[k].y : e[k].x) & ZMASK);
++    }
++
++    __syncthreads();
++
++#pragma unroll
++    for (int k = 0; k < WIN; k++) {
++      const uint2 edge = e[k];
++      if (!null(edge) && Read2bCounter(ecounters, (UORV ? edge.y : edge.x) & ZMASK)) {
++        const u32 node0 = UORV ? edge.y : edge.x;
++        const u32 node1 = UORV ? edge.x : edge.y;
++        const int bucket = node1 >> ZBITS;
++        const uint2 outEdge = UORV ? make_uint2(node1, node0) : make_uint2(node0, node1);
++        const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++        if (bktIdx < maxOut)
++          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++        else
++          x10_flag_trim_fault(X10_ROUND_BUCKET);
++      }
++    }
++  } else {
++    for (int i = lid; i < ROUND_COUNTER_WORDS; i += dim)
++      ecounters[i] = 0;
++    __syncthreads();
++
++#pragma unroll
++    for (int k = 0; k < WIN; k++) {
++      if (!null(e[k]))
++        Increase2bCounter(ecounters, (UORV ? e[k].y : e[k].x) & ZMASK);
++    }
++    for (int index = WINDOW + lid; index < edgesInBucket; index += dim) {
++      const uint2 edge = __ldg(&row[index]);
++      Increase2bCounter(ecounters, (UORV ? edge.y : edge.x) & ZMASK);
++    }
++
++    __syncthreads();
++
++#pragma unroll
++    for (int k = 0; k < WIN; k++) {
++      const uint2 edge = e[k];
++      if (!null(edge) && Read2bCounter(ecounters, (UORV ? edge.y : edge.x) & ZMASK)) {
++        const u32 node0 = UORV ? edge.y : edge.x;
++        const u32 node1 = UORV ? edge.x : edge.y;
++        const int bucket = node1 >> ZBITS;
++        const uint2 outEdge = UORV ? make_uint2(node1, node0) : make_uint2(node0, node1);
++        const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++        if (bktIdx < maxOut)
++          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++        else
++          x10_flag_trim_fault(X10_ROUND_BUCKET);
++      }
++    }
++    for (int index = WINDOW + lid; index < edgesInBucket; index += dim) {
++      const uint2 edge = __ldg(&row[index]);
++      if (Read2bCounter(ecounters, (UORV ? edge.y : edge.x) & ZMASK)) {
++        const u32 node0 = UORV ? edge.y : edge.x;
++        const u32 node1 = UORV ? edge.x : edge.y;
++        const int bucket = node1 >> ZBITS;
++        const uint2 outEdge = UORV ? make_uint2(node1, node0) : make_uint2(node0, node1);
++        const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++        if (bktIdx < maxOut)
++          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++        else
++          x10_flag_trim_fault(X10_ROUND_BUCKET);
++      }
++    }
++  }
++}
++
++// ---------------------------------------------------------------------------
++// X10_RP020_LOG_REFINE
++//
++// Round 0 output used to be scattered one 8-byte edge at a time through a
++// per-destination atomic. Every survivor therefore paid one 32-byte atomic
++// sector plus one 32-byte store sector in L1TEX/L2. The X10.10 architecture
++// writes survivors into XBITS coarse regions keyed by the top XBITS of the
++// destination endpoint, then a pure-permutation refine splits each region by
++// the remaining YBITS into the bucket-major Round 1 input.
++//
++// RP-029 O3 replaces that refine with a deeper log key. Round 0 stages by
++// v >> (ZBITS + 3) (11 bits, 2048 segments), each segment holding exactly the
++// eight consecutive Round-1 buckets whose low three bucket bits it fixes.
++// Round 1 then builds the eight bucket-local 2-bit degree planes in shared
++// memory and filters from the same segment, so the permutation is never
++// materialized. The per-bucket edge multiset Round 1 observes is identical;
++// only the source partition is coarser and the segment capacity replaces the
++// per-bucket input capacity.
++// ---------------------------------------------------------------------------
++#ifndef X10_LOG_REFINE
++#define X10_LOG_REFINE 1
++#endif
++
++#if X10_LOG_REFINE
++// RP-029 O3 (deep log): R0 groups survivors by v >> (ZBITS + 3) (11 bits, 2048
++// segments) instead of v >> (ZBITS + YBITS) (7 bits, 128 regions). A segment
++// holds exactly the 8 consecutive Round-1 buckets (v >> 15) that share its low
++// three bucket bits, so a Round-1 block can hold all eight bucket-local 2-bit
++// degree planes (8 x ROUND_COUNTER_WORDS) in shared memory, count them from
++// the segment, and filter from the same segment. The separate RefineLog
++// permutation is therefore never materialized. The segment capacity keeps the
++// total allocation byte-identical to X10.10 (2048 * 175000 == 128 * 2800000).
++#ifndef X10_LOG_CAP
++#define X10_LOG_CAP 175000
++#endif
++
++// RP-034: the R2 deep log can use an independent capacity so the forced-capacity
++// fault path can be exercised at the R2->R3 boundary without shrinking R0's log.
++#ifndef X10_R2_LOG_CAP
++#define X10_R2_LOG_CAP X10_LOG_CAP
++#endif
++
++constexpr int X10_DEEP_FINE_BITS = 3;
++constexpr int X10_DEEP_BUCKETS = 1 << X10_DEEP_FINE_BITS;
++constexpr int X10_LOG_REGIONS = NX2 >> X10_DEEP_FINE_BITS;
++// RP-033: the 81,920-byte Round-0 stage is split into two half-segment passes
++// (1024 rows x 10 slots) instead of one 2048 x 5 pass.  The mean run is ~5.1
++// edges, so ~40% of the (block,segment) runs currently spill the sixth and
++// later survivors as individual dependent atomic+8B stores.  With ten slots
++// only runs above ten spill (1.5% of rows), removing ~59M reservations and
++// ~59M extra store-sector touches per graph without changing the log layout.
++#ifndef X10_DEEP_OUT_SLOTS
++#define X10_DEEP_OUT_SLOTS 10
++#endif
++constexpr int X10_DEEP_HALF_REGIONS = X10_LOG_REGIONS / 2;
++constexpr int X10_DEEP_PLANE_WORDS = ROUND_COUNTER_WORDS;
++constexpr size_t X10_DEEP_PLANE_BYTES =
++    (size_t)X10_DEEP_BUCKETS * X10_DEEP_PLANE_WORDS * sizeof(u32);
++constexpr size_t X10_DEEP_STAGE_BYTES =
++    (size_t)X10_DEEP_HALF_REGIONS * X10_DEEP_OUT_SLOTS * sizeof(uint2);
++
++// RP-033: drain one half of the segment space (half 0 = segments 0..1023,
++// half 1 = 1024..2047).  Same four-owner-lane protocol as X10.13.
++template<int CAP>
++__device__ __forceinline__ void x10_log_flush_deep_half(uint2 (*stage)[X10_DEEP_OUT_SLOTS], int *counters,
++                                                        uint2 * __restrict__ log, u32 * __restrict__ logIdx,
++                                                        const int half, const int lid, const int dim) {
++  const int baseSeg = half * X10_DEEP_HALF_REGIONS;
++  const int groups = dim >> 2;
++  for (int base = 0; base < X10_DEEP_HALF_REGIONS; base += groups) {
++    const int row = base + (lid >> 2);
++    const int sub = lid & 3;
++    if (row < X10_DEEP_HALF_REGIONS) {
++      int nflush = 0;
++      u32 cnt = 0;
++      if (sub == 0) {
++        nflush = min(X10_DEEP_OUT_SLOTS, counters[row]);
++        if (nflush > 0)
++          cnt = atomicAdd(logIdx + baseSeg + row, (u32)nflush);
++      }
++      const int leader = lid & 28;
++      nflush = __shfl_sync(0xffffffffu, nflush, leader);
++      cnt = __shfl_sync(0xffffffffu, cnt, leader);
++      if (nflush > 0) {
++        if (cnt > CAP - (u32)nflush) {
++          if (sub == 0)
++            x10_flag_trim_fault(X10_ROUND_BUCKET);
++        } else {
++          uint2 *dst = log + (u64)(baseSeg + row) * CAP + cnt;
++#pragma unroll 1
++          for (int t = sub; t < nflush; t += 4)
++            dst[t] = stage[row][t];
++        }
++      }
++    }
++  }
++}
++
++// RP-026 Round 0: one block owns one destination sub-bucket keyed on
++// u >> (ZBITS - X10_SUBBITS). Every edge of the sub-bucket is contiguous in
++// bufferA, so the block loads it once into registers, builds the exact
++// bucket-local saturating 2-bit degree plane, and filters the same registers
++// after the barrier. No second global read and no cross-block synchronization
++// are required; duplicate node0s always share this block because the sub-bucket
++// key contains every node0 bit above the counter index.
++//
++// RP-029 O3: survivors are staged by the deep log segment (v >> (ZBITS + 3))
++// into a 2048 x 4 window and drained once, so the log is already grouped
++// finely enough for Round 1's eight-bucket degree planes.
++template<int maxIn>
++__global__ void Round0Sub(const uint2 * __restrict__ src, const u32 * __restrict__ srcIdx,
++                          uint2 * __restrict__ log, u32 * __restrict__ logIdx) {
++  constexpr int EPB = (maxIn + ROUND0_TPB - 1) / ROUND0_TPB;
++  const int group = blockIdx.x;
++  const int dim = blockDim.x;
++  const int lid = threadIdx.x;
++
++  extern __shared__ uint2 outStageFlat[];
++  uint2 (*outStage)[X10_DEEP_OUT_SLOTS] =
++      reinterpret_cast<uint2 (*)[X10_DEEP_OUT_SLOTS]>(outStageFlat);
++  __shared__ u32 ecounters[X10_SUB_COUNTER_WORDS];
++  __shared__ int outCounters[X10_LOG_REGIONS];
++
++  for (int i = lid; i < X10_SUB_COUNTER_WORDS; i += dim)
++    ecounters[i] = 0;
++  for (int i = lid; i < X10_LOG_REGIONS; i += dim)
++    outCounters[i] = 0;
++  __syncthreads();
++
++  const int edgesInBucket = srcIdx[group] <= maxIn ? srcIdx[group] : 0;
++  const uint2 * const row = src + (u64)maxIn * group;
++  const uint2 nullEdge = make_uint2(UINT32_MAX, UINT32_MAX);
++
++  // RP-033: keep 16 edges per thread register-resident (32 registers) and
++  // stream the short capacity tail (<= 1,536 edges per block) directly into the
++  // log after both half flushes.  The tail is ~0.3% of the survivors, so its
++  // per-edge atomics are negligible; this removes the null sentinel and the
++  // tail staging code from the high-pressure region.  The production
++  // -flcm=cg flag sends compiler local-memory spills to DRAM, so the register
++  // window is kept at 16 edges to stay spill-free.
++  constexpr int REG_EDGES = EPB < 16 ? EPB : 16;
++  static_assert(REG_EDGES <= 32, "survMask holds one bit per register-resident edge");
++  uint2 e[REG_EDGES];
++#pragma unroll
++  for (int k = 0; k < REG_EDGES; k++) {
++    const int index = k * dim + lid;
++    if (index < edgesInBucket) {
++      e[k] = __ldg(&row[index]);
++      Increase2bCounter<X10_SUB_DUP_OFFSET>(ecounters, e[k].x & (X10_NZSUB - 1));
++    } else {
++      e[k] = make_uint2(0u, 0u);
++    }
++  }
++  for (int index = REG_EDGES * dim + lid; index < edgesInBucket; index += dim) {
++    const uint2 edge = __ldg(&row[index]);
++    Increase2bCounter<X10_SUB_DUP_OFFSET>(ecounters, edge.x & (X10_NZSUB - 1));
++  }
++  __syncthreads();
++
++  // Half 0: test the degree plane once and cache the survivor bits.  Survivors
++  // of segments 0..1023 are staged into the 1024 x 10 window and flushed.
++  u32 survMask = 0;
++  for (int i = lid; i < X10_DEEP_HALF_REGIONS; i += dim)
++    outCounters[i] = 0;
++  __syncthreads();
++#pragma unroll
++  for (int k = 0; k < REG_EDGES; k++) {
++    const int index = k * dim + lid;
++    if (index >= edgesInBucket) continue;
++    const uint2 edge = e[k];
++    if (!Read2bCounter<X10_SUB_DUP_OFFSET>(ecounters, edge.x & (X10_NZSUB - 1)))
++      continue;
++    survMask |= 1u << k;
++    const u32 seg = edge.y >> (ZBITS + X10_DEEP_FINE_BITS);
++    if (seg >= X10_DEEP_HALF_REGIONS) continue;
++    const int ticket = atomicAdd(outCounters + seg, 1);
++    if (ticket < X10_DEEP_OUT_SLOTS) {
++      outStage[seg][ticket] = edge;
++    } else {
++      const u32 slot = atomicAdd(logIdx + seg, 1);
++      if (slot < X10_LOG_CAP)
++        log[(u64)seg * X10_LOG_CAP + slot] = edge;
++      else
++        x10_flag_trim_fault(X10_ROUND_BUCKET);
++    }
++  }
++  __syncthreads();
++  x10_log_flush_deep_half<X10_LOG_CAP>(outStage, outCounters, log, logIdx, 0, lid, dim);
++  __syncthreads();
++
++  // Half 1: the survivor test is already in survMask; stage segments
++  // 1024..2047 into the reused window and flush.
++  for (int i = lid; i < X10_DEEP_HALF_REGIONS; i += dim)
++    outCounters[i] = 0;
++  __syncthreads();
++#pragma unroll
++  for (int k = 0; k < REG_EDGES; k++) {
++    if (((survMask >> k) & 1u) == 0) continue;
++    const uint2 edge = e[k];
++    const u32 seg = edge.y >> (ZBITS + X10_DEEP_FINE_BITS);
++    if (seg < X10_DEEP_HALF_REGIONS) continue;
++    const u32 rowIdx = seg - X10_DEEP_HALF_REGIONS;
++    const int ticket = atomicAdd(outCounters + rowIdx, 1);
++    if (ticket < X10_DEEP_OUT_SLOTS) {
++      outStage[rowIdx][ticket] = edge;
++    } else {
++      const u32 slot = atomicAdd(logIdx + seg, 1);
++      if (slot < X10_LOG_CAP)
++        log[(u64)seg * X10_LOG_CAP + slot] = edge;
++      else
++        x10_flag_trim_fault(X10_ROUND_BUCKET);
++    }
++  }
++  __syncthreads();
++  x10_log_flush_deep_half<X10_LOG_CAP>(outStage, outCounters, log, logIdx, 1, lid, dim);
++  __syncthreads();
++
++  // Capacity tail: direct per-edge log writes (rare; exact same multiset).
++  for (int index = REG_EDGES * dim + lid; index < edgesInBucket; index += dim) {
++    const uint2 edge = __ldg(&row[index]);
++    if (!Read2bCounter<X10_SUB_DUP_OFFSET>(ecounters, edge.x & (X10_NZSUB - 1)))
++      continue;
++    const u32 seg = edge.y >> (ZBITS + X10_DEEP_FINE_BITS);
++    const u32 slot = atomicAdd(logIdx + seg, 1);
++    if (slot < X10_LOG_CAP)
++      log[(u64)seg * X10_LOG_CAP + slot] = edge;
++    else
++      x10_flag_trim_fault(X10_ROUND_BUCKET);
++  }
++}
++
++
++// RP-034: Round-2 deep-log producer.  One block owns one u>>15 input bucket
++// (the R1 output layout).  It builds the exact bucket-local 2-bit u-degree
++// plane (u & ZMASK inside u>>15), then stages survivors by their v>>18 deep
++// log segment in two 1024 x 10 halves and flushes each half with one
++// reservation per occupied (block,segment) run.  The 11-edge register window
++// holds the whole bucket (EDGES_B/2 = 11,264 = 11 x 1,024), so the input is
++// read exactly once and the stage is spill-free for runs <= 10.  This is the
++// X10.14 two-half Round-0 pattern applied to the R2 output boundary.
++template<int maxIn>
++__global__ void Round2DeepProducer(const uint2 * __restrict__ src, const u32 * __restrict__ srcIdx,
++                                   uint2 * __restrict__ log, u32 * __restrict__ logIdx) {
++  constexpr int EPB = (maxIn + ROUND0_TPB - 1) / ROUND0_TPB;
++  const int group = blockIdx.x;
++  const int dim = blockDim.x;
++  const int lid = threadIdx.x;
++
++  extern __shared__ uint2 outStageFlat[];
++  uint2 (*outStage)[X10_DEEP_OUT_SLOTS] =
++      reinterpret_cast<uint2 (*)[X10_DEEP_OUT_SLOTS]>(outStageFlat);
++  __shared__ u32 ecounters[ROUND_COUNTER_WORDS];
++  __shared__ int outCounters[X10_LOG_REGIONS];
++
++  for (int i = lid; i < ROUND_COUNTER_WORDS; i += dim)
++    ecounters[i] = 0;
++  for (int i = lid; i < X10_LOG_REGIONS; i += dim)
++    outCounters[i] = 0;
++  __syncthreads();
++
++  const int edgesInBucket = srcIdx[group] <= maxIn ? srcIdx[group] : 0;
++  const uint2 * const row = src + (u64)maxIn * group;
++
++  constexpr int REG_EDGES = EPB < 16 ? EPB : 16;
++  static_assert(REG_EDGES * ROUND0_TPB >= maxIn, "register window must cover the bucket");
++  uint2 e[REG_EDGES];
++#pragma unroll
++  for (int k = 0; k < REG_EDGES; k++) {
++    const int index = k * dim + lid;
++    if (index < edgesInBucket) {
++      e[k] = __ldg(&row[index]);
++      Increase2bCounter<DUP_COUNTER_OFFSET>(ecounters, e[k].x & ZMASK);
++    } else {
++      e[k] = make_uint2(0u, 0u);
++    }
++  }
++  __syncthreads();
++
++  u32 survMask = 0;
++  for (int i = lid; i < X10_DEEP_HALF_REGIONS; i += dim)
++    outCounters[i] = 0;
++  __syncthreads();
++#pragma unroll
++  for (int k = 0; k < REG_EDGES; k++) {
++    const int index = k * dim + lid;
++    if (index >= edgesInBucket) continue;
++    const uint2 edge = e[k];
++    if (!Read2bCounter<DUP_COUNTER_OFFSET>(ecounters, edge.x & ZMASK))
++      continue;
++    survMask |= 1u << k;
++    const u32 seg = edge.y >> (ZBITS + X10_DEEP_FINE_BITS);
++    if (seg >= X10_DEEP_HALF_REGIONS) continue;
++    const int ticket = atomicAdd(outCounters + seg, 1);
++    if (ticket < X10_DEEP_OUT_SLOTS) {
++      outStage[seg][ticket] = edge;
++    } else {
++      const u32 slot = atomicAdd(logIdx + seg, 1);
++      if (slot < X10_R2_LOG_CAP)
++        log[(u64)seg * X10_R2_LOG_CAP + slot] = edge;
++      else
++        x10_flag_trim_fault(X10_ROUND_BUCKET);
++    }
++  }
++  __syncthreads();
++  x10_log_flush_deep_half<X10_R2_LOG_CAP>(outStage, outCounters, log, logIdx, 0, lid, dim);
++  __syncthreads();
++
++  for (int i = lid; i < X10_DEEP_HALF_REGIONS; i += dim)
++    outCounters[i] = 0;
++  __syncthreads();
++#pragma unroll
++  for (int k = 0; k < REG_EDGES; k++) {
++    if (((survMask >> k) & 1u) == 0) continue;
++    const uint2 edge = e[k];
++    const u32 seg = edge.y >> (ZBITS + X10_DEEP_FINE_BITS);
++    if (seg < X10_DEEP_HALF_REGIONS) continue;
++    const u32 rowIdx = seg - X10_DEEP_HALF_REGIONS;
++    const int ticket = atomicAdd(outCounters + rowIdx, 1);
++    if (ticket < X10_DEEP_OUT_SLOTS) {
++      outStage[rowIdx][ticket] = edge;
++    } else {
++      const u32 slot = atomicAdd(logIdx + seg, 1);
++      if (slot < X10_R2_LOG_CAP)
++        log[(u64)seg * X10_R2_LOG_CAP + slot] = edge;
++      else
++        x10_flag_trim_fault(X10_ROUND_BUCKET);
++    }
++  }
++  __syncthreads();
++  x10_log_flush_deep_half<X10_R2_LOG_CAP>(outStage, outCounters, log, logIdx, 1, lid, dim);
++}
++
++// RP-029 O3: Round 1 consumes the deep log directly. One block owns the eight
++// R1 buckets of one 11-bit segment (v >> 18), builds the eight bucket-local
++// 2-bit vZ degree planes in shared memory, and filters the segment in a second
++// read. The per-bucket multiset, the saturating degree test and the output
++// scatter are exactly Round's; only the source partition is coarser, and it is
++// fine enough to be bucket-complete because a segment holds only the eight
++// consecutive buckets whose low three bits it fixes.
++template<int NBUCK, int maxIn, int maxOut>
++__global__ void Round1Deep(const uint2 * __restrict__ src, const u32 * __restrict__ srcIdx,
++                           uint2 * __restrict__ dst, u32 * __restrict__ dstIdx) {
++  extern __shared__ u32 planes[];
++  const int dim = blockDim.x;
++  const int lid = threadIdx.x;
++  const int group = blockIdx.x;
++
++  for (int i = lid; i < NBUCK * X10_DEEP_PLANE_WORDS; i += dim)
++    planes[i] = 0;
++  __syncthreads();
++
++  const u32 total = min(srcIdx[group], (u32)maxIn);
++  const uint2 * const row = src + (u64)maxIn * group;
++  const int loops = (int)((total + (u32)dim - 1) / (u32)dim);
++  const int full = (int)(total / (u32)dim);
++
++  int loop = 0;
++  for (; loop + 1 < full; loop += 2) {
++    const int lindex = loop * dim + lid;
++    const uint2 edge0 = __ldg(row + lindex);
++    const uint2 edge1 = __ldg(row + lindex + dim);
++    CountRoundEdge<0, 1>(planes + (((edge0.y >> ZBITS) & (NBUCK - 1)) * X10_DEEP_PLANE_WORDS), edge0);
++    CountRoundEdge<0, 1>(planes + (((edge1.y >> ZBITS) & (NBUCK - 1)) * X10_DEEP_PLANE_WORDS), edge1);
++  }
++  for (; loop < loops; loop++) {
++    const int lindex = loop * dim + lid;
++    if (lindex < (int)total) {
++      const uint2 edge = __ldg(row + lindex);
++      CountRoundEdge<0, 1>(planes + (((edge.y >> ZBITS) & (NBUCK - 1)) * X10_DEEP_PLANE_WORDS), edge);
++    }
++  }
++  __syncthreads();
++
++  for (int i = 0; i < loops; i++) {
++    const int lindex = i * dim + lid;
++    if (lindex < (int)total) {
++      const uint2 edge = __ldg(row + lindex);
++      const u32 b = (edge.y >> ZBITS) & (NBUCK - 1);
++      if (Read2bCounter(planes + b * X10_DEEP_PLANE_WORDS, edge.y & ZMASK)) {
++        const u32 bucket = edge.x >> ZBITS;
++#if WARP_DST_ATOMICS
++        const unsigned lane = threadIdx.x & 31;
++        const unsigned mask = tari_match_any_sync(tari_activemask(), bucket);
++        const unsigned rank = __popc(mask & ((1u << lane) - 1));
++        const unsigned count = __popc(mask);
++        const unsigned leader = __ffs(mask) - 1;
++        u32 base = 0;
++        if (lane == leader)
++          base = atomicAdd(dstIdx + bucket, count);
++        base = tari_shfl_sync(mask, base, leader);
++        const u32 bktIdx = base + rank;
++        if (bktIdx < maxOut)
++          StoreRoundEdge(dst, bucket * maxOut + bktIdx, edge);
++        else
++          x10_flag_trim_fault(X10_ROUND_BUCKET);
++#else
++        const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++        if (bktIdx < maxOut)
++          StoreRoundEdge(dst, bucket * maxOut + bktIdx, edge);
++        else
++          x10_flag_trim_fault(X10_ROUND_BUCKET);
++#endif
++      }
++    }
++  }
++}
++
++// ---------------------------------------------------------------------------
++// RP-038 Project Mosaic III: packed Round-0 -> Round-1 deep log.
++//
++// The X10.15 R0->R1 deep log stores the full 8-byte (u,v) edge, although the
++// segment row (v >> 18) already fixes the top 11 bits of v and the producer
++// block key (u >> 14) fixes the top 15 bits of u.  The exact information is
++// 14 bits of u + 18 bits of v = 32 bits per edge.  The log is therefore a
++// direct-mapped array of 32-byte rows, one row per (segment, u-sub-bucket),
++// holding up to eight 32-bit records.  Row identity supplies u>>14 and v>>18;
++// a record supplies u&0x3FFF and v&0x3FFFF.  Rows beyond eight edges and the
++// single reserved record value 0xFFFFFFFF are stored in a per-segment
++// overflow region as full uint2 edges; the producer never pads a run into a
++// partial sector, never takes a global reservation per run, and the consumer
++// reads/writes exactly two 32-byte sectors per row.
++// ---------------------------------------------------------------------------
++constexpr u32 X10_R0_SLOTS = 8;
++constexpr u32 X10_R0_SENTINEL = 0xFFFFFFFFu;
++constexpr size_t X10_R0_ROW_WORDS = (size_t)X10_LOG_REGIONS * X10_NXSUB * X10_R0_SLOTS;
++constexpr size_t X10_R0_ROW_BYTES = X10_R0_ROW_WORDS * sizeof(u32);
++#ifndef X10_R0_OV_CAP
++#define X10_R0_OV_CAP 32768
++#endif
++constexpr size_t X10_R0_OV_BYTES = (size_t)X10_LOG_REGIONS * X10_R0_OV_CAP * sizeof(uint2);
++constexpr size_t X10_R0_STAGE_BYTES = (size_t)X10_LOG_REGIONS * X10_R0_SLOTS * sizeof(u32);
++static_assert(X10_R0_ROW_BYTES + X10_R0_OV_BYTES <=
++                  (size_t)X10_LOG_REGIONS *
++                      (X10_LOG_CAP > X10_R2_LOG_CAP ? X10_LOG_CAP : X10_R2_LOG_CAP) *
++                      sizeof(uint2),
++              "RP-038 R0 row+overflow layout exceeds the X10.15 log allocation");
++static_assert(X10_R0_SLOTS == 8, "RP-038 flush protocol is eight-lane per row");
++
++// Stage one R0 survivor.  The record value 0xFFFFFFFF is reserved as the row
++// terminator, so an edge that would collide with it goes to the overflow log.
++// Rows with more than eight edges also overflow; the row keeps the first eight.
++__device__ __forceinline__ void x10_r0_stage_edge(const uint2 edge, const u32 seg,
++                                                  u32 *stage, int *counts,
++                                                  u32 *ovIdx, uint2 *ov) {
++  const u32 rec = (edge.x & 0x3FFFu) | ((edge.y & 0x3FFFFu) << 14);
++  if (rec != X10_R0_SENTINEL) {
++    const int ticket = atomicAdd(counts + seg, 1);
++    if (ticket < (int)X10_R0_SLOTS) {
++      stage[seg * X10_R0_SLOTS + ticket] = rec;
++      return;
++    }
++  }
++  const u32 slot = atomicAdd(ovIdx + seg, 1);
++  if (slot < X10_R0_OV_CAP)
++    ov[(u64)seg * X10_R0_OV_CAP + slot] = edge;
++  else
++    x10_flag_trim_fault(X10_ROUND_BUCKET);
++}
++
++// RP-038 Round 0 producer: one block owns one u>>14 sub-bucket.  It keeps the
++// X10.14 register window (16 edges/thread) and the cached degree test is not
++// needed because the survivor test is evaluated once in a single pass.  The
++// 64 KB stage is 2,048 rows x 8 four-byte slots; the flush writes every row,
++// including empty ones, so the consumer never reads stale graph data.
++template<int maxIn>
++__global__ void Round0Packed(const uint2 * __restrict__ src, const u32 * __restrict__ srcIdx,
++                             u32 * __restrict__ rows, u32 * __restrict__ ovIdx,
++                             uint2 * __restrict__ ov) {
++  constexpr int EPB = (maxIn + ROUND0_TPB - 1) / ROUND0_TPB;
++  const int group = blockIdx.x;
++  const int dim = blockDim.x;
++  const int lid = threadIdx.x;
++
++  extern __shared__ u32 outStage[];
++  __shared__ u32 ecounters[X10_SUB_COUNTER_WORDS];
++  __shared__ int outCounters[X10_LOG_REGIONS];
++
++  for (int i = lid; i < X10_SUB_COUNTER_WORDS; i += dim)
++    ecounters[i] = 0;
++  for (int i = lid; i < X10_LOG_REGIONS; i += dim)
++    outCounters[i] = 0;
++  __syncthreads();
++
++  const int edgesInBucket = srcIdx[group] <= maxIn ? srcIdx[group] : 0;
++  const uint2 * const row = src + (u64)maxIn * group;
++
++  constexpr int REG_EDGES = EPB < 16 ? EPB : 16;
++  static_assert(REG_EDGES <= 32, "RP-038 register window");
++  uint2 e[REG_EDGES];
++#pragma unroll
++  for (int k = 0; k < REG_EDGES; k++) {
++    const int index = k * dim + lid;
++    if (index < edgesInBucket) {
++      e[k] = __ldg(&row[index]);
++      Increase2bCounter<X10_SUB_DUP_OFFSET>(ecounters, e[k].x & (X10_NZSUB - 1));
++    } else {
++      e[k] = make_uint2(0u, 0u);
++    }
++  }
++  for (int index = REG_EDGES * dim + lid; index < edgesInBucket; index += dim) {
++    const uint2 edge = __ldg(&row[index]);
++    Increase2bCounter<X10_SUB_DUP_OFFSET>(ecounters, edge.x & (X10_NZSUB - 1));
++  }
++  __syncthreads();
++
++#pragma unroll
++  for (int k = 0; k < REG_EDGES; k++) {
++    const int index = k * dim + lid;
++    if (index >= edgesInBucket) continue;
++    const uint2 edge = e[k];
++    if (!Read2bCounter<X10_SUB_DUP_OFFSET>(ecounters, edge.x & (X10_NZSUB - 1)))
++      continue;
++    x10_r0_stage_edge(edge, edge.y >> (ZBITS + X10_DEEP_FINE_BITS), outStage,
++                      outCounters, ovIdx, ov);
++  }
++  for (int index = REG_EDGES * dim + lid; index < edgesInBucket; index += dim) {
++    const uint2 edge = __ldg(&row[index]);
++    if (!Read2bCounter<X10_SUB_DUP_OFFSET>(ecounters, edge.x & (X10_NZSUB - 1)))
++      continue;
++    x10_r0_stage_edge(edge, edge.y >> (ZBITS + X10_DEEP_FINE_BITS), outStage,
++                      outCounters, ovIdx, ov);
++  }
++  __syncthreads();
++
++  // Eight lanes per row: one aligned 32-byte sector, four rows per warp.
++  const int groups = dim >> 3;
++  for (int base = 0; base < X10_LOG_REGIONS; base += groups) {
++    const int seg = base + (lid >> 3);
++    if (seg >= X10_LOG_REGIONS) continue;
++    const int sub = lid & 7;
++    const int cnt = min(outCounters[seg], (int)X10_R0_SLOTS);
++    const u32 rec = sub < cnt ? outStage[seg * X10_R0_SLOTS + sub] : X10_R0_SENTINEL;
++    rows[((u64)seg * X10_NXSUB + group) * X10_R0_SLOTS + sub] = rec;
++  }
++}
++
++// The Round-1 output scatter is unchanged from Round1Deep; it is factored here
++// only so both the row path and the overflow path use the identical protocol.
++__device__ __forceinline__ void x10_r1_scatter(uint2 * __restrict__ dst,
++                                               u32 * __restrict__ dstIdx,
++                                               const u32 bucket, const uint2 edge,
++                                               const int maxOut) {
++#if WARP_DST_ATOMICS
++  const unsigned lane = threadIdx.x & 31;
++  const unsigned mask = tari_match_any_sync(tari_activemask(), bucket);
++  const unsigned rank = __popc(mask & ((1u << lane) - 1));
++  const unsigned count = __popc(mask);
++  const unsigned leader = __ffs(mask) - 1;
++  u32 base = 0;
++  if (lane == leader)
++    base = atomicAdd(dstIdx + bucket, count);
++  base = tari_shfl_sync(mask, base, leader);
++  const u32 bktIdx = base + rank;
++  if (bktIdx < (u32)maxOut)
++    StoreRoundEdge(dst, bucket * maxOut + bktIdx, edge);
++  else
++    x10_flag_trim_fault(X10_ROUND_BUCKET);
++#else
++  const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++  if (bktIdx < (u32)maxOut)
++    StoreRoundEdge(dst, bucket * maxOut + bktIdx, edge);
++  else
++    x10_flag_trim_fault(X10_ROUND_BUCKET);
++#endif
++}
++
++// RP-038 Round-1 consumer.  It builds the same eight bucket-local vZ planes as
++// Round1Deep, counts the (segment, u-sub-bucket) rows plus the segment's
++// overflow edges, and filters them twice.  A record reconstructs exactly
++// u = (u_sub << 14) | u14 and v = (segment << 18) | v18.
++template<int NBUCK, int OV_CAP, int maxOut>
++__global__ void Round1DeepPacked(const u32 * __restrict__ rows,
++                                 const uint2 * __restrict__ ov,
++                                 const u32 * __restrict__ ovIdx,
++                                 uint2 * __restrict__ dst, u32 * __restrict__ dstIdx) {
++  extern __shared__ u32 planes[];
++  const int dim = blockDim.x;
++  const int lid = threadIdx.x;
++  const int group = blockIdx.x;
++
++  for (int i = lid; i < NBUCK * X10_DEEP_PLANE_WORDS; i += dim)
++    planes[i] = 0;
++  __syncthreads();
++
++  const u32 * const rowPtr = rows + (u64)group * X10_NXSUB * X10_R0_SLOTS;
++  const uint2 * const ovPtr = ov + (u64)group * OV_CAP;
++  const u32 ovN = min(ovIdx[group], (u32)OV_CAP);
++  constexpr int RECORDS = X10_NXSUB * X10_R0_SLOTS;
++
++  for (int base0 = lid * 4; base0 < RECORDS; base0 += dim * 4) {
++    const uint4 r = *reinterpret_cast<const uint4 *>(rowPtr + base0);
++    const u32 rec[4] = {r.x, r.y, r.z, r.w};
++#pragma unroll
++    for (int j = 0; j < 4; ++j) {
++      const u32 x = rec[j];
++      if (x == X10_R0_SENTINEL) continue;
++      Increase2bCounter(planes + ((x >> 29) & (NBUCK - 1)) * X10_DEEP_PLANE_WORDS,
++                        (x >> 14) & ZMASK);
++    }
++  }
++  for (u32 i = lid; i < ovN; i += dim) {
++    const uint2 edge = __ldg(ovPtr + i);
++    CountRoundEdge<0, 1>(planes + (((edge.y >> ZBITS) & (NBUCK - 1)) * X10_DEEP_PLANE_WORDS), edge);
++  }
++  __syncthreads();
++
++  for (int base0 = lid * 4; base0 < RECORDS; base0 += dim * 4) {
++    const uint4 r = *reinterpret_cast<const uint4 *>(rowPtr + base0);
++    const u32 rec[4] = {r.x, r.y, r.z, r.w};
++#pragma unroll
++    for (int j = 0; j < 4; ++j) {
++      const u32 x = rec[j];
++      if (x == X10_R0_SENTINEL) continue;
++      if (Read2bCounter(planes + ((x >> 29) & (NBUCK - 1)) * X10_DEEP_PLANE_WORDS,
++                        (x >> 14) & ZMASK)) {
++        const u32 u = (((u32)((base0 + j) >> 3)) << 14) | (x & 0x3FFFu);
++        const u32 v = ((u32)group << 18) | (x >> 14);
++        x10_r1_scatter(dst, dstIdx, u >> ZBITS, make_uint2(u, v), maxOut);
++      }
++    }
++  }
++  for (u32 i = lid; i < ovN; i += dim) {
++    const uint2 edge = __ldg(ovPtr + i);
++    if (Read2bCounter(planes + (((edge.y >> ZBITS) & (NBUCK - 1)) * X10_DEEP_PLANE_WORDS),
++                      edge.y & ZMASK)) {
++      x10_r1_scatter(dst, dstIdx, edge.x >> ZBITS, edge, maxOut);
++    }
++  }
++}
++
++#endif // X10_LOG_REFINE
++
+ #if LATE_ROUND_BPB > 1
+ // Shared memory words for RoundMulti: two bitmaps of BPB * NZ bits.
+ __host__ __device__ constexpr int MultiCounterWords(const int bpb) {
+@@ -745,7 +1831,7 @@
+ 
+   for (int j = 0; j < BPB; j++) {
+     const int group = blockIdx.x * BPB + j;
+-    const int edgesInBucket = min(srcIdx[group], maxIn);
++    const int edgesInBucket = srcIdx[group] <= maxIn ? srcIdx[group] : 0;
+     const int loops = (edgesInBucket + dim-1) / dim;
+ 
+     for (int loop = 0; loop < loops; loop++) {
+@@ -766,7 +1852,7 @@
+ 
+   for (int j = 0; j < BPB; j++) {
+     const int group = blockIdx.x * BPB + j;
+-    const int edgesInBucket = min(srcIdx[group], maxIn);
++    const int edgesInBucket = srcIdx[group] <= maxIn ? srcIdx[group] : 0;
+     const int loops = (edgesInBucket + dim-1) / dim;
+     for (int loop = 0; loop < loops; loop++) {
+       const int lindex = loop * dim + lid;
+@@ -792,15 +1878,24 @@
+           if (lane == leader)
+             base = atomicAdd(dstIdx + bucket, count);
+           base = tari_shfl_sync(mask, base, leader);
+-          const u32 bktIdx = min(base + rank, (u32)(maxOut - 1));
+-          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          const u32 bktIdx = base + rank;
++          if (bktIdx < maxOut)
++            StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          else
++            x10_flag_trim_fault(X10_ROUND_BUCKET);
+           } else {
+-          const int bktIdx = min(atomicAdd(dstIdx + bucket, 1), maxOut - 1);
+-          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++          if (bktIdx < maxOut)
++            StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          else
++            x10_flag_trim_fault(X10_ROUND_BUCKET);
+           }
+ #else
+-          const int bktIdx = min(atomicAdd(dstIdx + bucket, 1), maxOut - 1);
+-          StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          const u32 bktIdx = atomicAdd(dstIdx + bucket, 1);
++          if (bktIdx < maxOut)
++            StoreRoundEdge(dst, bucket * maxOut + bktIdx, outEdge);
++          else
++            x10_flag_trim_fault(X10_ROUND_BUCKET);
+ #endif
+         }
+       }
+@@ -830,9 +1925,19 @@
+   int myEdges = srcIdx[group];
+   __shared__ int destIdx;
+ 
+-  if (lid == 0)
++  if (myEdges > maxIn) {
++    if (lid == 0)
++      x10_flag_trim_fault(X10_TAIL_CAPACITY);
++    return;
++  }
++  if (lid == 0) {
+     destIdx = atomicAdd(dstIdx, myEdges);
++    if (destIdx + myEdges > MAXEDGES)
++      x10_flag_trim_fault(X10_TAIL_CAPACITY);
++  }
+   __syncthreads();
++  if (destIdx + myEdges > MAXEDGES)
++    return;
+   for (int i = lid; i < myEdges; i += dim)
+     destination[destIdx + i] = source[group * maxIn + i];
+ }
+@@ -913,15 +2018,88 @@
+   return code;
+ }
+ 
+-__global__ void Recovery(const siphash_keys sipkeys, ulonglong4 *buffer, int *indexes) {
++// Recovery with a small shared-memory hash filter. The scan still regenerates
++// every edge; the filter replaces the 32-way linear target comparison with a
++// single shared-memory probe for all but the rare matching edges. Semantics are
++// identical to Recovery: per-target match count and lowest matching nonce.
++__device__ __forceinline__ u32 recovery_slot(u32 u, u32 v) {
++  u32 h = (u * 2654435761u) ^ (v * 2246822519u);
++  h ^= h >> 15;
++  return h & 127u;
++}
++
++__global__ void RecoveryHashed(const siphash_keys sipkeys, u32 *indexes) {
+   const int gid = blockDim.x * blockIdx.x + threadIdx.x;
+   const int lid = threadIdx.x;
+   const int nthreads = blockDim.x * gridDim.x;
+   const int loops = NEDGES / nthreads;
+   __shared__ u32 nonces[PROOFSIZE];
++  __shared__ u32 matches[PROOFSIZE];
++  __shared__ u32 slots[128];
+   u64 buf[EDGE_BLOCK_SIZE];
+ 
+-  if (lid < PROOFSIZE) nonces[lid] = 0;
++  for (int i = lid; i < 128; i += blockDim.x)
++    slots[i] = UINT32_MAX;
++  if (lid < PROOFSIZE) {
++    nonces[lid] = UINT32_MAX;
++    matches[lid] = 0;
++  }
++  __syncthreads();
++  if (lid < PROOFSIZE) {
++    const uint2 t = recoveredges[lid];
++    u32 pos = recovery_slot(t.x, t.y);
++    for (int probe = 0; probe < 128; ++probe) {
++      const u32 old = atomicCAS(&slots[pos], UINT32_MAX, (u32)lid + 1);
++      if (old == UINT32_MAX)
++        break;
++      pos = (pos + 1) & 127u;
++    }
++  }
++  __syncthreads();
++
++  for (int blk = 0; blk < loops; blk += EDGE_BLOCK_SIZE) {
++    u32 nonce0 = gid * loops + blk;
++    const u64 last = dipblock(sipkeys, nonce0, buf);
++    for (int i = 0; i < EDGE_BLOCK_SIZE; i++) {
++      u64 edge = buf[i] ^ last;
++      u32 u = edge & EDGEMASK;
++      u32 v = (edge >> 32) & EDGEMASK;
++      u32 pos = recovery_slot(u, v);
++      for (int probe = 0; probe < 128; ++probe) {
++        const u32 e = slots[pos];
++        if (e == UINT32_MAX)
++          break;
++        const u32 p = e - 1;
++        if (recoveredges[p].x == u && recoveredges[p].y == v) {
++          atomicMin(&nonces[p], nonce0 + i);
++          atomicAdd(&matches[p], 1);
++        }
++        pos = (pos + 1) & 127u;
++      }
++    }
++  }
++  __syncthreads();
++  if (lid < PROOFSIZE) {
++    if (matches[lid]) {
++      atomicMin(&indexes[lid], nonces[lid]);
++      atomicAdd(&indexes[PROOFSIZE + lid], matches[lid]);
++    }
++  }
++}
++
++__global__ void Recovery(const siphash_keys sipkeys, ulonglong4 *buffer, u32 *indexes) {
++  const int gid = blockDim.x * blockIdx.x + threadIdx.x;
++  const int lid = threadIdx.x;
++  const int nthreads = blockDim.x * gridDim.x;
++  const int loops = NEDGES / nthreads;
++  __shared__ u32 nonces[PROOFSIZE];
++  __shared__ u32 matches[PROOFSIZE];
++  u64 buf[EDGE_BLOCK_SIZE];
++
++  if (lid < PROOFSIZE) {
++    nonces[lid] = UINT32_MAX;
++    matches[lid] = 0;
++  }
+   __syncthreads();
+   for (int blk = 0; blk < loops; blk += EDGE_BLOCK_SIZE) {
+     u32 nonce0 = gid * loops + blk;
+@@ -932,15 +2110,18 @@
+       u32 v = (edge >> 32) & EDGEMASK;
+       for (int p = 0; p < PROOFSIZE; p++) { //YO
+         if (recoveredges[p].x == u && recoveredges[p].y == v) {
+-          nonces[p] = nonce0 + i;
++          atomicMin(&nonces[p], nonce0 + i);
++          atomicAdd(&matches[p], 1);
+         }
+       }
+     }
+   }
+   __syncthreads();
+   if (lid < PROOFSIZE) {
+-    if (nonces[lid] > 0)
+-      indexes[lid] = nonces[lid];
++    if (matches[lid]) {
++      atomicMin(&indexes[lid], nonces[lid]);
++      atomicAdd(&indexes[PROOFSIZE + lid], matches[lid]);
++    }
+   }
+ }
+ 
+@@ -979,19 +2160,37 @@
+   trimparams tp;
+   edgetrimmer *dt = nullptr;
+   size_t sizeA, sizeB;
+-  const size_t indexesSize = NX * NY * sizeof(u32);
++  size_t sizeDstA; // RP-026 SeedB/Round0 sub-bucket area
++  const size_t indexesSize = X10_NXSUB * sizeof(u32);
+   u8 *bufferA = nullptr;
+   u8 *bufferB = nullptr;
+   u8 *bufferAB = nullptr;
+   u32 *indexesE[1+NB] = {};
++#if X10_LOG_REFINE
++  uint2 *logBuffer = nullptr; // 2048 deep log segments of X10_LOG_CAP uint2 each
++  u32 *logIdx = nullptr;      // 2048 per-segment write counters
++#endif
+   u32 nedges = 0;
+   cudaError_t trim_error = cudaSuccess;
+   siphash_keys sipkeys;
+   bool abort = false;
+   bool initsuccess = false;
+-  // All trim, edge copy and recovery work goes to this stream. It stays 0,
+-  // the calling thread's default stream, unless TRIM_CUDA_GRAPH is set.
++  bool x10_profile_buckets = false;
++  u32 x10_nonce = 0;
++  unsigned x10_capacity_fault = 0;
++  // Leading source edges a block keeps in shared memory between the two passes of a
++  // single-part round, per round class. 0 leaves the round reading its bucket twice.
++  int stage0Edges = 0, stage2Edges = 0, stage3Edges = 0, stageLateEdges = 0;
++  // All trim and recovery work goes to this stream. It stays 0, the calling
++  // thread's default stream, unless TRIM_CUDA_GRAPH is set.
+   cudaStream_t stream = 0;
++  // Final survivor copy: a dedicated non-blocking stream so the D2H transfer
++  // overlaps the next graph's SeedA/SeedB. copyDone[slot] is the completion
++  // event the search worker waits on; pending_copy is the previous graph's
++  // event that the next trim waits on before it can overwrite bufferB.
++  cudaStream_t copyStream = nullptr;
++  cudaEvent_t copyDone[2] = {nullptr, nullptr};
++  cudaEvent_t pending_copy = nullptr;
+ #if TRIM_CUDA_GRAPH
+   cudaGraphExec_t graphExec = nullptr; // Round 0 through the final count copy
+   u16 graphNtrims = 0;                 // tp.ntrims the graph was captured with
+@@ -1007,14 +2206,52 @@
+     for (int i = 0; i < 1+NB; i++) {
+       checkCudaErrors_V(cudaMalloc((void**)&indexesE[i], indexesSize));
+     }
++    checkCudaErrors_V(cudaStreamCreateWithFlags(&copyStream, cudaStreamNonBlocking));
++    checkCudaErrors_V(cudaEventCreateWithFlags(&copyDone[0], cudaEventDisableTiming));
++    checkCudaErrors_V(cudaEventCreateWithFlags(&copyDone[1], cudaEventDisableTiming));
+     sizeA = ROW_EDGES_A * NX * sizeof(uint2);
+     sizeB = ROW_EDGES_B * NX * sizeof(uint2);
++    sizeDstA = (size_t)X10_NXSUB * X10_EDGES_S * sizeof(uint2);
+     const size_t bufferSize = sizeA + sizeB / NB;
++    assert(bufferSize >= sizeDstA); // sub-bucket area must fit the allocation
+     assert(bufferSize >= sizeB + sizeB / NB / 2); // ensure enough space for Round 1
+     checkCudaErrors_V(cudaMalloc((void**)&bufferA, bufferSize));
+     bufferAB = bufferA + sizeB / NB;
+     bufferB  = bufferA + bufferSize - sizeB;
+     assert(bufferA + sizeA == bufferB + sizeB * (NB-1) / NB); // ensure alignment of overlap
++    // SeedB writes slice i before slice i+1 writes over earlier source slices,
++    // so destination slice i must end at or below source slice i's start.
++    for (u32 i = 0; i < NA; i++)
++      assert((u64)(i + 1) * sizeDstA / NA <= sizeB / NB + (u64)i * sizeA / NA);
++#if X10_LOG_REFINE
++    const size_t x10_log_stride = X10_LOG_CAP > X10_R2_LOG_CAP ? X10_LOG_CAP : X10_R2_LOG_CAP;
++    checkCudaErrors_V(cudaMalloc((void**)&logBuffer,
++                                 (size_t)X10_LOG_REGIONS * x10_log_stride * sizeof(uint2)));
++    checkCudaErrors_V(cudaMalloc((void**)&logIdx, X10_LOG_REGIONS * sizeof(u32)));
++    // RP-029 O3: both deep-log kernels opt in to the 48 KB+ dynamic shared
++    // windows (the 2048 x 4 R0 stage and the eight Round-1 degree planes).
++    checkCudaErrors_V(cudaFuncSetAttribute(Round0Sub<X10_EDGES_S>,
++                                           cudaFuncAttributeMaxDynamicSharedMemorySize,
++                                           (int)X10_DEEP_STAGE_BYTES));
++    checkCudaErrors_V(cudaFuncSetAttribute(Round1Deep<X10_DEEP_BUCKETS, X10_LOG_CAP, EDGES_B/2>,
++                                           cudaFuncAttributeMaxDynamicSharedMemorySize,
++                                           (int)X10_DEEP_PLANE_BYTES));
++    // RP-034: R2 producer stage and the R3 deep-log consumer planes.
++    checkCudaErrors_V(cudaFuncSetAttribute(Round2DeepProducer<EDGES_B/2>,
++                                           cudaFuncAttributeMaxDynamicSharedMemorySize,
++                                           (int)X10_DEEP_STAGE_BYTES));
++    checkCudaErrors_V(cudaFuncSetAttribute(Round1Deep<X10_DEEP_BUCKETS, X10_R2_LOG_CAP, EDGES_B/4>,
++                                           cudaFuncAttributeMaxDynamicSharedMemorySize,
++                                           (int)X10_DEEP_PLANE_BYTES));
++    // RP-038 packed R0 log: the 2,048 x 8 x 4 B stage and the same eight
++    // Round-1 planes.
++    checkCudaErrors_V(cudaFuncSetAttribute(Round0Packed<X10_EDGES_S>,
++                                           cudaFuncAttributeMaxDynamicSharedMemorySize,
++                                           (int)X10_R0_STAGE_BYTES));
++    checkCudaErrors_V(cudaFuncSetAttribute(Round1DeepPacked<X10_DEEP_BUCKETS, X10_R0_OV_CAP, EDGES_B/2>,
++                                           cudaFuncAttributeMaxDynamicSharedMemorySize,
++                                           (int)X10_DEEP_PLANE_BYTES));
++#endif
+ #if ROUND0_DST_HASH_DYNAMIC_BITS
+     checkCudaErrors_V(cudaFuncSetAttribute(Round0DstHashDynamic<EDGES_A, EDGES_B/NB>,
+                                            cudaFuncAttributeMaxDynamicSharedMemorySize,
+@@ -1032,11 +2269,75 @@
+                                            cudaFuncAttributeMaxDynamicSharedMemorySize,
+                                            LATE_ROUND_MULTI_SMEM));
+ #endif
++#if ROUND_STAGE_CACHE && !TARI_GPU_HIP
++    // Staging a source bucket costs dynamic shared memory, above the 48 KB default that
++    // every kernel has to opt in to. Ask the device what each block may use and what an
++    // SM has in total, and opt in only the kernels that fit without taking resident
++    // blocks away from a round; whatever does not fit stages nothing and keeps reading
++    // its bucket twice. The HIP build stages nothing and keeps the two-read path.
++    int gpuDevice = 0;
++    int sharedOptin = 0, sharedPerSM = 0;
++    cudaError_t stageErr = cudaGetDevice(&gpuDevice);
++    if (stageErr == cudaSuccess)
++      stageErr = cudaDeviceGetAttribute(&sharedOptin, cudaDevAttrMaxSharedMemoryPerBlockOptin, gpuDevice);
++    if (stageErr == cudaSuccess)
++      stageErr = cudaDeviceGetAttribute(&sharedPerSM, cudaDevAttrMaxSharedMemoryPerMultiprocessor, gpuDevice);
++    if (stageErr != cudaSuccess) {
++      cudaGetLastError(); // the queries above are informational, clear any error they left
++      stageErr = cudaSuccess;
++      print_log("Shared memory query failed, trim rounds re-read their source buckets\n");
++    } else {
++      const size_t counterBytes = ROUND_COUNTER_WORDS * sizeof(u32);
++      const size_t reservedBytes = 1024; // the driver keeps this per block next to the two allocations
++      const size_t stage0 = RoundStageSmem(ROUND0_STAGE_EDGES, EDGES_A);
++      const size_t stage2 = RoundStageSmem(ROUND23_STAGE_EDGES, EDGES_B/2);
++      const size_t stageLate = RoundStageSmem(ROUND_LATE_STAGE_EDGES, EDGES_B/4);
++      if ((size_t)sharedOptin < stage0 + counterBytes + reservedBytes ||
++          (size_t)sharedOptin < stage2 + counterBytes + reservedBytes ||
++          (size_t)sharedOptin < stageLate + counterBytes + reservedBytes ||
++          (size_t)sharedPerSM < (size_t)ROUND_LATE_BLOCKS_PER_SM * (stageLate + counterBytes + reservedBytes)) {
++        print_log("%d KB of shared memory per block, trim rounds re-read their source buckets\n", sharedOptin / 1024);
++      } else {
++        stageErr = cudaFuncSetAttribute(Round<1, EDGES_A, EDGES_B/NB, 0, 1, 0, ROUND0_STAGE_CAP>,
++                                        cudaFuncAttributeMaxDynamicSharedMemorySize, (int)stage0);
++        if (stageErr == cudaSuccess)
++          stageErr = cudaFuncSetAttribute(Round<1, EDGES_B/2, EDGES_A/4, 0, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX, ROUND23_STAGE_CAP>,
++                                          cudaFuncAttributeMaxDynamicSharedMemorySize,
++                                          (int)RoundStageSmem(ROUND23_STAGE_EDGES, EDGES_B/2));
++        if (stageErr == cudaSuccess)
++          stageErr = cudaFuncSetAttribute(Round<1, EDGES_A/4, EDGES_B/4, 1, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX, ROUND23_STAGE_CAP>,
++                                          cudaFuncAttributeMaxDynamicSharedMemorySize,
++                                          (int)RoundStageSmem(ROUND23_STAGE_EDGES, EDGES_A/4));
++#if LATE_ROUND_BPB == 1
++        if (stageErr == cudaSuccess)
++          stageErr = cudaFuncSetAttribute(Round<1, EDGES_B/4, EDGES_B/4, 0, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX, ROUND_LATE_STAGE_CAP>,
++                                          cudaFuncAttributeMaxDynamicSharedMemorySize, (int)stageLate);
++        if (stageErr == cudaSuccess)
++          stageErr = cudaFuncSetAttribute(Round<1, EDGES_B/4, EDGES_B/4, 1, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX, ROUND_LATE_STAGE_CAP>,
++                                          cudaFuncAttributeMaxDynamicSharedMemorySize, (int)stageLate);
++#endif
++        if (stageErr != cudaSuccess) {
++          cudaGetLastError(); // fall back to the two-read path instead of failing the run
++          stageErr = cudaSuccess;
++          print_log("Kernel shared memory limit not accepted, trim rounds re-read their source buckets\n");
++        } else {
++          stage0Edges = RoundStageEdges(ROUND0_STAGE_EDGES, EDGES_A);
++          stage2Edges = RoundStageEdges(ROUND23_STAGE_EDGES, EDGES_B/2);
++          stage3Edges = RoundStageEdges(ROUND23_STAGE_EDGES, EDGES_A/4);
++          stageLateEdges = RoundStageEdges(ROUND_LATE_STAGE_EDGES, EDGES_B/4);
++        }
++      }
++    }
++#endif
+     checkCudaErrors_V(cudaMemcpy(dt, this, sizeof(edgetrimmer), cudaMemcpyHostToDevice));
+     initsuccess = true;
+   }
+   u64 globalbytes() const {
+-    return (sizeA+sizeB/NB) + (1+NB) * indexesSize + sizeof(edgetrimmer);
++    return (sizeA+sizeB/NB) + (1+NB) * indexesSize + sizeof(edgetrimmer)
++#if X10_LOG_REFINE
++         + (u64)X10_LOG_REGIONS * (X10_LOG_CAP > X10_R2_LOG_CAP ? X10_LOG_CAP : X10_R2_LOG_CAP) * sizeof(uint2) + X10_LOG_REGIONS * sizeof(u32)
++#endif
++         ;
+   }
+   ~edgetrimmer() {
+ #if TRIM_CUDA_GRAPH
+@@ -1047,8 +2348,20 @@
+     if (hostCount)
+       checkCudaErrors_V(cudaFreeHost(hostCount));
+ #endif
++    if (copyDone[0])
++      checkCudaErrors_V(cudaEventDestroy(copyDone[0]));
++    if (copyDone[1])
++      checkCudaErrors_V(cudaEventDestroy(copyDone[1]));
++    if (copyStream)
++      checkCudaErrors_V(cudaStreamDestroy(copyStream));
+     if (bufferA)
+       checkCudaErrors_V(cudaFree(bufferA));
++#if X10_LOG_REFINE
++    if (logBuffer)
++      checkCudaErrors_V(cudaFree(logBuffer));
++    if (logIdx)
++      checkCudaErrors_V(cudaFree(logIdx));
++#endif
+     for (int i = 0; i < 1+NB; i++) {
+       if (indexesE[i])
+         checkCudaErrors_V(cudaFree(indexesE[i]));
+@@ -1075,6 +2388,29 @@
+     return cudaMemcpy(dst, src, bytes, cudaMemcpyDeviceToHost);
+ #endif
+   }
++
++  // Starts the survivor transfer after the trim kernels (the blocking count
++  // copy above has already ordered them) and records its completion. The
++  // search worker waits on the event; the next trim waits on it before it can
++  // overwrite bufferB.
++  cudaError_t copy_to_host_async(void *dst, const void *src, size_t bytes, unsigned slot) {
++    cudaError_t rc = cudaMemcpyAsync(dst, src, bytes, cudaMemcpyDeviceToHost, copyStream);
++    if (rc == cudaSuccess)
++      rc = cudaEventRecord(copyDone[slot & 1u], copyStream);
++    if (rc == cudaSuccess)
++      pending_copy = copyDone[slot & 1u];
++    return rc;
++  }
++
++  cudaEvent_t copy_event(unsigned slot) const { return copyDone[slot & 1u]; }
++
++  bool wait_pending_copy() {
++    if (!pending_copy)
++      return true;
++    trim_error = cudaStreamWaitEvent(stream, pending_copy, 0);
++    pending_copy = nullptr;
++    return trim_error == cudaSuccess;
++  }
+   // Final surviving-edge count. In graph mode this is a captured copy into
+   // pinned hostCount, read after the graph has run.
+   void copy_count(const u32 *src) {
+@@ -1084,9 +2420,75 @@
+     trim_error = cudaMemcpy(&nedges, src, sizeof(u32), cudaMemcpyDeviceToHost);
+ #endif
+   }
++  bool x10_zero_indexes(u32 *indexes) {
++    if (trim_error == cudaSuccess)
++      trim_error = cudaPeekAtLastError();
++    if (trim_error == cudaSuccess)
++      trim_error = memset_zero(indexes, indexesSize);
++    return trim_error == cudaSuccess;
++  }
++
++  bool x10_check_capacity() {
++    trim_error = cudaPeekAtLastError();
++    if (trim_error != cudaSuccess)
++      return false;
++    trim_error = cudaMemcpyFromSymbol(&x10_capacity_fault, x10_trim_fault, sizeof(x10_capacity_fault));
++    return trim_error == cudaSuccess && x10_capacity_fault == 0;
++  }
++
++  void x10_bucket_snapshot(const char *stage, const u32 *counts, u32 cap, u32 n = NX2) {
++    if (!x10_profile_buckets || trim_error != cudaSuccess)
++      return;
++    std::vector<u32> buckets(n);
++    trim_error = copy_to_host(buckets.data(), counts, n * sizeof(u32));
++    if (trim_error != cudaSuccess)
++      return;
++    std::sort(buckets.begin(), buckets.end());
++    unsigned over = 0;
++    u64 excess = 0, total = 0;
++    for (u32 demand : buckets) {
++      total += demand;
++      if (demand > cap) {
++        ++over;
++        excess += demand - cap;
++      }
++    }
++    printf("bucket %u %s %u %u %u %u %u %u %u %llu %llu\n", x10_nonce, stage, cap,
++           buckets[0], buckets[n / 2], buckets[(u64)n * 95 / 100], buckets[(u64)n * 99 / 100],
++           buckets[n - 1], over, (unsigned long long)excess, (unsigned long long)total);
++  }
++
++  // Diagnostic only: needs both the bucket profiling flag and ROUND_STAGE_DIAGNOSTICS,
++  // because the in-kernel tallies are compiled out otherwise. Reports how many Round
++  // source edges the filter pass took from shared memory and how many it still read
++  // from global memory. Cumulative over the rounds trimmed so far in this graph.
++  void x10_stage_snapshot(const char *stage) {
++    if (!x10_profile_buckets || trim_error != cudaSuccess)
++      return;
++    u64 staged = 0, reread = 0;
++    trim_error = cudaMemcpyFromSymbol(&staged, g_roundStageEdges, sizeof(staged));
++    if (trim_error == cudaSuccess)
++      trim_error = cudaMemcpyFromSymbol(&reread, g_roundStageReread, sizeof(reread));
++    if (trim_error != cudaSuccess)
++      return;
++    printf("bucket %u %s staged %llu reread %llu\n", x10_nonce, stage,
++           (unsigned long long)staged, (unsigned long long)reread);
++  }
++  void x10_zero_stage_counters() {
++    const u64 zero = 0;
++    cudaError_t status = cudaMemcpyToSymbol(g_roundStageEdges, &zero, sizeof(zero));
++    if (status == cudaSuccess)
++      status = cudaMemcpyToSymbol(g_roundStageReread, &zero, sizeof(zero));
++    if (status != cudaSuccess && trim_error == cudaSuccess)
++      trim_error = status;
++  }
++
+   u32 trim() {
+     nedges = 0;
+     trim_error = cudaSuccess;
++    x10_capacity_fault = 0;
++    if (x10_profile_buckets)
++      x10_zero_stage_counters();
+     u32 qA = 0;
+     u32 qE = 0;
+ #if TRIM_STAGE_TIMING
+@@ -1122,20 +2524,25 @@
+ #endif
+ #if SQUASH_OUTPUT
+     TARI_TIMING_BEGIN();
+-    memset_zero(indexesE[1], indexesSize);
++    if (!x10_zero_indexes(indexesE[1])) return false;
+     SeedA<EDGES_A><<<tp.genA.blocks, tp.genA.tpb, 0, stream>>>(sipkeys, (ulonglong4*)bufferAB, indexesE[1]);
+     TARI_TIMING_END(timingSeedA);
+-    if (abort) return false;
++    x10_bucket_snapshot("SeedA", indexesE[1], EDGES_A);
++    if (trim_error != cudaSuccess || !x10_check_capacity() || abort) return false;
+ 
+     TARI_TIMING_BEGIN();
+-    memset_zero(indexesE[0], indexesSize);
++    if (!x10_zero_indexes(indexesE[0])) return false;
+     qA = sizeA/NA;
+     qE = NX2 / NA;
++    const u32 qD = (u32)(sizeDstA / NA);
++    const u32 qEd = X10_NXSUB / NA;
+     for (u32 i = 0; i < NA; i++) {
+-      SeedB<EDGES_A><<<tp.genB.blocks/NA, tp.genB.tpb, 0, stream>>>((uint2*)(bufferAB+i*qA), (ulonglong4*)(bufferA+i*qA), indexesE[1]+i*qE, indexesE[0]+i*qE);
++      SeedB<EDGES_A, X10_EDGES_S><<<tp.genB.blocks/NA, tp.genB.tpb, 0, stream>>>((uint2*)(bufferAB+(u64)i*qA), (ulonglong4*)(bufferA+(u64)i*qD), indexesE[1]+(u64)i*qE, indexesE[0]+(u64)i*qEd);
+       if (abort) return false;
+     }
+     TARI_TIMING_END(timingSeedB);
++    x10_bucket_snapshot("SeedB", indexesE[0], X10_EDGES_S, X10_NXSUB);
++    if (trim_error != cudaSuccess || !x10_check_capacity() || abort) return false;
+ #else
+     cudaEvent_t start, stop;
+     checkCudaErrors(cudaEventCreate(&start)); checkCudaErrors(cudaEventCreate(&stop));
+@@ -1157,8 +2564,10 @@
+ 
+     qA = sizeA/NA;
+     qE = NX2 / NA;
++    const u32 qD = (u32)(sizeDstA / NA);
++    const u32 qEd = X10_NXSUB / NA;
+     for (u32 i = 0; i < NA; i++) {
+-      SeedB<EDGES_A><<<tp.genB.blocks/NA, tp.genB.tpb>>>((uint2*)(bufferAB+i*qA), (ulonglong4*)(bufferA+i*qA), indexesE[1]+i*qE, indexesE[0]+i*qE);
++      SeedB<EDGES_A, X10_EDGES_S><<<tp.genB.blocks/NA, tp.genB.tpb>>>((uint2*)(bufferAB+(u64)i*qA), (ulonglong4*)(bufferA+(u64)i*qD), indexesE[1]+(u64)i*qE, indexesE[0]+(u64)i*qEd);
+       if (abort) return false;
+     }
+ 
+@@ -1173,44 +2582,82 @@
+     // context, so with TRIM_CUDA_GRAPH this is captured once into a graph.
+     // Returns false if aborted.
+     auto rounds = [&]() -> bool {
++    if (!wait_pending_copy())
++      return false;
+     TARI_ROUND_TIMING_BEGIN();
+-    for (u32 i = 0; i < NB; i++) memset_zero(indexesE[1+i], indexesSize);
++    for (u32 i = 0; i < NB; i++)
++      if (!x10_zero_indexes(indexesE[1+i])) return false;
++#if X10_LOG_REFINE
++    if (trim_error == cudaSuccess)
++      trim_error = memset_zero(logIdx, X10_LOG_REGIONS * sizeof(u32));
++    if (trim_error != cudaSuccess) return false;
++#endif
+ 
+     qA = sizeA/NB;
+     const size_t qB = sizeB/NB;
+     qE = NX2 / NB;
++#if X10_LOG_REFINE
++    u32 * const r0Rows = reinterpret_cast<u32 *>(logBuffer);
++    uint2 * const r0Ov = reinterpret_cast<uint2 *>(
++        reinterpret_cast<u8 *>(logBuffer) + X10_R0_ROW_BYTES);
++    Round0Packed<X10_EDGES_S><<<X10_NXSUB, ROUND0_TPB ? ROUND0_TPB : tp.trim.tpb,
++        X10_R0_STAGE_BYTES, stream>>>(
++        (const uint2*)bufferA, indexesE[0], r0Rows, logIdx, r0Ov);
++    if (abort) return false;
++    TARI_ROUND_TIMING_END(timingRound0);
++    x10_bucket_snapshot("R0", indexesE[0], X10_EDGES_S, X10_NXSUB);
++#else
+     for (u32 i = NB; i--; ) {
+ #if ROUND0_DST_HASH_DYNAMIC_BITS
+       Round0DstHashDynamic<EDGES_A, EDGES_B/NB><<<tp.trim.blocks/NB, ROUND0_TPB ? ROUND0_TPB : tp.trim.tpb, ROUND0_DST_HASH_DYNAMIC_WORDS * sizeof(u32), stream>>>((uint2*)(bufferA+i*qA), (uint2*)(bufferB+i*qB), indexesE[0]+i*qE, indexesE[1+i]);
+ #else
+-      Round<1, EDGES_A, EDGES_B/NB, 0, 1><<<tp.trim.blocks/NB, ROUND0_TPB ? ROUND0_TPB : tp.trim.tpb, 0, stream>>>((uint2*)(bufferA+i*qA), (uint2*)(bufferB+i*qB), indexesE[0]+i*qE, indexesE[1+i]); // to .632
++      Round<1, EDGES_A, EDGES_B/NB, 0, 1, 0, ROUND0_STAGE_CAP><<<tp.trim.blocks/NB, ROUND0_TPB ? ROUND0_TPB : tp.trim.tpb, stage0Edges * sizeof(uint2), stream>>>((uint2*)(bufferA+i*qA), (uint2*)(bufferB+i*qB), indexesE[0]+i*qE, indexesE[1+i], stage0Edges); // to .632
+ #endif
+       if (abort) return false;
+     }
+     TARI_ROUND_TIMING_END(timingRound0);
++    x10_bucket_snapshot("R0a", indexesE[1], EDGES_B / NB);
++    x10_bucket_snapshot("R0b", indexesE[2], EDGES_B / NB);
++#endif
+ 
+     TARI_ROUND_TIMING_BEGIN();
+-    memset_zero(indexesE[0], indexesSize);
++    if (!x10_zero_indexes(indexesE[0])) return false;
+ 
+-    Round<NB, EDGES_B/NB, EDGES_B/2, 1, !SKIP_LATE_NULL_CHECKS><<<tp.trim.blocks, ROUND1_TPB ? ROUND1_TPB : tp.trim.tpb, 0, stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0]); // to .296
++#if X10_LOG_REFINE
++    Round1DeepPacked<X10_DEEP_BUCKETS, X10_R0_OV_CAP, EDGES_B/2><<<X10_LOG_REGIONS,
++        ROUND1_TPB ? ROUND1_TPB : tp.trim.tpb, X10_DEEP_PLANE_BYTES, stream>>>(
++        r0Rows, r0Ov, logIdx, (uint2 *)bufferA, indexesE[0]);
++#else
++    Round<NB, EDGES_B/NB, EDGES_B/2, 1, !SKIP_LATE_NULL_CHECKS, 0, 0><<<tp.trim.blocks, ROUND1_TPB ? ROUND1_TPB : tp.trim.tpb, 0, stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0], 0); // to .296
++#endif
+     if (abort) return false;
+     TARI_ROUND_TIMING_END(timingRound1);
++    x10_bucket_snapshot("R1", indexesE[0], EDGES_B / 2);
+ 
+     TARI_ROUND_TIMING_BEGIN();
+-    memset_zero(indexesE[1], indexesSize);
+-
+-    Round<1, EDGES_B/2, EDGES_A/4, 0, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX><<<tp.trim.blocks, ROUND23_TPB ? ROUND23_TPB : tp.trim.tpb, 0, stream>>>((const uint2 *)bufferA, (uint2 *)bufferB, indexesE[0], indexesE[1]); // to .176
++    // RP-034 R2->R3 deep-log fusion.  Round 2 consumes the R1 output (u>>15
++    // buckets) and writes a v>>18 deep log; Round 3 consumes that log
++    // directly with the eight-bucket degree planes (the Round1Deep kernel).
++    trim_error = memset_zero(logIdx, X10_LOG_REGIONS * sizeof(u32));
++    if (trim_error != cudaSuccess) return false;
++    Round2DeepProducer<EDGES_B/2><<<NX2, ROUND0_TPB ? ROUND0_TPB : tp.trim.tpb,
++        X10_DEEP_STAGE_BYTES, stream>>>(
++        (const uint2 *)bufferA, indexesE[0], logBuffer, logIdx);
+     if (abort) return false;
+     TARI_ROUND_TIMING_END(timingRound2);
++    x10_bucket_snapshot("R2", logIdx, X10_R2_LOG_CAP, X10_LOG_REGIONS);
++    x10_stage_snapshot("R0-2");
+ 
+     TARI_ROUND_TIMING_BEGIN();
+-#if !LATE_ROUND_SELF_ZERO_IDX
+-    memset_zero(indexesE[0], indexesSize);
+-#endif // else Round 2 zeroed indexesE[0], its source
++    if (!x10_zero_indexes(indexesE[0])) return false;
+ 
+-    Round<1, EDGES_A/4, EDGES_B/4, 1, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX><<<tp.trim.blocks, ROUND23_TPB ? ROUND23_TPB : tp.trim.tpb, 0, stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0]); // to .117
++    Round1Deep<X10_DEEP_BUCKETS, X10_R2_LOG_CAP, EDGES_B/4><<<X10_LOG_REGIONS,
++        ROUND1_TPB ? ROUND1_TPB : tp.trim.tpb, X10_DEEP_PLANE_BYTES, stream>>>(
++        logBuffer, logIdx, (uint2 *)bufferA, indexesE[0]);
+     if (abort) return false;
+     TARI_ROUND_TIMING_END(timingRound3);
++    x10_bucket_snapshot("R3", indexesE[0], EDGES_B / 4);
++    x10_stage_snapshot("R0-3");
+ 
+ #if !SQUASH_OUTPUT
+     cudaDeviceSynchronize();
+@@ -1223,18 +2670,24 @@
+     // each second late round indexesE[1] again.
+     for (int round = 4; round < tp.ntrims; round += 2) {
+ #if !LATE_ROUND_SELF_ZERO_IDX
+-      memset_zero(indexesE[1], indexesSize);
++      if (!x10_zero_indexes(indexesE[1])) return false;
+ #endif
+ #if LATE_ROUND_BPB > 1
+       RoundMulti<EDGES_B/4, EDGES_B/4, 0, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_BPB, LATE_ROUND_SELF_ZERO_IDX><<<tp.trim.blocks / LATE_ROUND_BPB, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, LATE_ROUND_MULTI_SMEM, stream>>>((const uint2 *)bufferA, (uint2 *)bufferB, indexesE[0], indexesE[1]);
++#elif ROUND_LATE_SPARSE_FROM < 50
++      if (round >= ROUND_LATE_SPARSE_FROM) {
++        RoundSparse<EDGES_B/4, EDGES_B/4, 0, ROUND_LATE_SPARSE_WIN><<<tp.trim.blocks, ROUND_LATE_SPARSE_TPB, 0, stream>>>((const uint2 *)bufferA, (uint2 *)bufferB, indexesE[0], indexesE[1]);
++      } else {
++        Round<1, EDGES_B/4, EDGES_B/4, 0, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX, ROUND_LATE_STAGE_CAP><<<tp.trim.blocks, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, stageLateEdges * sizeof(uint2), stream>>>((const uint2 *)bufferA, (uint2 *)bufferB, indexesE[0], indexesE[1], stageLateEdges);
++      }
+ #else
+-      Round<1, EDGES_B/4, EDGES_B/4, 0, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX><<<tp.trim.blocks, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, 0, stream>>>((const uint2 *)bufferA, (uint2 *)bufferB, indexesE[0], indexesE[1]);
++      Round<1, EDGES_B/4, EDGES_B/4, 0, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX, ROUND_LATE_STAGE_CAP><<<tp.trim.blocks, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, stageLateEdges * sizeof(uint2), stream>>>((const uint2 *)bufferA, (uint2 *)bufferB, indexesE[0], indexesE[1], stageLateEdges);
+ #endif
+       if (abort) return false;
+ #if FUSE_FINAL_TAIL_CURRENT
+       if (round + 2 >= tp.ntrims) {
+ #if !LATE_ROUND_SELF_ZERO_IDX
+-        memset_zero(indexesE[0], indexesSize);
++        if (!x10_zero_indexes(indexesE[0])) return false;
+ #endif
+         FusedFinalTail<EDGES_B/4><<<tp.trim.blocks, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, 0, stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0]);
+         if (abort) return false;
+@@ -1242,16 +2695,25 @@
+       }
+ #endif
+ #if !LATE_ROUND_SELF_ZERO_IDX
+-      memset_zero(indexesE[0], indexesSize);
++      if (!x10_zero_indexes(indexesE[0])) return false;
+ #endif
+ #if LATE_ROUND_BPB > 1
+       RoundMulti<EDGES_B/4, EDGES_B/4, 1, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_BPB, LATE_ROUND_SELF_ZERO_IDX><<<tp.trim.blocks / LATE_ROUND_BPB, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, LATE_ROUND_MULTI_SMEM, stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0]);
++#elif ROUND_LATE_SPARSE_FROM < 50
++      if (round >= ROUND_LATE_SPARSE_FROM) {
++        RoundSparse<EDGES_B/4, EDGES_B/4, 1, ROUND_LATE_SPARSE_WIN><<<tp.trim.blocks, ROUND_LATE_SPARSE_TPB, 0, stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0]);
++      } else {
++        Round<1, EDGES_B/4, EDGES_B/4, 1, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX, ROUND_LATE_STAGE_CAP><<<tp.trim.blocks, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, stageLateEdges * sizeof(uint2), stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0], stageLateEdges);
++      }
+ #else
+-      Round<1, EDGES_B/4, EDGES_B/4, 1, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX><<<tp.trim.blocks, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, 0, stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0]);
++      Round<1, EDGES_B/4, EDGES_B/4, 1, !SKIP_LATE_NULL_CHECKS, LATE_ROUND_SELF_ZERO_IDX, ROUND_LATE_STAGE_CAP><<<tp.trim.blocks, ROUND_LATE_TPB ? ROUND_LATE_TPB : tp.trim.tpb, stageLateEdges * sizeof(uint2), stream>>>((const uint2 *)bufferB, (uint2 *)bufferA, indexesE[1], indexesE[0], stageLateEdges);
+ #endif
+       if (abort) return false;
+     }
+     TARI_ROUND_TIMING_END(timingLate);
++    x10_bucket_snapshot("R49", indexesE[0], EDGES_B / 4);
++    x10_stage_snapshot("R0-49");
++    if (trim_error != cudaSuccess) return false;
+ 
+ #if FUSE_FINAL_TAIL_CURRENT
+     TARI_ROUND_TIMING_BEGIN();
+@@ -1260,14 +2722,17 @@
+ #else
+     TARI_ROUND_TIMING_BEGIN();
+ #if !LATE_ROUND_SELF_ZERO_IDX
+-    memset_zero(indexesE[1], indexesSize);
++    if (!x10_zero_indexes(indexesE[1])) return false;
+ #endif // else the last reader of indexesE[1] (Round 3 or a late round) zeroed it
+ #if !SQUASH_OUTPUT
+     cudaDeviceSynchronize();
+ #endif
+     Tail<EDGES_B/4><<<tp.tail.blocks, tp.tail.tpb, 0, stream>>>((const uint2 *)bufferA, (uint2 *)bufferB, indexesE[0], indexesE[1]);
++    trim_error = cudaPeekAtLastError();
++    if (trim_error != cudaSuccess) return false;
+     copy_count(indexesE[1]);
+     TARI_ROUND_TIMING_END(timingTail);
++    if (trim_error != cudaSuccess || !x10_check_capacity()) return false;
+ #endif
+ #if !SQUASH_OUTPUT
+     cudaDeviceSynchronize();
+@@ -1340,40 +2805,59 @@
+   cudaError_t cuda_error = cudaSuccess;
+ };
+ 
++// Each buffer owns its D2H destination independently and can be read after
++// trim_copy_to_checked returns, while the next graph uses another buffer.
++struct X10HostSurvivors {
++  uint2 *data = nullptr;
++  bool pinned = false;
++
++  X10HostSurvivors() {
++#if PINNED_EDGE_HOST
++    if (cudaMallocHost((void **)&data, sizeof(uint2) * (size_t)MAXEDGES) == cudaSuccess) {
++      pinned = true;
++      return;
++    }
++    // A handled pin failure must not poison the next CUDA error check.
++    cudaGetLastError();
++#endif
++    data = new uint2[MAXEDGES];
++  }
++
++  X10HostSurvivors(const X10HostSurvivors &) = delete;
++  X10HostSurvivors &operator=(const X10HostSurvivors &) = delete;
++
++  ~X10HostSurvivors() {
++    if (pinned)
++      cudaFreeHost(data);
++    else
++      delete[] data;
++  }
++};
++
+ struct solver_ctx {
+   edgetrimmer trimmer;
+   bool mutatenonce;
+-  uint2 *edges;
+-  bool pinned_edges;
++  X10HostSurvivors host_survivors;
++  uint2 *const edges = host_survivors.data;
+   graph<word_t> cg;
+-  uint2 soledges[PROOFSIZE];
+   std::vector<u32> sols; // concatenation of all proof's indices
+   // Wall time (steady clock) of the last findcycles_with_keys host search:
+   // graph reset, edge inserts and cycle finding, not the GPU recovery of
+   // any cycle found. Statistics only.
+   double last_host_search_sec = 0.0;
++  unsigned x10_search_fault = 0;
+ #if RECOVERY_SMALL_OUTPUT
+   u32 *recoverIndexes;
++  cudaStream_t recoverStream = nullptr;
++  u32 *recoverHost = nullptr;
+ #endif
+ 
+   solver_ctx(const trimparams tp, bool mutate_nonce) : trimmer(tp), cg(MAXEDGES, MAXEDGES, MAXSOLS, IDXSHIFT) {
+-    pinned_edges = false;
+-#if PINNED_EDGE_HOST
+-    cudaError_t pin_rc = cudaMallocHost((void **)&edges, sizeof(uint2) * (size_t)MAXEDGES);
+-    if (pin_rc == cudaSuccess) {
+-      pinned_edges = true;
+-    } else {
+-      // Pageable memory is an intentional fallback, so do not let the handled
+-      // allocation error poison the first per-trim CUDA health check.
+-      cudaGetLastError();
+-      edges = new uint2[MAXEDGES];
+-    }
+-#else
+-    edges = new uint2[MAXEDGES];
+-#endif
+ #if RECOVERY_SMALL_OUTPUT
+     recoverIndexes = nullptr;
+-    checkCudaErrors_V(cudaMalloc((void **)&recoverIndexes, PROOFSIZE * sizeof(u32)));
++    checkCudaErrors_V(cudaMalloc((void **)&recoverIndexes, 2 * PROOFSIZE * sizeof(u32)));
++    checkCudaErrors_V(cudaStreamCreateWithFlags(&recoverStream, cudaStreamNonBlocking));
++    checkCudaErrors_V(cudaMallocHost((void **)&recoverHost, 2 * PROOFSIZE * sizeof(u32)));
+ #endif
+     mutatenonce = mutate_nonce;
+   }
+@@ -1386,72 +2870,100 @@
+   }
+   ~solver_ctx() {
+ #if RECOVERY_SMALL_OUTPUT
+-    cudaFree(recoverIndexes);
++    if (recoverHost)
++      cudaFreeHost(recoverHost);
++    if (recoverStream)
++      cudaStreamDestroy(recoverStream);
++    if (recoverIndexes)
++      cudaFree(recoverIndexes);
+ #endif
+-    if (pinned_edges)
+-      cudaFreeHost(edges);
+-    else
+-      delete[] edges;
+   }
+ 
+   int findcycles_with_keys(uint2 *edges, u32 nedges, const siphash_keys &keys, std::vector<u32> &outSols) {
+     const auto search_start = std::chrono::steady_clock::now();
+-    cg.reset();
+-    for (u32 i = 0; i < nedges; i++)
+-      cg.add_compress_edge(edges[i].x, edges[i].y);
++    const auto candidates = x10_find_cycle_candidates(cg, edges, nedges, [] { return false; });
+     last_host_search_sec = std::chrono::duration<double>(
+         std::chrono::steady_clock::now() - search_start).count();
+-    for (u32 s = 0 ;s < cg.nsols; s++) {
+-      // print_log("Solution");
+-      for (u32 j = 0; j < PROOFSIZE; j++) {
+-        soledges[j] = edges[cg.sols[s][j]];
+-        // print_log(" (%x, %x)", soledges[j].x, soledges[j].y);
+-      }
+-      // print_log("\n");
++    x10_search_fault = candidates.fault;
++    if (x10_search_fault)
++      return cudaSuccess;
++    return x10_recover_candidates(candidates, keys, outSols, x10_search_fault);
++  }
++
++  // GPU owner only. Neither the previous trim output nor its mutable keys are needed.
++  int x10_recover_candidates(const X10CycleCandidates &candidates, const siphash_keys &keys,
++                             std::vector<u32> &outSols, unsigned &fault) {
++    for (u32 s = 0; s < candidates.count; ++s) {
++      const auto &soledges = candidates.edges[s];
+       // Recovery fills this slot. On failure it is removed again, so a caller
+       // never sees a half-written proof of zeros that would then be reported as
+       // a verification failure.
+       const size_t solbase = outSols.size();
+       outSols.resize(solbase + PROOFSIZE);
+-#if TRIM_CUDA_GRAPH
+-      // Ordered on the trimmer's stream: a pageable host-to-device copy may
+-      // still be in flight when the blocking call returns.
+-      cudaError_t rc = cudaMemcpyToSymbolAsync(recoveredges, soledges, sizeof(soledges), 0,
+-                                               cudaMemcpyHostToDevice, trimmer.stream);
+-#else
+-      cudaError_t rc = cudaMemcpyToSymbol(recoveredges, soledges, sizeof(soledges));
+-#endif
++      u32 recovered[2 * PROOFSIZE];
+ #if RECOVERY_SMALL_OUTPUT
++      // Recovery regenerates the graph from the keys and is independent of
++      // every trim buffer. Run it on a dedicated non-blocking stream so the
++      // search worker can overlap it with the next graph's trim; the caller
++      // synchronizes this stream before reading the result.
++      cudaError_t rc = cudaMemcpyToSymbolAsync(recoveredges, soledges.data(),
++                                               PROOFSIZE * sizeof(uint2), 0,
++                                               cudaMemcpyHostToDevice, recoverStream);
++      if (rc == cudaSuccess)
++        rc = cudaMemsetAsync(recoverIndexes, 0xff, PROOFSIZE * sizeof(u32), recoverStream);
+       if (rc == cudaSuccess)
+-        rc = trimmer.memset_zero(recoverIndexes, PROOFSIZE * sizeof(u32));
++        rc = cudaMemsetAsync(recoverIndexes + PROOFSIZE, 0, PROOFSIZE * sizeof(u32), recoverStream);
+       if (rc == cudaSuccess) {
+-        Recovery<<<trimmer.tp.recover.blocks, trimmer.tp.recover.tpb, 0, trimmer.stream>>>(keys, (ulonglong4*)trimmer.bufferA, (int *)recoverIndexes);
++        RecoveryHashed<<<trimmer.tp.recover.blocks, trimmer.tp.recover.tpb, 0, recoverStream>>>(
++            keys, recoverIndexes);
+         rc = cudaGetLastError();
+       }
+       if (rc == cudaSuccess)
+-        rc = trimmer.copy_to_host(&outSols[solbase], recoverIndexes,
+-                                  PROOFSIZE * sizeof(u32));
++        rc = cudaMemcpyAsync(recoverHost, recoverIndexes, sizeof(recovered),
++                             cudaMemcpyDeviceToHost, recoverStream);
++      if (rc == cudaSuccess)
++        rc = cudaStreamSynchronize(recoverStream);
++      if (rc == cudaSuccess)
++        std::copy_n(recoverHost, 2 * PROOFSIZE, recovered);
++#else
++#if TRIM_CUDA_GRAPH
++      // Ordered on the trimmer's stream: a pageable host-to-device copy may
++      // still be in flight when the blocking call returns.
++      cudaError_t rc = cudaMemcpyToSymbolAsync(recoveredges, soledges.data(), PROOFSIZE * sizeof(uint2), 0,
++                                               cudaMemcpyHostToDevice, trimmer.stream);
+ #else
++      cudaError_t rc = cudaMemcpyToSymbol(recoveredges, soledges.data(), PROOFSIZE * sizeof(uint2));
++#endif
++      if (rc == cudaSuccess)
++        rc = cudaMemsetAsync(trimmer.indexesE[1], 0xff, PROOFSIZE * sizeof(u32), trimmer.stream);
+       if (rc == cudaSuccess)
+-        rc = trimmer.memset_zero(trimmer.indexesE[1], trimmer.indexesSize);
++        rc = cudaMemsetAsync(trimmer.indexesE[1] + PROOFSIZE, 0, PROOFSIZE * sizeof(u32), trimmer.stream);
+       if (rc == cudaSuccess) {
+-        Recovery<<<trimmer.tp.recover.blocks, trimmer.tp.recover.tpb, 0, trimmer.stream>>>(keys, (ulonglong4*)trimmer.bufferA, (int *)trimmer.indexesE[1]);
++        Recovery<<<trimmer.tp.recover.blocks, trimmer.tp.recover.tpb, 0, trimmer.stream>>>(keys, (ulonglong4*)trimmer.bufferA, trimmer.indexesE[1]);
+         rc = cudaGetLastError();
+       }
++      const u32 *recovery_result = trimmer.indexesE[1];
+       if (rc == cudaSuccess)
+-        rc = trimmer.copy_to_host(&outSols[solbase], trimmer.indexesE[1],
+-                                  PROOFSIZE * sizeof(u32));
+-#endif
+-      // Recovery uses the trimmer's stream (the calling thread's default
+-      // stream unless TRIM_CUDA_GRAPH). Synchronizing only that stream
+-      // preserves overlap with trims running in other host threads.
++        rc = trimmer.copy_to_host(recovered, recovery_result, sizeof(recovered));
+       if (rc == cudaSuccess)
+         rc = cudaStreamSynchronize(trimmer.stream);
++#endif
+       if (rc != cudaSuccess) {
+         outSols.resize(solbase);
+         return gpuAssert(rc, __FILE__, __LINE__);
+       }
+-      qsort(&outSols[solbase], PROOFSIZE, sizeof(u32), cg.nonce_cmp);
++      for (u32 j = 0; j < PROOFSIZE; ++j) {
++        if (!recovered[PROOFSIZE + j] || recovered[j] >= NEDGES)
++          fault |= X10_RECOVERY_MISSING;
++        if (recovered[PROOFSIZE + j] > 1)
++          fault |= X10_RECOVERY_AMBIGUOUS;
++      }
++      if (fault) {
++        outSols.clear();
++        return cudaSuccess;
++      }
++      std::sort(recovered, recovered + PROOFSIZE);
++      std::copy_n(recovered, PROOFSIZE, &outSols[solbase]);
+     }
+     return 0;
+   }
+@@ -1482,7 +2994,7 @@
+   }
+ 
+   u32 trim_copy_to(uint2 *outEdges, cudaError_t *copy_error = nullptr,
+-                   u32 *uncapped_nedges = nullptr) {
++                   u32 *uncapped_nedges = nullptr, unsigned copy_slot = 0) {
+ #if TRIM_STAGE_TIMING
+     cudaEvent_t copyStart, copyStop;
+     checkCudaErrors(cudaEventCreate(&copyStart));
+@@ -1515,13 +3027,13 @@
+ #if TRIM_STAGE_TIMING
+     cudaEventRecord(copyStart, trimmer.stream);
+ #endif
+-    cudaError_t edge_copy_error = trimmer.copy_to_host(outEdges,
++    cudaError_t edge_copy_error = trimmer.copy_to_host_async(outEdges,
+ #if FUSE_FINAL_TAIL_CURRENT
+                trimmer.bufferA,
+ #else
+                trimmer.bufferB,
+ #endif
+-               sizeof(uint2) * (size_t)nedges); // [tari-c29 patch] VLA-sizeof -> explicit
++               sizeof(uint2) * (size_t)nedges, copy_slot); // [tari-c29 patch] VLA-sizeof -> explicit
+     if (copy_error)
+       *copy_error = edge_copy_error;
+ #if TRIM_STAGE_TIMING
+@@ -1540,7 +3052,7 @@
+     return trim_copy_to_checked(edges, device);
+   }
+ 
+-  SolverTrimResult trim_copy_to_checked(uint2 *outEdges, int device) {
++  SolverTrimResult trim_copy_to_checked(uint2 *outEdges, int device, unsigned copy_slot = 0) {
+     SolverTrimResult result;
+     cudaError_t rc = cudaSetDevice(device);
+     if (rc != cudaSuccess) {
+@@ -1557,7 +3069,7 @@
+     }
+ 
+     cudaError_t copy_rc = cudaSuccess;
+-    result.nedges = trim_copy_to(outEdges, &copy_rc, &result.uncapped_nedges);
++    result.nedges = trim_copy_to(outEdges, &copy_rc, &result.uncapped_nedges, copy_slot);
+ 
+     // All trim work uses the trimmer's stream: the calling thread's default
+     // stream (the release build selects per-thread default streams), or its

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" role="img" aria-labelledby="t d">
+  <title id="t">Placeholder: mining console screenshot</title>
+  <desc id="d">Empty terminal window reserved for the final owner-approved capture of the TST Swap Miner mining console.</desc>
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later. PLACEHOLDER: replace with the owner-approved capture. No mining data is shown. -->
+  <rect x="1" y="1" width="638" height="338" rx="12" fill="#1e1e2e" stroke="#45475a" stroke-width="2"/>
+  <path d="M1 13 a12 12 0 0 1 12 -12 h614 a12 12 0 0 1 12 12 v30 h-638 z" fill="#181825"/>
+  <circle cx="24" cy="22" r="6" fill="#f38ba8"/><circle cx="46" cy="22" r="6" fill="#f9e2af"/><circle cx="68" cy="22" r="6" fill="#a6e3a1"/>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace" text-anchor="middle">
+    <text x="320" y="165" fill="#cba6f7" font-size="30" font-weight="700">Mining console</text>
+    <text x="320" y="205" fill="#cdd6f4" font-size="21">Placeholder: owner-approved</text>
+    <text x="320" y="233" fill="#cdd6f4" font-size="21">capture pending</text>
+    <text x="320" y="275" fill="#a6adc8" font-size="17">No mining results are shown here.</text>
+  </g>
+</svg>

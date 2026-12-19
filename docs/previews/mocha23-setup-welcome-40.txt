@@ -1,0 +1,28 @@
+  TST MINER  -  Mocha 2.3               
+  STEP 1 OF 12                          
+ ---------------------------------------
+                                        
+  Welcome to TST Miner                  
+                                        
+  A zero-fee Swap (XWP) Cuckaroo29s     
+  miner. This wizard only writes a      
+  configuration; it never starts        
+  mining, allocates a solver workspace  
+  or changes clocks, voltage, fans or   
+  power limits.                         
+                                        
+  Enter: guided setup.   a: advanced    
+  defaults.   Esc: cancel.              
+                                        
+  GPU / driver        Detected RTX 3080 
+                      12288 MiB.        
+                      Recommended       
+                      layout: 12g.      
+  Recommended layout  12g               
+                                        
+   Configuration target:                
+   ~/.config/tst-miner/config.json      
+                                        
+ ---------------------------------------
+  Enter confirm  -  Left back  -  Esc   
+  cancel                                

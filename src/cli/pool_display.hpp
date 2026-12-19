@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "observatory.hpp"
+#include "console_style.hpp"
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace tst::console {
+enum class Verbosity { quiet, normal, verbose };
+struct Options {
+    std::string output = "auto", color = "auto";
+    Verbosity verbosity = Verbosity::normal;
+    std::string unicode = "auto";
+    bool compact = true;
+    bool accepted_notifications = false;
+    bool job_notifications = false;
+    Verbosity event_verbosity = Verbosity::normal;
+    unsigned summary_interval_ms = 180000;
+};
+bool human_output(const Options& options);
+using Device = observatory::Device;
+struct Startup {
+    std::string engine, pool, worker;
+    unsigned cpu_workers = 0;
+    std::string profile;
+    std::string config_path;
+    std::string config_summary;
+    std::vector<std::string> warnings;
+    std::string driver_compatibility;
+    std::string memory_layout;
+    std::string guardian_state;
+    std::string observatory_state;
+    std::string advanced_thermal_state;
+    std::string qualification;
+    std::string gpu, architecture;      // from the launch-time hardware probe
+    std::string guardian_detail;        // effective sensor coverage and configured limits
+    bool guardian_degraded = false;     // armed, but a configured limit lacks a readable sensor
+};
+class Display {
+public:
+    Display(const Options&, Startup, bool supervisor_only = false);
+    ~Display();
+    void device(Device);
+    void event(std::string_view json);
+    void stats(const observatory::Snapshot& snapshot);
+    void message(std::string_view label, std::string_view text);
+    // Startup failure block: cause, whether mining started, and a recommended next step.
+    void startup_failure(std::string_view cause, std::string_view recommendation);
+    void panel(std::string_view title, std::string_view body);
+    void panel(std::string_view title, const style::Block& body);
+    void set_event_verbosity(Verbosity value);
+    void set_compact(bool value);
+    void set_accepted_notifications(bool value);
+    void set_job_notifications(bool value);
+    void set_state_path(std::filesystem::path path);
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+} // namespace tst::console

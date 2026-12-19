@@ -1,0 +1,126 @@
+{
+  "component": "TARI.Miner kernel base (tari-r39d)",
+  "files": [
+    {
+      "bytes": 35149,
+      "path": "LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "bytes": 1288,
+      "path": "THIRD_PARTY_NOTICES.md",
+      "sha256": "dbf2bf2644896ad15ab099967454e9c559f2e1adfc09a95cce1c238c9e675876"
+    },
+    {
+      "bytes": 591,
+      "path": "compat/unistd.h",
+      "sha256": "d071537eccfe85c617012512147b7802f4c222572528725ce8027d47d2ae7cde"
+    },
+    {
+      "bytes": 6161,
+      "path": "gpu_compat.h",
+      "sha256": "96c4e00662ee377ec1de9f8b0167f1cfc856355afcb8f4e11036118cea82d29c"
+    },
+    {
+      "bytes": 2506,
+      "path": "seeda_checkpoint.h",
+      "sha256": "58603757b289bbea9a28c07d3723b0bd86d74e1ce5bb285667a2d75f4a876fdb"
+    },
+    {
+      "bytes": 8580,
+      "path": "graph.hpp",
+      "sha256": "2b77f7318050f8bf3ed3c5cb469636512e53b99e0f5d620ee44c780f4063a71a"
+    },
+    {
+      "bytes": 2853,
+      "path": "compress.hpp",
+      "sha256": "8215c114dcd67adc4aa37fa1f4b01880f861a339b5c60cc93a2fdd49037c294d"
+    },
+    {
+      "bytes": 65928,
+      "path": "mean_c29.cu",
+      "sha256": "baf08783af3bd8bd5f340a6347779dc7ea7896d8e4462f8d9edf9dea56e9219c"
+    },
+    {
+      "bytes": 1500,
+      "path": "third_party/cuckoo/LICENSE.txt",
+      "sha256": "2e1538252da6a25a74378c54acb2fb9f0bf7d0c99cef8f305bbef09573ae1b5e"
+    },
+    {
+      "bytes": 1527,
+      "path": "third_party/cuckoo/src/cuckaroo/bitmap.hpp",
+      "sha256": "dcd2019aa5a0020ef790d86cd2d239b08c362eeb521de3540b06bc9826804626"
+    },
+    {
+      "bytes": 5925,
+      "path": "third_party/cuckoo/src/cuckaroo/cuckaroo.hpp",
+      "sha256": "cbc067842443c5f019b0944006c9db5ab562723beb2516a24f2dd9f480551d1b"
+    },
+    {
+      "bytes": 6455,
+      "path": "third_party/cuckoo/src/crypto/blake2.h",
+      "sha256": "adc34cb6ac8045dcf1a59e354771b70e5718c85fe20e0a6572a149d77fbe6026"
+    },
+    {
+      "bytes": 4175,
+      "path": "third_party/cuckoo/src/crypto/blake2-impl.h",
+      "sha256": "ba3892c3e644e47c9dffb76baf0f754946da23b7120fcdc6b16757e20daa97b9"
+    },
+    {
+      "bytes": 10057,
+      "path": "third_party/cuckoo/src/crypto/blake2b-ref.c",
+      "sha256": "e2bf9872a8f0a51711b765936d420a7f8c34797db4d938948c24f2ddbc1dc588"
+    },
+    {
+      "bytes": 2991,
+      "path": "third_party/cuckoo/src/crypto/portable_endian.h",
+      "sha256": "598dac5688bd7851f34553c599f9d0e7f501b3feb2615f771cfb075ee40ad273"
+    },
+    {
+      "bytes": 3189,
+      "path": "third_party/cuckoo/src/crypto/siphash.cuh",
+      "sha256": "adce90901ecdfbfd57e718b49841f5df7ca73b76f63e5ac21f9b13e73fdc9c2c"
+    },
+    {
+      "bytes": 1655,
+      "path": "third_party/cuckoo/src/crypto/siphash.hpp",
+      "sha256": "e17b804753b706ad3cd4b4f5e47d6cc1c0c8dece781a1d2810897b9a1a9beffd"
+    }
+  ],
+  "patches": [
+    {
+      "file": "mean_c29.r39d.patch",
+      "result_bytes": 134357,
+      "result_sha256": "13baba0607637a1695bb526897d33315777d875cea80071b0108762002dc569e",
+      "sha256": "648c7cf21743224e0d01f7bfa73ca9831595d733e560e095ae67d3a82dbf8d4b",
+      "target": "mean_c29.cu"
+    },
+    {
+      "file": "graph.r39b.patch",
+      "result_bytes": 9293,
+      "result_sha256": "923dcc1747cd4e28e56691e3ec08d2d28278d42ed2517bd0ebbf016974d06dd6",
+      "sha256": "cfb88970ec688b197f60a2355ab0f2cb2949739f3065f1087a311e7e6df0d4ce",
+      "target": "graph.hpp"
+    },
+    {
+      "file": "compress.r39.patch",
+      "result_bytes": 3530,
+      "result_sha256": "712dd7ef34296834cc78817f73af92c5063447eb3ad9fd775b464d168e7842d7",
+      "sha256": "ad46d929d127081e46c3608f0ce7a9d56469337b13ac12e4c7488ebe597f0942",
+      "target": "compress.hpp"
+    }
+  ],
+  "schema_version": 1,
+  "tst_overlay": {
+    "note": "RP-047 TST-authored files and the TST relay sources are archived in this repository; they are not copied from the upstream TARI tree.",
+    "relay_sources": "research/x10.17-relay/cuda/ and research/x10.17-relay/tail_pipeline.hpp",
+    "rp047_cmake": "research/x10.17-relay/rp047/build/CMakeLists.rp047.txt",
+    "rp047_source": "research/x10.17-relay/rp047/source/"
+  },
+  "upstream": {
+    "commit": "5c46f20dcc85ecd60a3e4187773373504f3e2ed3",
+    "license": "GPL-3.0-or-later (root); Tromp-derived CUDA files GPL-2.0-or-later; BLAKE2 reference files CC0-1.0",
+    "raw_base": "https://raw.githubusercontent.com/ket4min-susan/TARI.Miner/5c46f20dcc85ecd60a3e4187773373504f3e2ed3/",
+    "repository": "https://github.com/ket4min-susan/TARI.Miner"
+  }
+}

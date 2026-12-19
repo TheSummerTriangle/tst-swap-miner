@@ -1,0 +1,112 @@
+--- a/compress.hpp
++++ b/compress.hpp
+@@ -2,6 +2,12 @@
+ 
+ #include <stdio.h>
+ #include <new>
++#ifdef _MSC_VER
++#include <intrin.h>
++#define X10_PREFETCH_T0(p) _mm_prefetch((const char *)(p), _MM_HINT_T0)
++#else
++#define X10_PREFETCH_T0(p) __builtin_prefetch((p), 0, 3)
++#endif
+ 
+ // compressor for cuckaroo nodes where edgetrimming
+ // has left at most a fraction 2^-compressbits nodes in each partition
+@@ -16,8 +22,11 @@
+   word_t MASK;
+   word_t MASK2;
+   word_t nnodes;
+-  const word_t NIL = ~(word_t)0;
+-  word_t *nodes;
++  // Keep the full endpoint and dense ID. The old word_t packing truncated
++  // high endpoint bits, so a collided probe chain could alias two nodes.
++  using entry_t = uint64_t;
++  static constexpr entry_t EMPTY = UINT64_MAX;
++  entry_t *nodes;
+   // slots[i] is the hash slot holding id i, so reset_sparse() can clear
+   // only the slots used since the last reset. Never part of the shared
+   // bytes() layout.
+@@ -33,7 +42,7 @@
+     SIZEBITS = NODEBITS-compressbits;
+     SIZE = (word_t)1 << SIZEBITS;
+     SIZE2 = (word_t)2 << SIZEBITS;
+-    nodes = new (bytes) word_t[SIZE2];
++    nodes = new (bytes) entry_t[SIZE2];
+     slots = new word_t[SIZE];
+     sharedmem = true;
+     MASK = SIZE-1;
+@@ -46,7 +55,7 @@
+     SIZEBITS = NODEBITS-compressbits;
+     SIZE = (word_t)1 << SIZEBITS;
+     SIZE2 = (word_t)2 << SIZEBITS;
+-    nodes = new word_t[SIZE2];
++    nodes = new entry_t[SIZE2];
+     slots = new word_t[SIZE];
+     sharedmem = false;
+     MASK = SIZE-1;
+@@ -64,11 +73,11 @@
+   }
+ 
+   uint64_t bytes() {
+-    return (sizeof(word_t)*(size_t)SIZE2);
++    return (sizeof(entry_t)*(size_t)SIZE2);
+   }
+ 
+   void reset() {
+-    memset(nodes, (char)NIL, (sizeof(word_t)*(size_t)SIZE2));
++    memset(nodes, 0xff, (sizeof(entry_t)*(size_t)SIZE2));
+     nnodes = 0;
+   }
+ 
+@@ -76,30 +85,40 @@
+   // be fully cleared once by reset().
+   void reset_sparse() {
+     for (word_t i = 0; i < nnodes; i++)
+-      nodes[slots[i]] = NIL;
++      nodes[slots[i]] = EMPTY;
+     nnodes = 0;
+   }
+ 
++  void prefetch(word_t u) const {
++    X10_PREFETCH_T0(&nodes[(u >> SHIFTBITS) & MASK2]);
++  }
++
++  void prefetch2(word_t u) const {
++    X10_PREFETCH_T0(&nodes[(((u >> SHIFTBITS) + 1) & MASK2)]);
++  }
++
+   word_t compress(word_t u) {
+     // Masked so a node outside NODEBITS cannot index past nodes (or be
+     // replayed out of range by reset_sparse). Trimmed nodes are already
+     // below 2^NODEBITS, so for them this changes nothing.
+     word_t ui = (u >> SHIFTBITS) & MASK2;
+-    for (; ; ui = (ui+1) & MASK2) {
+-      word_t cu = nodes[ui];
+-      if (cu == NIL) {
++    const entry_t key = entry_t{u} << SIZEBITS;
++    for (unsigned probe = 0; probe < 256 && probe < SIZE2; ++probe, ui = (ui+1) & MASK2) {
++      const entry_t cu = nodes[ui];
++      if (cu == EMPTY) {
+         if (nnodes >= SIZE) {
+-          fprintf(stderr, "NODE OVERFLOW at %x\n", u);
+-          overflows++;
+-          return 0;
++          ++overflows;
++          return ~(word_t)0;
+         }
+-        nodes[ui] = u << SIZEBITS | nnodes;
++        nodes[ui] = key | nnodes;
+         slots[nnodes] = ui;
+         return nnodes++;
+       }
+-      if ((cu & ~MASK) == u << SIZEBITS) {
+-        return cu & MASK;
++      if ((cu >> SIZEBITS) == u) {
++        return static_cast<word_t>(cu) & MASK;
+       }
+     }
++    ++overflows;
++    return ~(word_t)0;
+   }
+ };

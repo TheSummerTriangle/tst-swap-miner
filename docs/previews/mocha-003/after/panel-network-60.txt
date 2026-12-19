@@ -1,0 +1,22 @@
+-- Pool ----------------------------------------------------
+  State          Mining
+  Endpoint       Primary
+  Connections    1
+  Latency        11 ms
+
+-- Node ----------------------------------------------------
+  State          Synced
+  Height         16284854
+  Peers          3 out / 1 in
+  Network        mainnet / 3.4.1
+  Blocks seen    11
+  Candidates     Unavailable
+
+-- Protection ----------------------------------------------
+  Guardian       Armed
+  Watchdog       On
+  Session        Running
+  Accepted shares are not blocks; block candidates are
+  unavailable.
+
+------------------------------------------------------------

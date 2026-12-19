@@ -1,0 +1,123 @@
+{
+  "review_date": "2026-12-03",
+  "scope": "Read-only source inspection and release metadata; no code imported, build or mining execution.",
+  "swap_latest_release": {
+    "tag": "v3.4.1",
+    "commit": "0e0cad7ed34420fb7132f1f100d0d42ddd6f1b6e",
+    "published_at": "2026-05-28T13:15:42Z",
+    "url": "https://github.com/swap-dev/swap/releases/tag/v3.4.1"
+  },
+  "sources": [
+    {
+      "repository": "swap-dev/swap",
+      "url": "https://github.com/swap-dev/swap",
+      "revision": "32dd8f1755cb4a602909f4979ebd5a5caf637855",
+      "branch": "master",
+      "github_detected_license": "NOASSERTION",
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "swap-dev/SwapReferenceMiner",
+      "url": "https://github.com/swap-dev/SwapReferenceMiner",
+      "revision": "bb215d694d45a4312e5420b2acae0c020429f8d7",
+      "branch": "master",
+      "github_detected_license": "GPL-3.0",
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "swap-dev/micropool-gui",
+      "url": "https://github.com/swap-dev/micropool-gui",
+      "revision": "3988c3ed5fed52f3b07dbd3b5bdfc7f774bb5500",
+      "branch": "master",
+      "github_detected_license": null,
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "swap-dev/cryptonote-swap-pool",
+      "url": "https://github.com/swap-dev/cryptonote-swap-pool",
+      "revision": "4733293df81a76ed74c5f71a89346e5d5ca19ec8",
+      "branch": "master",
+      "github_detected_license": "GPL-2.0",
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "mozkomor/GrinGoldMiner",
+      "url": "https://github.com/mozkomor/GrinGoldMiner",
+      "revision": "d850e0c83ba36070ed3414f9dd3b13aca47c5d68",
+      "branch": "master",
+      "github_detected_license": "GPL-3.0",
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "mozkomor/GrinProMiner",
+      "url": "https://github.com/mozkomor/GrinProMiner",
+      "revision": "095a3d5cfc3dc07b7249d982fd301b1757bea9e3",
+      "branch": "master",
+      "github_detected_license": null,
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "tromp/cuckoo",
+      "url": "https://github.com/tromp/cuckoo",
+      "revision": "558528250f981e900e9d1b1d3fd87a741a54e6e5",
+      "branch": "master",
+      "github_detected_license": "NOASSERTION",
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "mimblewimble/grin-miner",
+      "url": "https://github.com/mimblewimble/grin-miner",
+      "revision": "58ed70be89c10149634372799d28a3fbaf43b925",
+      "branch": "master",
+      "github_detected_license": "Apache-2.0",
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "swap-dev/cuckoo",
+      "url": "https://github.com/swap-dev/cuckoo",
+      "revision": "4020070318d944caca7b8e66adb9daf25a3c9992",
+      "branch": "master",
+      "github_detected_license": "NOASSERTION",
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "swap-dev/node-cuckaroo29s-hashing",
+      "url": "https://github.com/swap-dev/node-cuckaroo29s-hashing",
+      "revision": "da646706e3e269e843e3b65871f8cb7d3c548947",
+      "branch": "master",
+      "github_detected_license": null,
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "swap-dev/swap-micropool",
+      "url": "https://github.com/swap-dev/swap-micropool",
+      "revision": "1bd3163f8b1526ed350a937b98a985978faed3f2",
+      "branch": "master",
+      "github_detected_license": null,
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "swap-dev/swap-gui",
+      "url": "https://github.com/swap-dev/swap-gui",
+      "revision": "5d7c23675d45b288320463c3dd20205cf21d0042",
+      "branch": "master",
+      "github_detected_license": "NOASSERTION",
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    },
+    {
+      "repository": "swap-dev/node-cryptoforknote-util",
+      "url": "https://github.com/swap-dev/node-cryptoforknote-util",
+      "revision": "f3cc70cc0171e861e31028a9e62cd799516cfea8",
+      "branch": "master",
+      "github_detected_license": null,
+      "license_note": "Metadata only; see UPSTREAM.md for per-file findings and reuse gates."
+    }
+  ],
+  "additional_documents": [
+    "https://github.com/swap-dev/swap/wiki/Develop-for-Swap-Mining",
+    "https://github.com/swap-dev/swap/wiki/Swap-Micropool-How-to-Guide",
+    "https://getswap.eu/",
+    "https://github.com/mozkomor/GrinProMiner/releases/tag/3.0",
+    "https://github.com/mozkomor/GrinGoldMiner/releases/tag/3.0"
+  ]
+}
