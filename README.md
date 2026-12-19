@@ -94,7 +94,7 @@ See the [console guide](docs/CONSOLE.md).
 </p>
 <!-- BENCH-README:END -->
 
-Eleven GPUs, completed Cuckaroo29s graphs per second. Each card ran the Linux release package for about ten minutes at stock settings, and every graph was checked against a golden reference. Hatched bars are partial or preliminary. The purple bar is a live mining session, which is a different measurement.
+Ten GPUs measured, in completed Cuckaroo29s graphs per second (an eleventh was not admitted; see the benchmark page). Each card ran the Linux release package for about ten minutes at stock settings, and every graph was checked against a golden reference. Hatched bars are partial or preliminary. The purple bar is a live mining session, which is a different measurement.
 Energy efficiency, steady rates, status of each card and method: **[Benchmarks](docs/BENCHMARKS.md)**.
 
 **Live mining on an RTX 3080 12 GB**, ten minutes to a [MicroPool](docs/MICROPOOL.md), with the original qualified release packages:
