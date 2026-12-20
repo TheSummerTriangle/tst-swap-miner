@@ -9,7 +9,7 @@ and it reports what it detects without claiming more.
 | GPU | Windows x64 | Linux x86_64 |
 |---|---|---|
 | **GeForce RTX 3080, 12 GB** | **Qualified** | **Qualified** |
-| Other GeForce RTX 30, 40 and 50 cards | Built for; not yet verified on hardware | Built for; not yet verified on hardware |
+| Other GeForce RTX 30, 40 and 50 cards | Built for; not yet verified on hardware | Standalone solver benchmarks passed on several models ([results](BENCHMARKS.md)); live mining not yet verified |
 | AMD and other vendors | Not supported | Not supported |
 | Several GPUs in one machine | Not supported for mining | Not supported for mining |
 

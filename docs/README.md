@@ -63,7 +63,7 @@ Records of what was tested and when, kept as written. They describe the build at
 
 | Document | What it covers |
 |---|---|
-| [Benchmark methodology](BENCHMARKS.md) | How correctness and speed are measured |
+| [Benchmarks](BENCHMARKS.md) | Graph rate and energy efficiency by GPU, with charts, status of each card and how they were measured |
 | [Development status](DEVELOPMENT-STATUS.md) | The engineering checkpoint and the measurement tables behind the README figures |
 | [CUDA validation](CUDA-VALIDATION.md) | Native CUDA validation record |
 | [Hardware qualification matrix](HARDWARE-QUALIFICATION-MATRIX.md), [Windows qualification](WINDOWS-QUALIFICATION.md) | Packaging and platform qualification |

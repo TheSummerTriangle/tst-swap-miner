@@ -1,0 +1,13 @@
+id,gpu,architecture,vram_gb,measurement,complete_gps,steady_gps,avg_power_w,graphs,energy_j,throughput_class,efficiency_class,status,evidence,os,accepted,rejected,duration_s,driver
+rtx-5090,GeForce RTX 5090,Blackwell,32,standalone,35.8669,40.1921,406.47,21632,262135,final,final,Sustained pass,GPU-QUAL-001D,,,,,
+rtx-5080,GeForce RTX 5080,Blackwell,16,standalone,19.9488,22.1294,263.49,3712,52782.0,final,preliminary,Sustained pass; energy preliminary,GPU-QUAL-001F-R2 (throughput; repeated in R3); GPU-QUAL-001F (energy),,,,,
+rtx-3090-ti,GeForce RTX 3090 Ti,Ampere,24,standalone,17.1805,18.3584,418.93,3840,96603.42,partial,partial,Partial run; not qualified,GPU-QUAL-001J-R2,,,,,
+rtx-3090,GeForce RTX 3090,Ampere,24,standalone,15.9903,16.8366,331.35,9600,211132,final,final,Sustained pass,GPU-QUAL-001C,,,,,
+rtx-3080-linux,GeForce RTX 3080,Ampere,12,live,15.441463,,342.489,9266,205518.3,live,live,Live mining; qualified (Linux),Linux release qualification (miner PR 27),Linux x86_64,145,0,600.073,620.70.10
+rtx-3080-windows,GeForce RTX 3080,Ampere,12,live,15.51838,,,,,live,none,Live mining; qualified (Windows),Windows release acceptance (miner PR 25),Windows x64,282,0,600.127,621.01
+rtx-4070,GeForce RTX 4070,Ada Lovelace,12,standalone,11.1506,11.6273,175.76,6784,110481.5,final,final,Sustained pass,GPU-QUAL-001E,,,,,
+rtx-3070,GeForce RTX 3070,Ampere,8,standalone,9.3416,9.7731,205.92,5632,128785.4,final,final,Sustained pass,GPU-QUAL-001G,,,,,
+rtx-5060-ti,GeForce RTX 5060 Ti,Blackwell,16,standalone,9.2935,9.6444,130.93,5632,80586,final,final,Sustained pass,GPU-QUAL-001B,,,,,
+rtx-3060-ti,GeForce RTX 3060 Ti,Ampere,8,standalone,8.3073,8.6722,205.62,6528,164500,final,final,Sustained pass,GPU-QUAL-001A-R2,,,,,
+rtx-a4000,RTX A4000,Ampere,16,standalone,8.2386,8.5656,136.20,4992,84638.5,final,final,Sustained pass (single GPU),GPU-QUAL-001I,,,,,
+rtx-5060,GeForce RTX 5060,Blackwell,8,standalone,,,,,,none,none,Not admitted: insufficient VRAM on test host,GPU-QUAL-001H,,,,,
