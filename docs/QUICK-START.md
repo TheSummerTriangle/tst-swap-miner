@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Quick start
 
-From an extracted package to mining Swap (XWP). You need your MicroPool address and your public wallet address;
-see [Installation](INSTALLATION.md) if you have not extracted the package yet.
+From an extracted package to mining Swap (XWP). You need your pool's address and the login it expects: a worker name for your own [MicroPool](MICROPOOL.md#connect-the-miner),
+or a public wallet address if another pool asks for one. See [Installation](INSTALLATION.md) if you have not extracted the package yet.
 
 ## 1. Run setup
 
@@ -22,7 +22,8 @@ Open a terminal in the extracted folder.
 
 Setup has two screens. Move with `Tab` and the arrow keys, select with `Enter`, cancel with `Esc`.
 
-**Screen 1: connect to your pool.** Enter the pool address (`host:port`) and your public wallet address or the login your pool asks for.
+**Screen 1: connect to your pool.** Enter the pool address (`host:port`) and the login your pool asks for. For your own MicroPool the login is only a worker name such as `rig1`,
+because the pool pays to the address in its own configuration. Use a public wallet address only if the pool asks for one.
 
 **Screen 2: ready to save.** A short summary shows your detected GPU and whether [thermal protection](THERMAL-PROTECTION.md) is on.
 
@@ -78,16 +79,16 @@ If you prefer not to use setup, give the miner your pool details directly:
 **Linux**
 
 ```sh
-./tst-swap-miner --run --pool HOST:PORT --login WALLET --pass x
+./tst-swap-miner --run --pool HOST:PORT --login LOGIN --pass x
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-.\tst-swap-miner.exe --run --pool HOST:PORT --login WALLET --pass x
+.\tst-swap-miner.exe --run --pool HOST:PORT --login LOGIN --pass x
 ```
 
-Replace `HOST:PORT` and `WALLET` with your pool address and public wallet address. Mining runs until you stop it.
+Replace `HOST:PORT` with your pool address and `LOGIN` with the login it expects (a worker name such as `rig1` for your own MicroPool, or a public wallet address if the pool asks for one). Mining runs until you stop it.
 `./tst-swap-miner --help` lists every option, and [Configuration](CONFIGURATION.md) explains profiles and settings files.
 
 ## If something goes wrong

@@ -19,10 +19,10 @@ Your settings live in your user profile, outside the folder.
 | **Driver** | Official NVIDIA driver, R580 series or newer. You do not need the CUDA toolkit. |
 | **Linux** | x86_64 with glibc 2.35 or newer (for example Ubuntu 22.04 or newer). |
 | **Windows** | Windows x64. |
-| **Also needed** | The address (`host:port`) of your [MicroPool](MICROPOOL.md) and your **public** wallet address or pool login. You do not need an account or a Swap node. |
+| **Also needed** | The address (`host:port`) of your [MicroPool](MICROPOOL.md) and the login it expects: a worker name for your own MicroPool, or a **public** wallet address if another pool asks for one. You do not need an account or a Swap node. |
 
 > [!WARNING]
-> Never enter a private key, view key, wallet password or recovery seed. TST Swap Miner only ever needs a public receiving address or pool login.
+> Never enter a private key, view key, wallet password or recovery seed. TST Swap Miner only ever needs a pool login, which is a worker name or a public receiving address, depending on the pool.
 
 ## Download
 

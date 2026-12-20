@@ -36,7 +36,7 @@ Sorted by complete graphs per second. Every row is an offline standalone run of 
 
 ### Live mining results
 
-Live MicroPool sessions are a different measurement and are kept apart so they are never read against the table above. Current-job graphs per second include job-switch losses and pool protocol work, so a live rate sits below the standalone rate of the same card.
+Live MicroPool sessions (all run against the original MicroPool) are a different measurement and are kept apart so they are never read against the table above. Current-job graphs per second include job-switch losses and pool protocol work, so a live rate sits below the standalone rate of the same card.
 
 <!-- BENCH-LIVE:START -->
 | GPU | Package | Current-job g/s | Accepted / rejected | Duration | Driver | Avg board power | Efficiency (g/J) |
@@ -93,7 +93,7 @@ Correctness is an entry gate. Benchmarks must be explicitly authorized, bounded 
 
 ## Retained release results
 
-The [README](../README.md) shows one benchmark per operating system. The complete historical RTX 3080 12 GB live MicroPool release results are preserved here and in [Development status](DEVELOPMENT-STATUS.md#hardware-and-performance).
+The [README](../README.md) shows one benchmark per operating system. The complete historical RTX 3080 12 GB live release results, mined to the original MicroPool, are preserved here and in [Development status](DEVELOPMENT-STATUS.md#hardware-and-performance).
 
 | RTX 3080 12G live pool result | Current-job g/s | Accepted / rejected | Duration | Driver |
 |---|---:|---:|---:|---|
@@ -101,7 +101,7 @@ The [README](../README.md) shows one benchmark per operating system. The complet
 | Windows final XWP coin-layer package ([#25 acceptance](https://github.com/TheSummerTriangle/tst-research/issues/24#issuecomment-7669269807)) | 15.51838 | 282 / 0 | 600.127 s | 621.01 |
 | Linux x86_64 ([#27](https://github.com/TheSummerTriangle/tst-miner/pull/27)) | 15.441463 | 145 / 0 | 600.073 s | 620.70.10 |
 
-All three were measured on one GeForce RTX 3080 12 GB mining live to a MicroPool for ten minutes. `g/s` is completed Cuckaroo29s graphs per second, counting current-job work only. The Linux run measured 15.818084 solver starts/s and 342.489 W average board power. These are separate sessions, not a paired Windows-versus-Linux comparison, and TST makes no comparison with other miners. The newest setup and console work has not had a full benchmark campaign.
+All three were measured on one GeForce RTX 3080 12 GB mining live to the original MicroPool for ten minutes. `g/s` is completed Cuckaroo29s graphs per second, counting current-job work only. The Linux run measured 15.818084 solver starts/s and 342.489 W average board power. These are separate sessions, not a paired Windows-versus-Linux comparison, and TST makes no comparison with other miners. The newest setup and console work has not had a full benchmark campaign.
 
 ## Correctness before throughput
 

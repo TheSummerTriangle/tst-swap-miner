@@ -24,7 +24,8 @@ Do not point both at the same node at the same time. If you run them side by sid
 3. For real mining choose **Mainnet**. It is a deliberate opt-in and needs your own synchronized Swap node on the same machine,
    your public receiving address (never a private key or seed), durable storage and a fixed listening port.
    Read the [mainnet deployment guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/MAINNET-DEPLOYMENT.md) first.
-   Submitting found blocks to your node is a separate choice in setup (and a separate server flag). Without it the pool is read-only.
+   Setup asks "Enable mainnet block submission? [Y/n]" and the default is **yes**, so pressing Enter turns submission on. Answer `n` to keep
+   the pool read-only: it then never sends a block to your node. (On the server it is the separate `--live-submit-blocks` flag, off by default.)
 4. Start the pool, then connect the miner as below. The pool's own [documentation](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/README.md)
    covers configuration, the console and updates.
 
