@@ -7,7 +7,7 @@ Last updated 2026-12-19. This page grows one row at a time as more cards are tes
 
 <!-- BENCH-CHARTS:START -->
 <p align="center">
-  <img src="assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.17 (partial); RTX 3090 24 GB 15.99; RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24. RTX 5060 8 GB has no measurement." width="640">
+  <img src="assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.18 (partial); RTX 3090 24 GB 15.99; RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24. RTX 5060 8 GB has no measurement." width="640">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@ Last updated 2026-12-19. This page grows one row at a time as more cards are tes
 |---|---|---:|---:|---:|---:|---:|---|
 | **RTX 5090 32 GB** | Blackwell | 32 GB | 35.87 | 40.19 | 406 W | 0.0825 | Sustained pass |
 | **RTX 5080 16 GB** | Blackwell | 16 GB | 19.95 | 22.13 | 263 W (prelim.) | 0.0703 (prelim.) | Sustained pass; energy preliminary |
-| **RTX 3090 Ti 24 GB** | Ampere | 24 GB | 17.17 | 18.35 | 417 W | 0.0398 | Partial run; not qualified |
+| **RTX 3090 Ti 24 GB** | Ampere | 24 GB | 17.18 | 18.36 | 419 W | 0.0398 | Partial run; not qualified |
 | **RTX 3090 24 GB** | Ampere | 24 GB | 15.99 | 16.84 | 331 W | 0.0455 | Sustained pass |
 | **RTX 4070 12 GB** | Ada Lovelace | 12 GB | 11.15 | 11.63 | 176 W | 0.0614 | Sustained pass |
 | **RTX 3070 8 GB** | Ampere | 8 GB | 9.34 | 9.77 | 206 W | 0.0437 | Sustained pass |
@@ -60,8 +60,8 @@ Statuses: **Sustained pass** is a continuous run of about ten minutes at stock s
 
 ### Notes on individual results
 
-- **RTX 5080.** The sustained run passed. The test host's GPU telemetry had short gaps during that run (the longest was 7.5 seconds), so its energy total is incomplete and is not used. Power and efficiency come from an earlier run of the same card with complete telemetry: 3,712 graphs over about three minutes, at 19.86 g/s. They are preliminary.
-- **RTX 3090 Ti.** Partial: 27 batches (3,456 graphs, about 3.4 minutes) before the card reached the 90 C software safety stop on a thermally limited host. It is not a sustained result and is not qualified. A card with better cooling may do differently.
+- **RTX 5080.** The sustained run passed. The test host's GPU telemetry had short gaps during that run (the longest was 7.5 seconds), so its energy total is incomplete and is not used. Power and efficiency come from an earlier run of the same card with complete telemetry: 3,712 graphs over about three minutes, at 19.86 g/s. They are preliminary. A later five-minute repeat (6,016 graphs) measured 19.79 complete and 22.13 steady g/s with every proof verified, which confirms the rate is repeatable. Its energy coverage was 93.6%, so it does not replace the preliminary figures.
+- **RTX 3090 Ti.** Partial: 30 batches (3,840 graphs, about 3.7 minutes) before the card reached the 90 C software safety stop on a thermally limited host. An earlier attempt on the same host stopped at the same limit at nearly the same rate (17.17 g/s). The host did not allow a power-limit change, so the card ran at its stock limit. It is not a sustained result and is not qualified. A card with better cooling may do differently.
 - **RTX A4000.** The row is a single-GPU result. A separate preliminary experiment with two RTX A4000 cards running independent solver processes reached about 98.7% of twice the single-card rate over 1,280 graphs, but one card hit the 90 C safety stop after roughly 76 seconds. That experiment did not use the multi-GPU coordinator, so it is **not a multi-GPU qualification** and the miner still does not offer multi-GPU mining.
 - **RTX 5060 8 GB.** Not admitted: the miner's 8 GB layout needs 7,168 MiB of usable memory and the test host exposed 7,019 MiB. No graph was run, so whether the card works on a host with its full memory available is undetermined. This is not a finding that the card is incompatible.
 - **RTX 3080 12 GB.** Shown in the live table only. Linux efficiency is 9,266 current-job graphs over 57.09 Wh of board energy in the same session; no matching energy window was retained for Windows. The standalone solver rate of this card has not been measured with the benchmark above, so this card is not in the main table.

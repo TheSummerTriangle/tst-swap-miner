@@ -36,8 +36,8 @@
 <text x="337.3" y="362.0" font-family="Inter, 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#cdd6f4">0.0437</text>
 <text x="24" y="402.0" font-family="Inter, 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#cdd6f4">RTX 3090 Ti 24 GB</text>
 <rect x="214" y="383" width="290" height="26" rx="5" fill="#313244"/>
-<rect x="214" y="383" width="105.0" height="26" rx="5" fill="url(#hatch)"/>
-<text x="327.0" y="402.0" font-family="Inter, 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#cdd6f4">0.0398<tspan font-weight="400" font-size="13" fill="#a6adc8" dx="8">partial</tspan></text>
+<rect x="214" y="383" width="104.8" height="26" rx="5" fill="url(#hatch)"/>
+<text x="326.8" y="402.0" font-family="Inter, 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#cdd6f4">0.0398<tspan font-weight="400" font-size="13" fill="#a6adc8" dx="8">partial</tspan></text>
 <text x="24" y="442.0" font-family="Inter, 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif" font-size="16" fill="#cdd6f4">RTX 3060 Ti 8 GB</text>
 <rect x="214" y="423" width="290" height="26" rx="5" fill="#313244"/>
 <rect x="214" y="423" width="104.6" height="26" rx="5" fill="#89b4fa"/>
