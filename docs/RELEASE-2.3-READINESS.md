@@ -44,6 +44,13 @@ Updated 2026-12-14. Release preparation only; not a public announcement or tag.
 - [ ] Endurance/live evidence for the eventual public candidate.
 - [ ] Decide whether/when to deploy a 2.3 package to the reference host.
 - [ ] Final version/tag and public distribution decision.
+- [ ] Revise the pre-release notices when the first public release is published:
+  the README status note, the INSTALLATION notice and the "has not been published"
+  requirement in `docs/showcase-001/check_showcase.py`; point the Download links at the
+  release assets; replace `docs/assets/showcase/console.png` with a render from the
+  publicly released runtime; refresh the TST Swap MicroPool Early Access note in the README
+  and `docs/MICROPOOL.md` if that product's status has changed. Rehash the build-input
+  inventory in the same change.
 - [ ] Review/merge the dependency PRs and this integration branch in the decided
   order; do not self-merge.
 
