@@ -536,8 +536,8 @@
         },
         {
           "path": "README.md",
-          "sha256": "e8e8ec8120b66346c44b3210cff002ac0ea34b80191e773871282c4e363eab80",
-          "bytes": 9201,
+          "sha256": "0f59caffa6830f25251e1af5e3cfc371fcb578ef610beabbbd7ad696a1aecca1",
+          "bytes": 9183,
           "license": "GPL-3.0-or-later",
           "repo_path": "README.md"
         },

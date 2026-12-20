@@ -7,11 +7,11 @@ Last updated 2026-12-19. This page grows one row at a time as more cards are tes
 
 <!-- BENCH-CHARTS:START -->
 <p align="center">
-  <img src="assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.17 (partial); RTX 3090 24 GB 15.99; RTX 3080 12 GB 15.44 (live, Linux); RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24. RTX 5060 8 GB has no measurement." width="640">
+  <img src="assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.17 (partial); RTX 3090 24 GB 15.99; RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24. RTX 5060 8 GB has no measurement." width="640">
 </p>
 
 <p align="center">
-  <img src="assets/benchmarks/efficiency.svg" alt="Horizontal bar chart of graphs per joule by GPU: RTX 5090 32 GB 0.0825; RTX 5080 16 GB 0.0703 (preliminary); RTX 5060 Ti 16 GB 0.0699; RTX 4070 12 GB 0.0614; RTX A4000 16 GB 0.0590; RTX 3090 24 GB 0.0455; RTX 3080 12 GB 0.0451 (live, Linux); RTX 3070 8 GB 0.0437; RTX 3090 Ti 24 GB 0.0398 (partial); RTX 3060 Ti 8 GB 0.0397. RTX 5060 8 GB has no measurement." width="640">
+  <img src="assets/benchmarks/efficiency.svg" alt="Horizontal bar chart of graphs per joule by GPU: RTX 5090 32 GB 0.0825; RTX 5080 16 GB 0.0703 (preliminary); RTX 5060 Ti 16 GB 0.0699; RTX 4070 12 GB 0.0614; RTX A4000 16 GB 0.0590; RTX 3090 24 GB 0.0455; RTX 3070 8 GB 0.0437; RTX 3090 Ti 24 GB 0.0398 (partial); RTX 3060 Ti 8 GB 0.0397. RTX 5060 8 GB has no measurement." width="640">
 </p>
 <!-- BENCH-CHARTS:END -->
 
@@ -24,8 +24,6 @@ Last updated 2026-12-19. This page grows one row at a time as more cards are tes
 | **RTX 5080 16 GB** | Blackwell | 16 GB | 19.95 | 22.13 | 263 W (prelim.) | 0.0703 (prelim.) | Sustained pass; energy preliminary |
 | **RTX 3090 Ti 24 GB** | Ampere | 24 GB | 17.17 | 18.35 | 417 W | 0.0398 | Partial run; not qualified |
 | **RTX 3090 24 GB** | Ampere | 24 GB | 15.99 | 16.84 | 331 W | 0.0455 | Sustained pass |
-| **RTX 3080 12 GB (Windows, live)** | Ampere | 12 GB | 15.52 | N/A | N/A | N/A | Live mining; qualified (Windows) |
-| **RTX 3080 12 GB (Linux, live)** | Ampere | 12 GB | 15.44 | N/A | 342 W | 0.0451 | Live mining; qualified (Linux) |
 | **RTX 4070 12 GB** | Ada Lovelace | 12 GB | 11.15 | 11.63 | 176 W | 0.0614 | Sustained pass |
 | **RTX 3070 8 GB** | Ampere | 8 GB | 9.34 | 9.77 | 206 W | 0.0437 | Sustained pass |
 | **RTX 5060 Ti 16 GB** | Blackwell | 16 GB | 9.29 | 9.64 | 131 W | 0.0699 | Sustained pass |
@@ -34,7 +32,20 @@ Last updated 2026-12-19. This page grows one row at a time as more cards are tes
 | **RTX 5060 8 GB** | Blackwell | 8 GB | N/A | N/A | N/A | N/A | Not admitted: insufficient VRAM on test host |
 <!-- BENCH-TABLE:END -->
 
-Sorted by complete graphs per second. Standalone rows are sustained 10-minute runs on the same release package; the two RTX 3080 rows are live MicroPool sessions and are **not directly comparable** to them.
+Sorted by complete graphs per second. Every row is an offline standalone run of the same release package under the same method, so rows are directly comparable with one another, within the caveats in the notes below.
+
+### Live mining results
+
+Live MicroPool sessions are a different measurement and are kept apart so they are never read against the table above. Current-job graphs per second include job-switch losses and pool protocol work, so a live rate sits below the standalone rate of the same card.
+
+<!-- BENCH-LIVE:START -->
+| GPU | Package | Current-job g/s | Accepted / rejected | Duration | Driver | Avg board power | Efficiency (g/J) |
+|---|---|---:|---:|---:|---|---:|---:|
+| **RTX 3080 12 GB** | Windows x64 | 15.52 | 282 / 0 | 600 s | 621.01 | N/A | N/A |
+| **RTX 3080 12 GB** | Linux x86_64 | 15.44 | 145 / 0 | 600 s | 620.70.10 | 342 W | 0.0451 |
+<!-- BENCH-LIVE:END -->
+
+Separate ten-minute sessions from the original release qualification, not a paired Windows-versus-Linux comparison. See [retained release results](#retained-release-results).
 
 ### Reading the table
 
@@ -44,7 +55,6 @@ Sorted by complete graphs per second. Standalone rows are sustained 10-minute ru
 | **Steady g/s** | The same count with the first graph of every batch excluded. It shows the solver in motion and is always a little higher. Not measured for live sessions. |
 | **Avg board power** | Mean GPU board power reported by the card over the measurement window. Board power only, not the whole machine. |
 | **Efficiency (g/J)** | Graphs divided by board energy, both taken over the same window. It is not complete g/s divided by average power, because the energy window also covers the short gaps between batches. N/A where no matching window exists. |
-| **Live** | Current-job graphs per second in a real ten-minute MicroPool session. It includes job-switch losses and shares work with the pool protocol, so it sits below the standalone solver rate of the same card. |
 
 Statuses: **Sustained pass** is a continuous run of about ten minutes at stock settings in which every graph matched the golden reference and every proof was verified independently. **Partial** is a shorter run that ended early. **Not admitted** means the miner refused to start the card, so nothing was measured. **Preliminary** marks figures from a shorter or less complete window than the rest.
 
@@ -54,7 +64,7 @@ Statuses: **Sustained pass** is a continuous run of about ten minutes at stock s
 - **RTX 3090 Ti.** Partial: 27 batches (3,456 graphs, about 3.4 minutes) before the card reached the 90 C software safety stop on a thermally limited host. It is not a sustained result and is not qualified. A card with better cooling may do differently.
 - **RTX A4000.** The row is a single-GPU result. A separate preliminary experiment with two RTX A4000 cards running independent solver processes reached about 98.7% of twice the single-card rate over 1,280 graphs, but one card hit the 90 C safety stop after roughly 76 seconds. That experiment did not use the multi-GPU coordinator, so it is **not a multi-GPU qualification** and the miner still does not offer multi-GPU mining.
 - **RTX 5060 8 GB.** Not admitted: the miner's 8 GB layout needs 7,168 MiB of usable memory and the test host exposed 7,019 MiB. No graph was run, so whether the card works on a host with its full memory available is undetermined. This is not a finding that the card is incompatible.
-- **RTX 3080 12 GB.** Live MicroPool results from the original release qualification: Windows 282 accepted / 0 rejected, Linux 145 accepted / 0 rejected, separate ten-minute sessions on drivers 621.01 and 620.70.10. Linux efficiency is 9,266 current-job graphs over 57.09 Wh of board energy in the same session; no matching energy window was retained for Windows. The standalone solver rate of this card has not been measured with the benchmark above.
+- **RTX 3080 12 GB.** Shown in the live table only. Linux efficiency is 9,266 current-job graphs over 57.09 Wh of board energy in the same session; no matching energy window was retained for Windows. The standalone solver rate of this card has not been measured with the benchmark above, so this card is not in the main table.
 - **All standalone rows.** One session per card on a rented single-GPU host, with drivers from the R580 series to 621. CPU, cooling and driver differ from host to host, so expect your own numbers to differ, especially in power and sustained temperature.
 
 ## How these were measured
@@ -73,7 +83,7 @@ Statuses: **Sustained pass** is a continuous run of about ten minutes at stock s
 2. Run `python3 -I docs/benchmarks/make_benchmarks.py`. It redraws both charts and the table above.
 3. Run `python3 -I docs/benchmarks/make_benchmarks.py --check` and `python3 -I docs/showcase-001/check_showcase.py`.
 
-The charts use the Catppuccin Mocha palette on their own dark panel, so they read the same on light and dark GitHub themes. Hatched bars mark preliminary or partial figures; labels repeat the status so it never depends on color alone.
+The charts use the Catppuccin Mocha palette on their own dark panel, so they read the same on light and dark GitHub themes. The charts show the standalone results only. Hatched bars mark preliminary or partial figures; labels repeat the status so it never depends on color alone.
 
 ## Measurement protocol
 

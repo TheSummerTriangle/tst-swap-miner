@@ -90,11 +90,11 @@ See the [console guide](docs/CONSOLE.md).
 
 <!-- BENCH-README:START -->
 <p align="center">
-  <img src="docs/assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.17 (partial); RTX 3090 24 GB 15.99; RTX 3080 12 GB 15.44 (live, Linux); RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24. RTX 5060 8 GB has no measurement." width="640">
+  <img src="docs/assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.17 (partial); RTX 3090 24 GB 15.99; RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24. RTX 5060 8 GB has no measurement." width="640">
 </p>
 <!-- BENCH-README:END -->
 
-Ten GPUs measured, in completed Cuckaroo29s graphs per second (an eleventh was not admitted; see the benchmark page). Each card ran the Linux release package for about ten minutes at stock settings, and every graph was checked against a golden reference. Hatched bars are partial or preliminary. The purple bar is a live mining session, which is a different measurement.
+Nine GPUs measured, in completed Cuckaroo29s graphs per second (a tenth, the RTX 5060 8 GB, was not admitted; see the benchmark page). Each card ran the Linux release package for about ten minutes at stock settings, and every graph was checked against a golden reference. Hatched bars are partial or preliminary. Live mining sessions are a different measurement and are listed separately.
 Energy efficiency, steady rates, status of each card and method: **[Benchmarks](docs/BENCHMARKS.md)**.
 
 **Live mining on an RTX 3080 12 GB**, ten minutes to a [MicroPool](docs/MICROPOOL.md), with the original qualified release packages:

@@ -44,7 +44,7 @@ TAGS = {"partial": "partial", "preliminary": "preliminary", "live": "live, Linux
 LEGEND = {"final": ("Sustained 10-minute run", "solid", BLUE),
           "preliminary": ("Preliminary or partial", "hatch", YELLOW),
           "partial": ("Preliminary or partial", "hatch", YELLOW),
-          "live": ("Live mining (different measurement)", "solid", MAUVE)}
+          }
 
 
 def num(s):
@@ -72,8 +72,7 @@ def name(r):
 
 
 def chart_rows(rows, cfg):
-    got = [r for r in rows if cfg["class_col"] and r[cfg["class_col"]] != "none" and cfg["value"](r) is not None
-           and not (cfg["file"] == "throughput.svg" and r["id"] == "rtx-3080-windows")]
+    got = [r for r in rows if r["measurement"] == "standalone" and r[cfg["class_col"]] != "none" and cfg["value"](r) is not None]
     got.sort(key=lambda r: -cfg["value"](r))
     missing = [r for r in rows if r["measurement"] == "standalone" and cfg["value"](r) is None]
     return got, missing
@@ -153,9 +152,8 @@ def cell(v, fmt, suffix=""):
 def table(rows):
     out = ["| GPU | Architecture | VRAM | Complete g/s | Steady g/s | Avg board power | Efficiency (g/J) | Status |",
            "|---|---|---:|---:|---:|---:|---:|---|"]
-    for r in rows:
-        live = r["measurement"] == "live"
-        label = name(r) + (" (Linux, live)" if r["id"] == "rtx-3080-linux" else " (Windows, live)" if live else "")
+    for r in (r for r in rows if r["measurement"] == "standalone"):
+        label = name(r)
         mark = " (prelim.)" if r["efficiency_class"] == "preliminary" else ""
         pmark = mark
         cmark = ""
@@ -166,6 +164,17 @@ def table(rows):
             cell(r["avg_power_w"], "{:.0f}", " W" + pmark),
             cell(r["g_per_j"], "{:.4f}", mark),
             r["status"]]) + " |")
+    return "\n".join(out)
+
+
+def live_table(rows):
+    out = ["| GPU | Package | Current-job g/s | Accepted / rejected | Duration | Driver | Avg board power | Efficiency (g/J) |",
+           "|---|---|---:|---:|---:|---|---:|---:|"]
+    for r in (r for r in rows if r["measurement"] == "live"):
+        out.append("| " + " | ".join([
+            f"**{name(r)}**", r["os"], cell(r["complete_gps"], "{:.2f}"), f"{r['accepted']} / {r['rejected']}",
+            f"{float(r['duration_s']):.0f} s", r["driver"], cell(r["avg_power_w"], "{:.0f}", " W"),
+            cell(r["g_per_j"], "{:.4f}")]) + " |")
     return "\n".join(out)
 
 
@@ -189,7 +198,7 @@ def main():
     rows = load()
     want = {ASSETS / CHARTS[k]["file"]: svg(rows, CHARTS[k]) for k in CHARTS}
     page = PAGE.read_text(encoding="utf-8")
-    new_page = replace_block(replace_block(page, "BENCH-TABLE", table(rows)), "BENCH-CHARTS", images(rows))
+    new_page = replace_block(replace_block(replace_block(page, "BENCH-TABLE", table(rows)), "BENCH-LIVE", live_table(rows)), "BENCH-CHARTS", images(rows))
     want[PAGE] = new_page
     readme = ROOT / "README.md"
     want[readme] = replace_block(readme.read_text(encoding="utf-8"), "BENCH-README",
