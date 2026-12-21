@@ -5,8 +5,8 @@ TST Swap Miner is a folder you extract. There is no installer, no service and no
 Your settings live in your user profile, outside the folder.
 
 > [!NOTE]
-> The first public release has not been published. These steps apply to a release package once one is
-> available, or to a development package you were given. To build from source instead, see [Build and verify](BUILD-RELEASE.md).
+> The first Early Access release is published. These steps apply to the published package; to build
+> from source instead, see [Build and verify](BUILD-RELEASE.md).
 
 **On this page:** [Requirements](#requirements) · [Download](#download) · [Verify the download](#verify-the-download) ·
 [Extract](#extract) · [Update](#update) · [Remove](#remove)

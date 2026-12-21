@@ -115,7 +115,7 @@ rules = [
     (r"(?i)\b(fastest|best|highest[- ]performing|outperform\w*|faster than|beats?)\b", "superiority wording"),
     (r"(?i)\bsupports? (all|every|any) (nvidia|gpu)", "unqualified hardware claim"),
     (r"(?i)\b(works? with|compatible with) (all|any|every) (public )?pools?", "unqualified pool claim"),
-    (r"releases/(?:latest/)?download|releases/tag/", "direct release-asset or tag link before publication"),
+    (r"releases/latest/download", "unversioned latest release-asset link"),
     (r"(?i)\broadmap\b", "public roadmap reference"),
     (r"(?i)TODO|FIXME|lorem ipsum", "placeholder text"),
     (r"(?i)public pools? (has|have) not been qualified|not yet been verified in a native", "retired disclaimer"),
@@ -126,7 +126,7 @@ rules = [
 for f, text in every.items():
     body = text if f.name != "README.md" or f.parent != ROOT else text
     for pat, why in rules:
-        if f.name == "GITHUB-SETTINGS.md" and why in ("public roadmap reference", "direct release-asset or tag link before publication", "badge"):
+        if f.name == "GITHUB-SETTINGS.md" and why in ("public roadmap reference", "unversioned latest release-asset link", "badge"):
             continue
         if f.name == "README.md" and f.parent.name == "showcase-001" and why in ("public roadmap reference", "badge"):
             continue
@@ -134,7 +134,7 @@ for f, text in every.items():
             fails.append(f"{f.relative_to(ROOT)}: {why}: {m.group(0)!r}")
 required = [
     (r"(?i)zero developer fee", "zero-fee statement"), (r"GPL-3\.0-or-later", "license"),
-    (r"RTX 3080", "qualified hardware"), (r"(?i)has not been published", "pre-release disclosure"),
+    (r"RTX 3080", "qualified hardware"), (r"(?i)Early Access release is published", "published-release disclosure"),
     (r"R580", "driver requirement"), (r"glibc 2\.35", "glibc requirement"),
     (r"(?i)no comparison with other miners", "no-comparison statement"),
     (r"(?i)played through natively on the reference RTX 3080", "Windows playtest statement"),
@@ -142,8 +142,13 @@ required = [
     (r"(?i)not involved|no GPU, pool or wallet", "console image provenance"),
     (r"docs/INSTALLATION\.md", "installation link"), (r"docs/MICROPOOL\.md", "MicroPool link"),
     (r"(?i)tst-(swap-)?miner-win64\.zip", "Windows package name"), (r"(?i)tst-(swap-)?miner-linux-x86_64\.tar\.zst", "Linux package name"),
-    (re.escape("Early Access — Coming Soon"), "Early Access Coming Soon label"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases"), "general Releases link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst"), "Linux direct download"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip"), "Windows direct download"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/SHA256SUMS"), "checksum link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/corresponding-source.manifest.json"), "source manifest link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/build-receipt.json"), "build receipt link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-miner-corresponding-source.tar.zst"), "corresponding source link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access"), "release page link"),
     (r"(?i)2\.3\.0-early-access", "Early Access version"),
 ]
 for pat, what in required:
