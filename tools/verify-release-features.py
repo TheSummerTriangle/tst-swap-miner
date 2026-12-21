@@ -57,7 +57,7 @@ def read_windows(package):
         for name in BINARIES:
             member = name + ".exe"
             if member in names:
-                found[member] = archive.read(member)
+                found[name] = archive.read(member)
         return found
 
 
