@@ -590,6 +590,24 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
                 if (context.guardian_limits[limit])
                     bg.field(names[limit], fmt_temperature(std::optional<double>(context.guardian_limits[limit]),
                                                           context.unicode), green);
+            if (yyjson_is_obj(guardian)) {
+                if (auto* vram = object_field(guardian, "vram_protection"); vram) {
+                    const auto state = text_field(vram, "state");
+                    const auto mode = text_field(vram, "mode");
+                    const auto reason = text_field(vram, "reason");
+                    const auto limit = count_field(vram, "limit_c");
+                    if (state == "armed" && limit && *limit) {
+                        std::string value = fmt_temperature(std::optional<double>(*limit), context.unicode);
+                        if (mode == "auto") value += " (auto)";
+                        bg.field("Guard VRAM", value, green);
+                    } else if (state != "checking" && !state.empty()) {
+                        std::string value = state == "unsupported" ? "Unsupported" :
+                            state == "stale" ? "Stale" : state == "unavailable" ? "Unavailable" : state;
+                        if (!reason.empty()) value += " (" + reason + ")";
+                        bg.field("Guard VRAM", value, yellow);
+                    }
+                }
+            }
         }
         if (slowdown) bg.field("Driver limit", fmt_temperature(slowdown, context.unicode), overlay);
         if (const auto mem_limit = number_field(device, "memory_max_temperature_c"))
@@ -1110,6 +1128,40 @@ Block network_panel(yyjson_val* worker, yyjson_val* session, yyjson_val* watchdo
         } else {
             out.field("Guardian", context.guardian_enabled ? "Unavailable" : "Disabled",
                       context.guardian_enabled ? yellow : overlay);
+        }
+        if (yyjson_is_obj(guardian)) {
+            if (auto* vram = object_field(guardian, "vram_protection"); vram) {
+                const auto state = text_field(vram, "state");
+                const auto mode = text_field(vram, "mode");
+                const auto reason = text_field(vram, "reason");
+                const auto limit = count_field(vram, "limit_c");
+                std::string label;
+                std::string_view tone = yellow;
+                if (state == "armed") {
+                    label = "Armed";
+                    if (limit && *limit) label += " " + std::to_string(*limit) + " C";
+                    if (!mode.empty()) label += " (" + mode + ")";
+                    tone = green;
+                } else if (state == "checking") {
+                    label = "Checking";
+                } else {
+                    label = state.empty() ? "Unavailable" : state;
+                    if (!reason.empty()) label += " (" + reason + ")";
+                }
+                out.field_wrapped("VRAM guard", label, tone);
+            }
+        }
+        if (auto* health = object_field(worker, "productive_health"); health) {
+            const auto state = text_field(health, "state");
+            const auto label = state == "recovery_required" ? "Recovery required" :
+                state == "recovery_failed" ? "Recovery failed" :
+                state == "degraded" ? "Degraded" : state == "recovering" ? "Recovering" :
+                state == "mining" ? "Mining" : "Starting";
+            out.field("Productive", label, state == "recovery_required" || state == "recovery_failed" ? red : state == "mining" ? green : yellow);
+            const auto retries = count_field(health, "solver_retries");
+            const auto fallbacks = count_field(health, "solver_fallbacks");
+            if ((retries && *retries) || (fallbacks && *fallbacks))
+                out.field("Solver retries", fmt_count(retries) + " / " + fmt_count(fallbacks) + " recovered", yellow);
         }
         if (yyjson_is_obj(watchdog)) {
             const bool enabled = bool_field(watchdog, "enabled");

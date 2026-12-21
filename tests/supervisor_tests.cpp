@@ -20,6 +20,18 @@ int worker(int argc, char** argv) {
     const std::string path(argv[2]);
     if (mode == "config") return 2;
     if (mode == "fault") return 4;
+    if (mode == "productive_failure") return 7;
+    if (mode == "productive_recover_once") {
+        if (!std::filesystem::exists(path + ".recovered")) {
+            std::ofstream(path + ".recovered").close();
+            return 7;
+        }
+        return 0;
+    }
+    if (mode == "slow_fallback_heartbeat") {
+        for (unsigned i = 0; i < 10; ++i) { heartbeat(path); std::this_thread::sleep_for(100ms); }
+        return 0;
+    }
     if (mode == "recover") {
         if (!std::filesystem::exists(path + ".hung")) {
             std::ofstream(path + ".hung").close();
@@ -70,7 +82,60 @@ int main(int argc, char** argv) {
         policy.backoff_initial_ms = 10;
         policy.backoff_max_ms = 20;
 
-        auto outcome = run({exe, "recover", path}, path, {}, "--duration-ms", policy);
+        policy.timeout_ms = 350;
+        auto outcome = run({exe, "slow_fallback_heartbeat", path}, path, {}, "--duration-ms", policy);
+        check(outcome.exit_code == 0 && outcome.hangs == 0 && outcome.restarts == 0,
+              "regular heartbeat must satisfy legacy liveness watchdog even during degraded work");
+        if (argc == 2 && std::string_view(argv[1]) == "--legacy-heartbeat-probe") {
+            std::filesystem::remove_all(root);
+            std::cout << "PASS: slow fallback heartbeat satisfied watchdog without restart\n";
+            return 0;
+        }
+        // Sustained degradation requests bounded solver reinitialization with
+        // a cooldown; repeated failure stops safely without a restart storm.
+        policy.max_solver_recoveries = 2;
+        policy.solver_recovery_cooldown_initial_ms = 5;
+        policy.solver_recovery_cooldown_max_ms = 10;
+        std::vector<std::string> recovery_events;
+        const auto base_log = policy.log;
+        policy.log = [&](std::string_view event) {
+            recovery_events.emplace_back(event);
+            if (base_log) base_log(event);
+        };
+        outcome = run({exe, "productive_failure", path}, path, {}, "--duration-ms", policy);
+        check(outcome.exit_code == 7 && outcome.reason == "solver_recovery_failed" &&
+              outcome.recoveries == 2 && outcome.restarts == 2,
+              "sustained solver failure must exhaust bounded recovery and stop");
+        std::size_t recovery_logs = 0, failure_logs = 0;
+        for (const auto& event : recovery_events) {
+            if (event.find("\"action\":\"solver_recovery\"") != std::string::npos) ++recovery_logs;
+            if (event.find("\"action\":\"recovery_failed\"") != std::string::npos) ++failure_logs;
+        }
+        check(recovery_logs == 2 && failure_logs == 1,
+              "solver recovery diagnostics missing attempt or terminal event");
+        std::error_code ignored_path;
+        std::filesystem::remove(path + ".recovered", ignored_path);
+        outcome = run({exe, "productive_recover_once", path}, path, {}, "--duration-ms", policy);
+        check(outcome.exit_code == 0 && outcome.recoveries == 1 && outcome.restarts == 1,
+              "successful solver reinitialization did not preserve the session");
+        // Guardian thermal/safety gates still take precedence after a solver
+        // recovery request; no replacement worker may spawn while stopped.
+        std::filesystem::remove(path + ".recovered", ignored_path);
+        unsigned recovery_stops = 0;
+        policy.worker_stopped = [&](int code) { if (code == 7) ++recovery_stops; };
+        policy.gate = [&](bool running) -> Gate {
+            if (!running && recovery_stops) return {Action::stop, "memory_junction_hot", 5};
+            return {};
+        };
+        outcome = run({exe, "productive_recover_once", path}, path, {}, "--duration-ms", policy);
+        check(outcome.reason == "memory_junction_hot" && outcome.exit_code == 5 &&
+              outcome.recoveries == 1 && outcome.restarts == 0,
+              "solver recovery bypassed Guardian thermal stop");
+        policy.gate = {};
+        policy.worker_stopped = {};
+        policy.log = base_log;
+        policy.timeout_ms = 1000;
+        outcome = run({exe, "recover", path}, path, {}, "--duration-ms", policy);
         check(outcome.exit_code == 0 && outcome.restarts == 1 && outcome.hangs == 1,
               "hung unlimited worker was not restarted without a duration");
 

@@ -529,7 +529,7 @@ Result run(Options options, std::stop_token external_stop) {
             auto state = std::make_unique<GuardianState>();
             state->device_id = "cuda:" + selected.gpu->uuid;
             state->monitor = std::make_unique<console::BoardMonitor>(
-                selected.gpu->pci, true, std::chrono::milliseconds(500), false);
+                selected.gpu->pci, true, std::chrono::milliseconds(500), true);
             state->gate = std::make_unique<guardian::ThermalGate>(per);
             guardians.push_back(std::move(state));
         }

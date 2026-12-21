@@ -9,31 +9,54 @@
 
 namespace tst::guardian {
 using Clock = std::chrono::steady_clock;
+// Conservative default for qualified GDDR6X memory-junction telemetry (spec
+// limit is typically 110 C). Explicit configuration overrides this value.
+inline constexpr unsigned default_memory_junction_c = 95;
+
 struct Options {
     std::filesystem::path directory;
     std::string pci;
-    // Core, hotspot, memory. Zero disables an individual limit.
+    // Core, hotspot, NVML memory. Zero disables an individual limit.
     std::array<unsigned, 3> limits{};
+    // Zero enables automatic VRAM-junction protection when reliable qualified
+    // telemetry is available; 30..120 configures an explicit threshold.
+    unsigned memory_junction_c = 0;
     unsigned hysteresis = 5;
     unsigned minimum_gps = 0;
     std::optional<unsigned> graph_limit, share_limit;
     bool thermal() const;
+    bool memory_junction_auto() const { return memory_junction_c == 0; }
     void validate() const;
+};
+
+struct VramProtectionStatus {
+    std::string state = "checking";  // checking, armed, unsupported, unavailable, stale
+    std::string mode = "auto";       // auto or configured
+    unsigned limit_c = 0;
+    std::string sensor;
+    std::string qualification;
+    std::string reason;
 };
 
 class ThermalGate {
 public:
     explicit ThermalGate(Options options);
     supervisor::Gate check(const console::BoardSample&, Clock::time_point now);
+    const VramProtectionStatus& vram_protection() const { return vram_; }
 private:
     Options options_;
     bool cooling_ = false;
+    bool junction_armed_ = false;
     std::optional<Clock::time_point> missing_since_, cool_since_;
+    VramProtectionStatus vram_;
 };
 
 struct Snapshot {
     std::uint64_t elapsed_ms = 0, graphs = 0, graphs_started = 0, submissions = 0, accepted = 0, rejected = 0, stale = 0;
     std::uint64_t pool_failures = 0, reconnects = 0, timeouts = 0, lost = 0;
+    std::uint64_t solver_retries = 0, solver_fallbacks = 0;
+    unsigned solver_fault_mask = 0;
+    std::string productive_state;
     bool mining = false;
     std::string reason;
     void add(const Snapshot& counters);

@@ -444,6 +444,13 @@ std::string json(const Snapshot& s) {
     out.count(graph_counts, "useful_current_job", stats.useful_graphs_completed);
     out.count(graph_counts, "stale_completed", stats.switched_graphs_completed);
     out.count(graph_counts, "discarded", stats.switched_graphs_dropped);
+    auto* health = out.object(out.root, "productive_health");
+    out.string(health, "state", stratum::productive_state_name(stats.productive_health.state));
+    out.string(health, "reason", stats.productive_health.reason);
+    out.count(health, "solver_retries", stats.solver_retries);
+    out.count(health, "solver_fallbacks", stats.solver_fallbacks);
+    out.count(health, "fault_mask", stats.solver_fault_mask);
+    out.number(health, "reference_gps", stats.productive_health.reference_gps);
 
     auto* lost = out.object(out.root, "job_switch");
     out.count(lost, "replacements", stats.replacements);
@@ -1390,7 +1397,19 @@ void Store::event(std::string_view frame) {
     auto& status = impl_->state;
     if (event == "watchdog" && action == "hang") ++status.hangs;
     if (event == "watchdog" && action == "restart") status.state = "backoff";
+    if (event == "watchdog" && action == "solver_recovery") status.state = "recovering";
+    if (event == "watchdog" && action == "recovery_failed") status.state = "stopped";
     if (event != "guardian") return;
+    if (action == "vram_protection") {
+        status.vram_state = std::string(field(root, "state"));
+        status.vram_mode = std::string(field(root, "mode"));
+        status.vram_sensor = std::string(field(root, "sensor"));
+        status.vram_qualification = std::string(field(root, "qualification"));
+        status.vram_reason = std::string(field(root, "reason"));
+        auto* limit = yyjson_obj_get(root, "limit_c");
+        if (yyjson_is_uint(limit)) status.vram_limit_c = static_cast<unsigned>(yyjson_get_uint(limit));
+        return;
+    }
     if (action == "performance_degraded") status.performance_degraded = true;
     if (action == "performance_recovered" || action == "worker_exit") status.performance_degraded = false;
     if (action == "pause" || action == "resume" || action == "stop" || action == "exit") {
@@ -1528,6 +1547,13 @@ std::string Store::response(const std::filesystem::path& worker_file) const {
     out.string(guardian, "state", state.guardian_state);
     out.string(guardian, "reason", state.guardian_reason);
     yyjson_mut_obj_add_bool(out.doc.get(), guardian, "performance_degraded", state.performance_degraded);
+    auto* vram = out.object(guardian, "vram_protection");
+    out.string(vram, "state", state.vram_state);
+    out.string(vram, "mode", state.vram_mode);
+    out.count(vram, "limit_c", state.vram_limit_c);
+    out.string(vram, "sensor", state.vram_sensor);
+    out.string(vram, "qualification", state.vram_qualification);
+    out.string(vram, "reason", state.vram_reason);
     if (yyjson_is_obj(worker_root))
         yyjson_mut_obj_add_val(out.doc.get(), out.root, "worker", yyjson_val_mut_copy(out.doc.get(), worker_root));
     else yyjson_mut_obj_add_null(out.doc.get(), out.root, "worker");

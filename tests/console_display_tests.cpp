@@ -1210,6 +1210,21 @@ int main(int argc, char** argv) {
             display.event(R"({"event":"share_result","id":"2","outcome":"rejected","submit_ms":1})");
         });
         check(rejected.find("REJECT") != std::string::npos, "rejected shares remain visible");
+        const auto recovery_events = capture([&] {
+            Display display(options(), Startup{}, true);
+            display.event(R"({"event":"guardian","action":"vram_protection","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");
+            display.event(R"({"event":"watchdog","action":"solver_recovery","attempt":1,"max_attempts":2,"cooldown_ms":5000,"reason":"productive_health_failed"})");
+            display.event(R"({"event":"watchdog","action":"recovery_failed","reason":"solver_recovery_failed","attempts":2})");
+            display.event(R"({"event":"guardian","action":"vram_protection","state":"stale","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"memory_junction_stale"})");
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        });
+        check(recovery_events.find("VRAM protection") != std::string::npos &&
+              recovery_events.find("auto armed") != std::string::npos &&
+              recovery_events.find("95 C") != std::string::npos &&
+              recovery_events.find("Solver recovery") != std::string::npos &&
+              recovery_events.find("Recovery failed") != std::string::npos &&
+              recovery_events.find("stale") != std::string::npos,
+              "VRAM protection or solver recovery events missing from Mocha console");
         const auto state_path = std::filesystem::temp_directory_path() /
             ("tst-console-state-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         {
@@ -1267,7 +1282,9 @@ int main(int argc, char** argv) {
               "accepted":2,"rejected":1,"stale":1,"lost":0,"submissions":4,
               "energy_joules":3600000,"energy_complete":true}},
           "watchdog":{"enabled":true,"restarts":1,"hangs":0},
-          "guardian":{"state":"armed","reason":"thermal_ok","performance_degraded":false},
+          "guardian":{"state":"armed","reason":"thermal_ok","performance_degraded":false,
+            "vram_protection":{"state":"armed","mode":"auto","limit_c":95,
+              "sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"}},
           "worker":{"shares":{"accepted":2,"rejected":1,"stale":1,"lost":0,"submitted":4,"verified_solutions":5},
             "pool":{"state":"active","last_share_round_trip_ms":42,"endpoint_index":0,
                     "connections":1,"reconnects":0,"failovers":0,"failures":0,"timeouts":0,
@@ -1353,6 +1370,11 @@ int main(int argc, char** argv) {
                 check(owner.find(field) == std::string::npos && owner_energy.find(field) != std::string::npos,
                       "detailed energy measurement was duplicated in G or missing from E");
             }
+            const auto auto_vram = flatten_colored(render_panel('G', enriched, panel_context, options()), false);
+            check(auto_vram.find("Guard VRAM") != std::string::npos &&
+                  auto_vram.find("95") != std::string::npos &&
+                  auto_vram.find("(auto)") != std::string::npos,
+                  "GPU panel omitted automatic VRAM guard status");
             panel_context.guardian_limits = {80, 0, 95};
             const auto protected_memory = flatten_colored(render_panel('G', preview_envelope(1, "owner"), panel_context, options()), false);
             check(protected_memory.find("Memory temp") != std::string::npos &&
@@ -1418,6 +1440,8 @@ int main(int argc, char** argv) {
         check(network_panel.find("Pool") != std::string::npos &&
               network_panel.find("Height") != std::string::npos &&
               network_panel.find("12346") != std::string::npos &&
+              network_panel.find("VRAM guard") != std::string::npos &&
+              network_panel.find("Armed 95 C (auto)") != std::string::npos &&
               network_panel.find("Candidates") != std::string::npos &&
               network_panel.find("Unavailable") != std::string::npos &&
               network_panel.find("block candidates are unavailable") != std::string::npos,

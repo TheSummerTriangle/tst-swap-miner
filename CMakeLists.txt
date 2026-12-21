@@ -354,6 +354,16 @@ if(BUILD_TESTING)
     target_link_libraries(tst-supervisor-tests PRIVATE tst_stratum)
     add_test(NAME watchdog-supervisor COMMAND tst-supervisor-tests)
     set_tests_properties(watchdog-supervisor PROPERTIES TIMEOUT 30)
+    add_executable(tst-productive-health-tests tests/productive_health_tests.cpp)
+    target_link_libraries(tst-productive-health-tests PRIVATE tst_stratum)
+    add_test(NAME productive-health COMMAND tst-productive-health-tests)
+    set_tests_properties(productive-health PROPERTIES TIMEOUT 30)
+    if(NOT WIN32 AND Python3_Interpreter_FOUND)
+        add_test(NAME seeda-fault-lifecycle COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_seeda_fault_lifecycle.py
+            --compiler ${CMAKE_CXX_COMPILER})
+        set_tests_properties(seeda-fault-lifecycle PROPERTIES TIMEOUT 180)
+    endif()
     add_executable(tst-guardian-tests tests/guardian_tests.cpp src/cli/guardian.cpp src/cli/pool_telemetry.cpp src/cli/energy_accounting.cpp src/cli/aurel_thermal.cpp src/cli/aurel_installer.cpp src/cli/sha256.cpp)
     target_include_directories(tst-guardian-tests PRIVATE src/cli)
     target_link_libraries(tst-guardian-tests PRIVATE tst_stratum tst_yyjson ${CMAKE_DL_LIBS})
@@ -703,7 +713,7 @@ if(BUILD_TESTING)
         solver-reference synthetic-positive-regression cuda-solver-host
         cuda-backend-interface cuda-info-help cuda-disabled-cli cuda-solver-cli
         stratum-protocol constellation-ownership constellation-c2
-        observatory-model cpu-worker-options watchdog-supervisor
+        observatory-model productive-health cpu-worker-options watchdog-supervisor
         guardian-protection configuration-schema persistent-statistics
         observatory-history observatory-coordinator keyboard-controls
         console-display selftest-fixtures setup-wizard-model
@@ -721,7 +731,7 @@ if(BUILD_TESTING)
         sentinel-fuzz consensus-differential authoritative-positive-fixtures
         solver-reference synthetic-positive-regression stratum-protocol
         constellation-ownership constellation-c2 observatory-model
-        cpu-worker-options watchdog-supervisor guardian-protection
+        cpu-worker-options watchdog-supervisor productive-health guardian-protection
         configuration-schema persistent-statistics observatory-history
         observatory-coordinator keyboard-controls console-display
         selftest-fixtures setup-wizard-model diagnostics-redaction

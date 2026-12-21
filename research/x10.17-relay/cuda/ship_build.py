@@ -118,6 +118,7 @@ ANCHORS = {
     ROOT / "source" / "rp042_trc_schedule.h": "0b001cb6ca7a8cbacdb40b3f861b5b7a2dc11851796c1b17672ef4e5d5821eac",
     ROOT / "source" / "rp042_seeda_kernel.orig.cu": "1258a0e80f9ab9d1a9f6c7f6cc7d21600f8e2533df5010a3de96c8b8e6414def",
     ROOT / "source" / "rp044_seeda_tu.cu": "748e3e4b20a3b167bfe9f63f00c53e7c4ac8c7fdded0ee268a946f6dcff61d95",
+    ROOT / "source" / "rp044_seeda_checked_tu.cu": "f03cf26853f05555dff8c4ff47fe6d04df4dd924795f3805638dea10ed4b5b88",
     ROOT / "source" / "rp043_msvc_compat.h": "c362991042215c6669b66fbd1a8d998caf6fa19b1100129681e1eb5f88f5bf3f",
     ROOT / "source" / "x10_cycle_search.padfix.h": "6dececef8f1331fb6286384f29ebcf438a68265aca818929dc720e859d3425b5",
     ROOT / "build" / "CMakeLists.rp047.txt": "e9950df630a7ff939baa815a9a1167bccc19aabd4b048db413d3e3a65a09b275",
@@ -203,7 +204,7 @@ POOL_REPO_INPUTS = (
     "src/stratum/supervisor.cpp", "src/stratum/swap_pool_dialect.cpp",
     "src/stratum/pool_dialect.hpp", "src/stratum/coin_plugin.cpp",
     "src/consensus/coin.cpp",
-    "include/tst/stratum.hpp", "include/tst/supervisor.hpp",
+    "include/tst/stratum.hpp", "include/tst/supervisor.hpp", "include/tst/productive_health.hpp",
     "include/tst/constellation.hpp", "include/tst/constellation_c2.hpp",
     "include/tst/constellation_worker.hpp", "include/tst/device_selection.hpp",
     "include/tst/config.hpp", "include/tst/cli_contract.hpp",
@@ -344,7 +345,7 @@ def reference_bytes(kind, name):
     return path.read_bytes()
 
 
-def stage_sources(m, tag, alias_trim, build, current_sources=False, relax_pins=False):
+def stage_sources(m, tag, alias_trim, build, current_sources=False, relax_pins=False, live_pool=False):
     if TARI is None:
         raise SystemExit("TARI base input was not staged")
     tari_mean = TARI / "mean_c29.cu"
@@ -364,11 +365,18 @@ def stage_sources(m, tag, alias_trim, build, current_sources=False, relax_pins=F
         name = "swap_sm86.relay.cu"
         if not current_sources:
             (src / name).write_bytes(reference_bytes("track-a", name))
+            if not live_pool:
+                name = "mean_c29.relay.cu"
+                (src / name).write_bytes(reference_bytes("track-a", name))
     else:
         for name in DSHIP2_SOURCES:
             (src / name).write_bytes(reference_bytes("dship2", name))
     (src / "tail_pipeline.hpp").write_bytes(reference_bytes("track-a", "tail_pipeline.hpp"))
-    pins = TRACK_A_SOURCES if alias_trim else DSHIP2_SOURCES
+    pins = dict(TRACK_A_SOURCES if alias_trim else DSHIP2_SOURCES)
+    if live_pool:
+        pins["mean_c29.relay.cu"] = "f57ca136bc43dce476bb063215017dc6130b649e7d3175be319fff4372cd0b80"
+        if current_sources:
+            pins["mean_c29.mem8.relay.cu"] = "5d9c53d139ed9a85f64d6de33b0ac34db8c10717bcd0ba08e3ef2a67fb550c7e"
     for name, want in pins.items():
         path = src / name
         got = sha(path) if path.exists() else None
@@ -520,11 +528,15 @@ def build_variant(m, tag, alias_trim, schedule, src, stage, mem8=False, forced_c
             shutil.copyfile(src / name, tari / name)
     for name, dest in RP047_SOURCES:
         shutil.copyfile(ROOT / "source" / name, tari / dest)
+    seeda_tu = "rp044_seeda_tu.cu"
+    if is_pool_target(tag) or mem8:
+        seeda_tu = "rp044_seeda_checked_tu.cu"
+        shutil.copyfile(ROOT / "source" / seeda_tu, tari / seeda_tu)
     bdir.mkdir(parents=True)
     cfg = ["cmake", "-G", "NMake Makefiles", "-DCMAKE_BUILD_TYPE=Release",
            "-DCMAKE_EXE_LINKER_FLAGS=/machine:x64 /Brepro",
            "-DRP044_WS=%s" % (stage / "ws"), "-DRP044_TARI=%s" % tari,
-           "-DRP044_SEEDA_TU=%s" % (tari / "rp044_seeda_tu.cu"),
+           "-DRP044_SEEDA_TU=%s" % (tari / seeda_tu),
            "-DRP044_S=%d" % GEOMETRY["s"], "-DRP044_TPB=%d" % GEOMETRY["tpb"],
            "-DRP044_BPSM=%d" % GEOMETRY["bpsm"],
            "-DRP044_CAP=%s" % ("ON" if GEOMETRY["cap"] else "OFF"),
@@ -674,7 +686,7 @@ def build_ship(args, stage):
     mem8_build = tag.startswith("mem8")
     exploratory = getattr(args, "exploratory_arm", False)
     src = stage_sources(m, "track-a" if tag == "pool" else tag, alias_trim, build,
-                        current_sources=mem8_build, relax_pins=exploratory)
+                        current_sources=mem8_build, relax_pins=exploratory, live_pool=is_pool_target(tag))
     b1 &= all(v["ok"] for v in m["sources"].values())
     b1 &= check_alias_reduction(m)
     b1 &= prepare_ws(m, stage / "ws", current_sources=mem8_build, relax_pins=exploratory)

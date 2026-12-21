@@ -12,10 +12,11 @@ sensor coverage remains per-device qualification.
 
 ## Purpose and boundary
 
-Aurel supplements NVML with optional display-only NVIDIA NVAPI hotspot and
-memory-junction readings. It is never a Guardian authority and never replaces
-NVML or board-energy accounting. Missing/unsupported Aurel telemetry never
-prevents NVML telemetry, Guardian or mining from operating.
+Aurel supplements NVML with optional NVIDIA NVAPI hotspot and
+memory-junction readings. Reliable qualified memory-junction telemetry can arm
+Guardian's automatic VRAM protection; other readings remain display-only. It
+never replaces NVML or board-energy accounting. Missing/unsupported Aurel
+telemetry never prevents NVML telemetry, Guardian or mining from operating.
 
 The installer helper is shipped with TST Swap Miner. **No NVIDIA driver, binary or
 proprietary library is redistributed in the repository or release package.**
@@ -359,7 +360,8 @@ After installation the provider probes the actual capability mask and mapped
 channels. Unsupported devices, unknown architectures, Ada/Blackwell without a
 qualified mapping, community drivers and unavailable sensors are reported as
 unsupported/display-only; TST does not assume the reference host Ampere channel mappings
-apply to other cards. Guardian remains NVML-only and unchanged.
+apply to other cards. Guardian uses its NVML sensors plus reliable qualified
+memory-junction telemetry for automatic VRAM protection.
 
 ## Troubleshooting
 

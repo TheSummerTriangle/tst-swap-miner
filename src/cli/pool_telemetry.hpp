@@ -181,7 +181,9 @@ struct GuardianThermalCoverage {
     bool core = false;
     bool hotspot = false;
     bool memory = false;
-    bool any() const { return core || hotspot || memory; }
+    bool memory_junction = false;
+    std::string memory_junction_reason;
+    bool any() const { return core || hotspot || memory || memory_junction; }
 };
 
 GuardianThermalCoverage probe_guardian_thermal(std::string pci);

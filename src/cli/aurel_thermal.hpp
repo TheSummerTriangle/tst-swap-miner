@@ -3,9 +3,10 @@
 //
 // Optional native Aurel thermal provider. Windows uses the NVIDIA system
 // nvapi64.dll; Linux uses the official libnvidia-api.so.1 through a trusted
-// absolute path. All values are display-only and capability-gated. The
-// provider is derived from the physically qualified OBS-003D/L1/L2/L3 research
-// kit and is not used by Guardian.
+// absolute path. Values are read-only and capability-gated. The provider is
+// derived from the physically qualified OBS-003D/L1/L2/L3 research kit;
+// Guardian may use reliably qualified memory-junction telemetry for automatic
+// VRAM protection while hotspot and unqualified readings stay display-only.
 #pragma once
 
 #include <chrono>

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 TST Miner contributors
 #pragma once
 #include "tst/solver.hpp"
+#include "tst/productive_health.hpp"
 #include "tst/coin_registry.hpp"
 #include <functional>
 #include <memory>
@@ -16,6 +17,9 @@ struct AuthenticationError : std::runtime_error { using std::runtime_error::runt
 // A GPU/solver-pipeline failure. The release supervisor restarts the child on
 // this exit path; configuration and protocol failures are not retried here.
 struct SolverFault : std::runtime_error { using std::runtime_error::runtime_error; };
+// Terminal productive-health exhaustion: retain diagnostic evidence and stop
+// instead of using the ordinary crash-restart budget.
+struct ProductiveFault : SolverFault { using SolverFault::SolverFault; };
 struct WireId { std::string text; bool numeric = false; bool operator==(const WireId&) const = default; };
 struct PoolEndpoint {
     std::string host;
@@ -49,6 +53,9 @@ struct Statistics {
     std::uint64_t graphs_superseded = 0, graphs_superseded_completed = 0;
     std::uint64_t solver_graphs_completed = 0, useful_graphs_completed = 0;
     std::uint64_t switched_graphs_dropped = 0, switched_graphs_completed = 0;
+    std::uint64_t solver_retries = 0, solver_fallbacks = 0;
+    unsigned solver_fault_mask = 0;
+    ProductiveDecision productive_health;
     std::optional<std::uint64_t> share_latency_ms;
     double superseded_trim_seconds = 0, superseded_search_seconds = 0, superseded_recovery_seconds = 0;
 };
@@ -168,6 +175,9 @@ struct PoolHooks {
     PublishGraph publish;
     DropGraph drop;
     IsCurrentGraph is_current;
+    // Called by the ordered solver owner at fallback start and completion.
+    // Kept outside solver::Result to preserve the pinned V2 workspace ABI.
+    std::function<void(unsigned fault_mask, bool completed)> recovery;
 };
 using PoolPipeline = std::function<void(const PoolHooks&, std::optional<unsigned>, std::stop_token)>;
 Report run_pool(const RunConfig& config, const PoolPipeline& pipeline, std::stop_token stop = {});

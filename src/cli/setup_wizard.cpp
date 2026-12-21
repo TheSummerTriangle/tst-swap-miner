@@ -869,7 +869,7 @@ void detect_guardian_coverage(State& state) {
         // The existing multi-GPU Guardian applies the same thermal limits to
         // every selected device, so recommend only their shared readable sensors.
         state.recommended_pci = plan.devices.front().gpu->pci;
-        state.recommended_coverage = {true, true, true};
+        state.recommended_coverage = {true, true, true, true};
         state.guardian_device_matches = limits.pci.empty();
         for (const auto& device : plan.devices) {
             const auto& pci = device.gpu->pci;
@@ -881,6 +881,7 @@ void detect_guardian_coverage(State& state) {
             state.recommended_coverage.core &= coverage.core;
             state.recommended_coverage.hotspot &= coverage.hotspot;
             state.recommended_coverage.memory &= coverage.memory;
+            state.recommended_coverage.memory_junction &= coverage.memory_junction;
         }
         state.guardian_coverage = state.guardian_device_matches ? state.recommended_coverage : GuardianThermalCoverage{};
     } else {
@@ -1043,7 +1044,8 @@ bool guardian_conflict(const State& state) {
     const auto& limits = state.guardian_limits;
     const auto& coverage = state.guardian_coverage;
     return !state.guardian_device_matches || (limits.core_c && !coverage.core) ||
-           (limits.hotspot_c && !coverage.hotspot) || (limits.memory_c && !coverage.memory);
+           (limits.hotspot_c && !coverage.hotspot) || (limits.memory_c && !coverage.memory) ||
+           (limits.memory_junction_c && !coverage.memory_junction);
 }
 
 bool layout_available(const State& state, unsigned index) {
@@ -1075,6 +1077,10 @@ std::string guardian_summary(const State& state) {
     add("GPU", state.guardian_limits.core_c);
     add("hotspot", state.guardian_limits.hotspot_c);
     add("memory", state.guardian_limits.memory_c);
+    add("VRAM junction", state.guardian_limits.memory_junction_c);
+    if (limits.empty() && state.guardian_limits.memory_junction_c == 0 &&
+        state.guardian_coverage.memory_junction)
+        limits = "VRAM junction auto 95 C";
     return limits.empty() ? "On (no temperature limits)" : "On - " + limits;
 }
 
@@ -1136,6 +1142,8 @@ std::vector<Item> items_for(State& state, Page page) {
             if (limits.core_c && !coverage.core) items.push_back(info("GPU limit", guardian_limit_text(limits.core_c, false), false, true));
             if (limits.hotspot_c && !coverage.hotspot) items.push_back(info("Hotspot limit", guardian_limit_text(limits.hotspot_c, false), false, true));
             if (limits.memory_c && !coverage.memory) items.push_back(info("Memory limit", guardian_limit_text(limits.memory_c, false), false, true));
+            if (limits.memory_junction_c && !coverage.memory_junction)
+                items.push_back(info("VRAM junction limit", guardian_limit_text(limits.memory_junction_c, false), false, true));
             items.push_back(action_item(r_repair_guardian, "Use supported temperature limits", state.recommended_coverage.any()));
             items.push_back(action_item(r_keep_guardian, "Keep protection and save only"));
         }
@@ -1143,7 +1151,7 @@ std::vector<Item> items_for(State& state, Page page) {
         break;
     }
     case Page::monitoring: {
-        items.push_back(info("", "Aurel adds optional temperature readings. Guardian works independently."));
+        items.push_back(info("", "Aurel adds optional temperatures; reliable VRAM junction arms Guardian."));
         auto aurel = choice_item(r_aurel, "Aurel", state.aurel_choice, {"Disabled", "Enabled", "Install library"});
         aurel.row.choice_enabled = {true, aurel_available(state), thermal_install_available(state.aurel_context, state.advanced_thermal_status)};
         items.push_back(std::move(aurel));
@@ -1653,6 +1661,7 @@ void use_supported_guardian(State& state) {
     limits.core_c = coverage.core ? (limits.core_c ? limits.core_c : 80) : 0;
     limits.hotspot_c = coverage.hotspot ? (limits.hotspot_c ? limits.hotspot_c : 95) : 0;
     limits.memory_c = coverage.memory ? (limits.memory_c ? limits.memory_c : 95) : 0;
+    limits.memory_junction_c = coverage.memory_junction ? limits.memory_junction_c : 0;
     state.guardian_coverage = coverage;
     state.guardian_device_matches = true;
     state.keep_unavailable_guardian = false;

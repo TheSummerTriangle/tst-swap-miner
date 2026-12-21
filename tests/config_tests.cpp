@@ -97,7 +97,7 @@ int main() {
             "fast": {"worker": {"cpu_workers": 1}, "session": {"max_graphs": 1, "duration_ms": 1200}},
             "guardian": {"guardian": {"directory": "guardian", "pci": "0000:01:00.0",
                                        "core_c": 80, "hotspot_c": 90, "memory_c": 95,
-                                       "hysteresis": 5, "minimum_gps": 12}}
+                                       "memory_junction_c": 90, "hysteresis": 5, "minimum_gps": 12}}
           }
         })");
         const auto valid = load_file(valid_path);
@@ -110,7 +110,8 @@ int main() {
         check(fast.worker.cpu_workers == 1 && *fast.session.max_graphs == 1 && *fast.session.duration_ms == 1200,
               "profile merge over defaults");
         const auto guardian = load_file(valid_path, "guardian");
-        check(guardian.guardian_requested() && guardian.guardian.core_c == 80, "guardian profile");
+        check(guardian.guardian_requested() && guardian.guardian.core_c == 80 &&
+              guardian.guardian.memory_junction_c == 90, "guardian profile");
 
         const auto summary = redacted_summary(valid);
         check(summary.find("private-login") == std::string::npos &&
@@ -172,6 +173,7 @@ int main() {
         invalid(R"({"schema_version":1,"defaults":{"pool":{"endpoints":["127.0.0.1:14650"],"login":"x"},"guardian":{"directory":"g","core_c":80}}})", "PCI");
         invalid(R"({"schema_version":1,"defaults":{"pool":{"endpoints":["127.0.0.1:14650"],"login":"x"},"guardian":{"directory":"g","pci":"bad"}}})", "PCI");
         invalid(R"({"schema_version":1,"defaults":{"pool":{"endpoints":["127.0.0.1:14650"],"login":"x"},"guardian":{"directory":"g","pci":"0000:01:00.0","core_c":20}}})", "30-120");
+        invalid(R"({"schema_version":1,"defaults":{"pool":{"endpoints":["127.0.0.1:14650"],"login":"x"},"guardian":{"directory":"g","pci":"0000:01:00.0","memory_junction_c":20}}})", "30-120");
         invalid(R"({"schema_version":1,"defaults":{"session":{"coin":"nope"}}})", "unknown coin");
         invalid(R"({"schema_version":1,"defaults":{"console":{"output":"table"}}})", "expected one of");
         invalid(R"({"schema_version":1,"defaults":{"console":{"report_interval_ms":999}}})", "between");

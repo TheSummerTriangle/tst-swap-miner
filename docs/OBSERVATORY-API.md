@@ -178,8 +178,9 @@ optional hardware fields when available (null/omitted when unsupported):
   `driver_stack`, `driver_version`, `driver_compatibility`, `qualification`,
   `capability_mask`, `mapping_source`, `query_latency_us`,
   `hotspot_source`, `memory_junction_source`, `hotspot_qualification` and
-  `memory_junction_qualification`. Aurel readings are display-only and are
-  never fed to Guardian. Existing fields and units are unchanged.
+  `memory_junction_qualification`. Reliable qualified memory-junction readings
+  can arm Guardian's automatic VRAM protection; hotspot and unqualified readings
+  remain display-only. Existing fields and units are unchanged.
 
 `worker.boards` adds matching aggregate power/energy breakdown fields.
 `session.aggregate` adds `energy_integrated_joules`,

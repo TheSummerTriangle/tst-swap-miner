@@ -49,9 +49,9 @@ os.environ.setdefault("TZ", "UTC")
 # the pool variants; the track-a reference is staged from the same commit as
 # the Windows reference (528c730) so its GPU code remains the tested SCH1-64K.
 POOL_PINS = {
-    "swap_sm86.relay.cu": "ea80c337d5e61a25c04730d3af243c65bc552275dc081508a4e7fdfa76b6d993",
-    "mean_c29.relay.cu": "f43dbcddf8c3a2516129f87c226b8f641adec97c25e86da1556ff5d70ccdf609",
-    "mean_c29.mem8.relay.cu": "9488de2430de149c0ee939a65f76e3375cdf0d2e4c473b46a44cc0c7ac815d72",
+    "swap_sm86.relay.cu": "27a4009fbd98b3678646d8160581b5e87ce047e390699f6954493348a75441d4",
+    "mean_c29.relay.cu": "f57ca136bc43dce476bb063215017dc6130b649e7d3175be319fff4372cd0b80",
+    "mean_c29.mem8.relay.cu": "5d9c53d139ed9a85f64d6de33b0ac34db8c10717bcd0ba08e3ef2a67fb550c7e",
     "tail_pipeline.hpp": "607542a58b82e4f46205cd2b827374969e1a74f567c5bd618bd11013d794055f",
     "alias_rules.h": "13eddc9eabdca3058f7f7d1b4201b08adb19cf3009f0bfbd417d742695204c8e",
     "alias_trim.cuh": "0d67b4cc8e45ecf260bbff78d132b0db2e95993fee2bdef10e7e3ba55c4540bf",
@@ -161,7 +161,7 @@ def stage_sources(args, sb, manifest):
             sources[name] = sha_bytes(data)
             (stage / "x10" / ("swap_sm86.cu" if name.endswith(".cu") else name)).write_bytes(data)
         for name in ("mean_c29.relay.cu", "alias_rules.h", "alias_trim.cuh", "alias_finisher.hpp"):
-            data = (relay / "cuda" / name).read_bytes()
+            data = ((reference_dir if name == "mean_c29.relay.cu" else relay / "cuda") / name).read_bytes()
             sources[name] = sha_bytes(data)
             (stage / "tari" / ("mean_c29.cu" if name == "mean_c29.relay.cu" else name)).write_bytes(data)
         want = dict(sb.TRACK_A_SOURCES)
@@ -206,6 +206,9 @@ def stage_sources(args, sb, manifest):
                        ("rp044_seeda_tu.cu", "rp044_seeda_tu.cu"),
                        ("rp043_msvc_compat.h", "rp043_msvc_compat.h")):
         shutil.copyfile(sb.ROOT / "source" / name, stage / "tari" / dest)
+
+    if args.mode != "track-a":
+        shutil.copyfile(sb.ROOT / "source" / "rp044_seeda_checked_tu.cu", stage / "tari" / "rp044_seeda_checked_tu.cu")
 
     # Private workspace copy: the Windows recipe patches the rp-023 base with
     # the tested V2-limit solver. Do the same here and keep every build path
@@ -481,7 +484,7 @@ def main(argv=None):
                    "-DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc",
                    "-DTST_BUILD_IDENTITY=" + args.source_commit[:7],
                    "-DRP044_WS=" + str(stage / "ws"), "-DRP044_TARI=" + str(stage / "tari"),
-                   "-DRP044_SEEDA_TU=" + str(stage / "tari" / "rp044_seeda_tu.cu"),
+                   "-DRP044_SEEDA_TU=" + str(stage / "tari" / ("rp044_seeda_tu.cu" if args.mode == "track-a" else "rp044_seeda_checked_tu.cu")),
                    "-DRP044_S=40", "-DRP044_TPB=256", "-DRP044_BPSM=2", "-DRP044_CAP=OFF",
                    "-DRP044_STAGE_TIMING=OFF", "-DRP044_SQUASH_OUTPUT=1",
                    "-DRP052_IDXSHIFT=9", "-DRP052_NTRIMS=50"]

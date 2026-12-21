@@ -45,6 +45,7 @@ struct GuardianSettings {
     std::string directory;
     std::string pci;
     unsigned core_c = 0, hotspot_c = 0, memory_c = 0;
+    unsigned memory_junction_c = 0; // 0 = auto when reliable telemetry is detected
     unsigned hysteresis = 5;
     unsigned minimum_gps = 0;
 };
@@ -133,7 +134,7 @@ struct Settings {
     bool guardian_requested() const {
         return !guardian.directory.empty() || !guardian.pci.empty() ||
             guardian.core_c || guardian.hotspot_c || guardian.memory_c ||
-            guardian.minimum_gps;
+            guardian.memory_junction_c || guardian.minimum_gps;
     }
 };
 

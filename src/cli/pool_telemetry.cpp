@@ -1660,7 +1660,7 @@ struct BoardMonitor::Impl {
             DeviceReader reader(api, pci);
             std::unique_ptr<aurel::AurelThermalProvider> advanced_provider;
             bool advanced_failed = false;
-            if (advanced_thermal && !thermal_only) {
+            if (advanced_thermal) {
                 try {
                     aurel::ProviderOptions options;
                     options.enabled = true;
@@ -1898,7 +1898,7 @@ GuardianThermalCoverage probe_guardian_thermal(std::string pci) {
 
     NvmlApi& api = runtime();
     if (!ensure_initialized(api)) return {};
-    DeviceReader reader(api, std::move(pci));
+    DeviceReader reader(api, pci);
     if (!reader.acquire(Clock::now())) return {};
     BoardSample sample;
     std::optional<std::uint64_t> counter_mj;
@@ -1908,9 +1908,23 @@ GuardianThermalCoverage probe_guardian_thermal(std::string pci) {
         return reading && std::isfinite(*reading) && *reading >= -30 && *reading <= 160 &&
             sensor.validity == "valid" && !sensor.display_only;
     };
-    return {usable(sample.temperature, sample.core_sensor),
-            usable(sample.hotspot_c, sample.hotspot_sensor),
-            usable(sample.memory_c, sample.memory_sensor)};
+    GuardianThermalCoverage result{usable(sample.temperature, sample.core_sensor),
+                                   usable(sample.hotspot_c, sample.hotspot_sensor),
+                                   usable(sample.memory_c, sample.memory_sensor)};
+    aurel::ProviderOptions options;
+    options.enabled = true;
+    options.pci = pci;
+    options.driver_version = api.driver_version;
+    const auto advanced = aurel::probe_aurel_thermal(options);
+    const bool junction_reliable = advanced.memory_junction.valid &&
+        advanced.memory_junction.qualification.starts_with("reference_physically_correlated") &&
+        std::isfinite(advanced.memory_junction.celsius) &&
+        advanced.memory_junction.celsius >= -30.0 && advanced.memory_junction.celsius <= 160.0;
+    result.memory_junction = junction_reliable;
+    result.memory_junction_reason = junction_reliable
+        ? advanced.memory_junction.qualification
+        : (advanced.memory_junction.reason.empty() ? advanced.reason : advanced.memory_junction.reason);
+    return result;
 }
 
 std::string guardian_limit_text(unsigned limit, bool available) {

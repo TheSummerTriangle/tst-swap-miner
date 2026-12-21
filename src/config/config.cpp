@@ -283,7 +283,7 @@ void apply_watchdog(yyjson_val* object, WatchdogSettings& out, const std::string
 
 void apply_guardian(yyjson_val* object, GuardianSettings& out, const std::string& path) {
     reject_unknown(object, path, {"directory", "pci", "core_c", "hotspot_c", "memory_c",
-                                  "hysteresis", "minimum_gps"});
+                                  "memory_junction_c", "hysteresis", "minimum_gps"});
     if (auto* value = member(object, "directory"))
         out.directory = text_field(value, path + ".directory", 1024, true);
     if (auto* value = member(object, "pci"))
@@ -294,6 +294,8 @@ void apply_guardian(yyjson_val* object, GuardianSettings& out, const std::string
         out.hotspot_c = uint_field(value, path + ".hotspot_c", 0, 120);
     if (auto* value = member(object, "memory_c"))
         out.memory_c = uint_field(value, path + ".memory_c", 0, 120);
+    if (auto* value = member(object, "memory_junction_c"))
+        out.memory_junction_c = uint_field(value, path + ".memory_junction_c", 0, 120);
     if (auto* value = member(object, "hysteresis"))
         out.hysteresis = uint_field(value, path + ".hysteresis", 1, 20);
     if (auto* value = member(object, "minimum_gps"))
@@ -582,7 +584,7 @@ void validate_pci(const std::string& input, const std::string& path) {
 }
 
 void validate_guardian(const GuardianSettings& g) {
-    const bool thermal = g.core_c || g.hotspot_c || g.memory_c;
+    const bool thermal = g.core_c || g.hotspot_c || g.memory_c || g.memory_junction_c;
     if (thermal || g.minimum_gps || !g.pci.empty() || !g.directory.empty()) {
         if (g.directory.empty()) fail("$.defaults.guardian.directory", "Guardian requires a directory");
     }
@@ -591,8 +593,9 @@ void validate_guardian(const GuardianSettings& g) {
     validate_pci(g.pci, "$.defaults.guardian.pci");
     if (g.hysteresis < 1 || g.hysteresis > 20)
         fail("$.defaults.guardian.hysteresis", "must be between 1 and 20");
-    const std::array<std::pair<std::string_view, unsigned>, 3> limits{{
-        {"core_c", g.core_c}, {"hotspot_c", g.hotspot_c}, {"memory_c", g.memory_c}}};
+    const std::array<std::pair<std::string_view, unsigned>, 4> limits{{
+        {"core_c", g.core_c}, {"hotspot_c", g.hotspot_c}, {"memory_c", g.memory_c},
+        {"memory_junction_c", g.memory_junction_c}}};
     for (const auto& [label, value] : limits) {
         if (value && (value < 30 || value > 120 || value <= g.hysteresis))
             fail("$.defaults.guardian." + std::string(label),
@@ -851,8 +854,8 @@ std::string template_json(const std::string& default_profile) {
          << "    \"worker\": {\"cpu_workers\": 3},\n"
          << "    \"watchdog\": {\"enabled\": true, \"timeout_ms\": 30000, \"max_restarts\": 5},\n"
          << "    \"guardian\": {\"directory\": null, \"pci\": null, \"core_c\": 0,\n"
-         << "                 \"hotspot_c\": 0, \"memory_c\": 0, \"hysteresis\": 5,\n"
-         << "                 \"minimum_gps\": 0},\n"
+         << "                 \"hotspot_c\": 0, \"memory_c\": 0, \"memory_junction_c\": 0,\n"
+         << "                 \"hysteresis\": 5, \"minimum_gps\": 0},\n"
          << "    \"observatory\": {\"monitor_port\": null, \"telemetry_json\": false, \"advanced_thermal\": false},\n"
          << "    \"console\": {\"output\": \"auto\", \"color\": \"auto\", \"unicode\": \"auto\",\n"
          << "                \"verbosity\": \"normal\", \"compact\": true,\n"
@@ -977,6 +980,7 @@ std::string settings_json(const Settings& s) {
          << ", \"core_c\": " << s.guardian.core_c
          << ",\n                 \"hotspot_c\": " << s.guardian.hotspot_c
          << ", \"memory_c\": " << s.guardian.memory_c
+         << ", \"memory_junction_c\": " << s.guardian.memory_junction_c
          << ", \"hysteresis\": " << s.guardian.hysteresis
          << ",\n                 \"minimum_gps\": " << s.guardian.minimum_gps << "},\n"
          << "    \"observatory\": {\"monitor_port\": " << number(s.observatory.monitor_port)
@@ -1362,6 +1366,9 @@ std::string redacted_summary(const Settings& s, const Loaded* loaded) {
         if (s.guardian.core_c) guardian += "  core " + std::to_string(s.guardian.core_c) + " C";
         if (s.guardian.hotspot_c) guardian += "  hotspot " + std::to_string(s.guardian.hotspot_c) + " C";
         if (s.guardian.memory_c) guardian += "  memory " + std::to_string(s.guardian.memory_c) + " C";
+        guardian += s.guardian.memory_junction_c
+            ? "  VRAM junction " + std::to_string(s.guardian.memory_junction_c) + " C"
+            : std::string("  VRAM junction auto");
         if (s.guardian.minimum_gps) guardian += "  floor " + std::to_string(s.guardian.minimum_gps) + " g/s";
         row("Guardian", guardian);
     } else {

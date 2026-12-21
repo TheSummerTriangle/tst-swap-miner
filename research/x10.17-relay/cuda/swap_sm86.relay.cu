@@ -271,7 +271,6 @@ static inline void rp044_survivor_digest(const uint2 *edges, u32 n, u64 &s1, u64
     }
 }
 
-extern "C" void rp044_seeda_clear_fault();
 
 
 // RP-046 D1: real-record digest and documented padding/null trace.
@@ -760,14 +759,33 @@ public:
     }
 
     void retry(Attempt& attempt, std::stop_token stop) {
-        std::printf("retry %u %u\n", attempt.job.nonce, attempt.fault);
-        std::fflush(stdout);
+#ifdef TST_SESSION_SHIP
+        if (hooks_.publish) {
+            if (attempt.stale || !pool_current(attempt.job)) {
+                attempt.stale = true;
+                return;
+            }
+            if (!recovery_budget_.consume())
+                throw tst::stratum::ProductiveFault("solver recovery exhausted: eight consecutive graph faults");
+        } else
+#endif
+        {
+            // Frozen offline qualification output remains machine-readable.
+            std::printf("retry %u %u\n", attempt.job.nonce, attempt.fault);
+            std::fflush(stdout);
+        }
+#ifdef TST_SESSION_SHIP
+        if (hooks_.recovery) hooks_.recovery(attempt.fault, false);
+#endif
         const auto start = Clock::now();
         check_cuda(cudaDeviceSynchronize());
         fast_.reset();
         check_cuda(cudaGetLastError());
         run_fallback(reference_, attempt, stop);
         attempt.fallback_seconds = seconds_since(start);
+#ifdef TST_SESSION_SHIP
+        if (hooks_.recovery) hooks_.recovery(attempt.fault, true);
+#endif
         ++fallbacks_;
     }
 
@@ -799,7 +817,12 @@ public:
 
     void publish(Attempt& attempt) {
 #ifdef TST_SESSION_SHIP
-        if (hooks_.publish) return publish_ready(attempt);
+        if (hooks_.publish) {
+            // The ordered caller alone owns the consecutive-recovery budget.
+            if (!attempt.fault && !attempt.stale && (attempt.pool_published || pool_current(attempt.job)))
+                recovery_budget_.fast_completion();
+            return publish_ready(attempt);
+        }
 #endif
         const auto nonce = attempt.job.nonce;
         if (nonce != first_ + completed_ || attempt.job.identity != tst::solver::Identity{0, completed_})
@@ -903,6 +926,9 @@ private:
     unsigned completed_ = 0;
     unsigned proofs_ = 0;
     unsigned fallbacks_ = 0;
+#ifdef TST_SESSION_SHIP
+    tst::stratum::ConsecutiveRecoveryBudget recovery_budget_;
+#endif
     Clock::time_point first_completion_{}, last_completion_{};
     // Edge-cap guard limit; X10_SEARCH_CAP (test hook) lowers it below MAXEDGES.
     u32 search_cap_ = MAXEDGES;

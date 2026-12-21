@@ -98,6 +98,7 @@ REQUIRED_SOURCE_FILES = {
     "tst-miner/research/x10.17-relay/rp047/source/rp042_trc_schedule.h",
     "tst-miner/research/x10.17-relay/rp047/source/rp042_seeda_kernel.orig.cu",
     "tst-miner/research/x10.17-relay/rp047/source/rp044_seeda_tu.cu",
+    "tst-miner/research/x10.17-relay/rp047/source/rp044_seeda_checked_tu.cu",
     "tst-miner/research/x10.17-relay/rp047/source/rp043_msvc_compat.h",
     "tst-miner/research/x10.17-relay/rp047/source/x10_cycle_search.padfix.h",
     "tst-miner/third_party/tari-miner/UPSTREAM.json",
