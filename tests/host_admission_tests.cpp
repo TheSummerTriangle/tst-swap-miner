@@ -323,6 +323,36 @@ int main() {
               tst::hardware::physical_qualification_text(api_probe, 8, 6).find("not physically qualified") != std::string::npos &&
               tst::hardware::physical_qualification_text(api_probe, 12, 0).find("pending") != std::string::npos,
               "native compatibility/qualification text wrong");
+        tst::hardware::Gpu atlas_gpu;
+        atlas_gpu.name = "NVIDIA GeForce RTX 3080";
+        atlas_gpu.compute_major = 8;
+        atlas_gpu.compute_minor = 6;
+        atlas_gpu.total_memory_measured = true;
+        atlas_gpu.total_memory_bytes = 12288ULL << 20;
+        check(tst::hardware::physical_qualification_text(api_probe, atlas_gpu)
+                  .find("physically qualified (established RTX 3080 12 GB") != std::string::npos &&
+              tst::hardware::physical_qualification_text(api_probe, atlas_gpu)
+                  .find("pending") == std::string::npos,
+              "established RTX 3080 12 GB pairing not reported qualified");
+        check(tst::hardware::architecture_driver_compatibility_text(api_probe, atlas_gpu)
+                  .find("established RTX 3080 12 GB qualification") != std::string::npos,
+              "RTX 3080 compatibility detail retained pending qualification");
+        const auto atlas_launch = tst::hardware::evaluate_launch_compatibility(api_probe, atlas_gpu);
+        check(atlas_launch.compatible &&
+              atlas_launch.detail.find("established RTX 3080 12 GB qualification") != std::string::npos,
+              "RTX 3080 launch detail lost established qualification");
+        auto ten_gig = atlas_gpu;
+        ten_gig.total_memory_bytes = 10240ULL << 20;
+        check(tst::hardware::physical_qualification_text(api_probe, ten_gig).find("pending") != std::string::npos,
+              "RTX 3080 10 GB wrongly reported qualified");
+        auto ti_gpu = atlas_gpu;
+        ti_gpu.name = "NVIDIA GeForce RTX 3080 Ti";
+        check(tst::hardware::physical_qualification_text(api_probe, ti_gpu).find("pending") != std::string::npos,
+              "RTX 3080 Ti wrongly reported qualified");
+        api_probe.driver_api_version = 13000;
+        check(tst::hardware::physical_qualification_text(api_probe, atlas_gpu).find("pending") != std::string::npos,
+              "non-baseline API RTX 3080 pairing wrongly reported qualified");
+        api_probe.driver_api_version = 13050;
         api_probe.driver_api_version = 12080;
         check(!tst::hardware::driver_api_version_supported(api_probe) &&
               !tst::hardware::architecture_driver_compatible(api_probe, 8, 6) &&

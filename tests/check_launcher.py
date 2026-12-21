@@ -316,6 +316,13 @@ with tempfile.TemporaryDirectory() as temporary:
     check(forwarded.count("--mem-mode") == 1 and
           forwarded[forwarded.index("--mem-mode") + 1] == "8g", "8G override not forwarded")
 
+    forwarded = expect_layout(12000, "12g", args=("--run", "--pool", "127.0.0.1:14650",
+                                                   "--login", "CANARY", "--duration-ms", "500",
+                                                   "--guardian-memory-junction-c", "90"))
+    check(forwarded.count("--guardian-memory-junction-c") == 1 and
+          forwarded[forwarded.index("--guardian-memory-junction-c") + 1] == "90",
+          "Guardian VRAM junction option was not forwarded by the launcher")
+
     check(expect_layout(12000, "8g", args=("--run", "--pool", "127.0.0.1:14650",
                                            "--login", "CANARY", "--mem-mode", "8g")) is not None,
           "explicit 8g ignored")
@@ -787,6 +794,17 @@ with tempfile.TemporaryDirectory() as temporary:
         for fragment in expected:
             check(fragment in completed.stdout,
                   f"device listing missing {fragment!r}: " + completed.stdout)
+
+    clear_logs()
+    completed = run(["--list-devices"], FAKE_TOTAL_MIB=12288, FAKE_FREE_MIB=12000,
+                    FAKE_DRIVER_VERSION=13050, FAKE_CC_MAJOR=8, FAKE_CC_MINOR=6,
+                    FAKE_NAME="NVIDIA GeForce RTX 3080")
+    normalized_rtx = " ".join(completed.stdout.split())
+    check(completed.returncode == 0 and
+          "Physical qualification: physically qualified" in normalized_rtx and
+          "physical qualification: physically qualified" in normalized_rtx and
+          "release API baseline; established RTX 3080 12 GB qualification" in normalized_rtx,
+          "established RTX 3080 12 GB qualification not reported: " + completed.stdout)
 
     clear_logs()
     completed = run(["--list-devices"], FAKE_TOTAL_MIB=12288, FAKE_FREE_MIB=12000,

@@ -193,6 +193,7 @@ struct Display::Impl {
     std::atomic<bool> compact;
     std::atomic<bool> ready{false};
     bool device_announced = false;
+    bool vram_status_seen = false;
     std::atomic<bool> accepted_notifications;
     std::atomic<bool> job_notifications;
     std::atomic<Verbosity> verbosity;
@@ -1251,6 +1252,12 @@ struct Display::Impl {
         } else if (event == "guardian") {
             const auto action = field(root, "action");
             const auto reason = field(root, "reason");
+            if (action == "vram_protection" && !vram_status_seen) {
+                vram_status_seen = true;
+                if (field(root, "state") == "armed" && field(root, "mode") == "auto" &&
+                    reason == "auto_armed")
+                    return;
+            }
             const auto tone = action == "stop" || action == "worker_exit" ? red : green;
             Line body{{clean(action, unicode), tone}};
             if (!reason.empty()) {

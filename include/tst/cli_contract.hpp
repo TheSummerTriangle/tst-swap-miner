@@ -7,13 +7,13 @@
 
 namespace tst::cli {
 
-inline constexpr std::array<std::string_view, 49> value_options{
+inline constexpr std::array<std::string_view, 50> value_options{
     "--output", "--color", "--verbosity", "--coin", "--observatory-state",
     "--guardian-dir", "--guardian-pci", "--guardian-checkpoint", "--watchdog-heartbeat",
     "--watchdog-timeout-ms", "--watchdog-max-restarts", "--pool", "--pool-failover",
     "--login", "--pass", "--cpu-workers", "--workers", "--port", "--duration-ms",
     "--max-reconnects", "--shares", "--max-graphs", "--monitor-port", "--guardian-core-c",
-    "--guardian-hotspot-c", "--guardian-memory-c", "--guardian-hysteresis-c",
+    "--guardian-hotspot-c", "--guardian-memory-c", "--guardian-memory-junction-c", "--guardian-hysteresis-c",
     "--guardian-min-gps", "--guardian-nonce-first", "--guardian-nonce-stride",
     "--report-interval-ms", "--response-timeout-ms", "--connect-timeout-ms", "--mem-mode",
     "--config", "--profile", "--generate-config", "--validate-config",

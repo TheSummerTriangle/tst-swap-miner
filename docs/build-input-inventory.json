@@ -95,8 +95,8 @@
         },
         {
           "path": "src/cli/session.cpp",
-          "sha256": "82ddd5578e8dc105adb1ad4cbc4cdd63ca2ec0b77d7b176e914b7315100aec8f",
-          "bytes": 118351,
+          "sha256": "a5c23ba5f3261ef7615d8000d07e5066ae91056226c39534e735596e12cc7412",
+          "bytes": 118317,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/session.cpp"
         },
@@ -361,8 +361,8 @@
         },
         {
           "path": "src/cli/diagnostics.cpp",
-          "sha256": "b0c070bed4375e1c02efb82665f96e4f7307b092fe9b5c26ab7886d3ad1bedfc",
-          "bytes": 52399,
+          "sha256": "ef93cce64f8b7627c6909c86ceca623ae29b844903437465ef48d6cce5c1da3b",
+          "bytes": 52445,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/diagnostics.cpp"
         },
@@ -417,8 +417,8 @@
         },
         {
           "path": "src/cli/constellation_session.cpp",
-          "sha256": "42b92d2306d4f0087d423404c811f224c0d1b0f944debf9253d34456f980ddcb",
-          "bytes": 53012,
+          "sha256": "183711b2bf85ed870123096636d7205f09f0e42e616a7f990e169ba1f6ff1d88",
+          "bytes": 52978,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/constellation_session.cpp"
         },
@@ -543,8 +543,8 @@
         },
         {
           "path": "src/cli/hardware.cpp",
-          "sha256": "10ebf281c7b914a319d36c7b8e0e9ebaae09eb524428dcb97ec1437cfa7e45fc",
-          "bytes": 40411,
+          "sha256": "4c9969533f0f61420964d48d83c5adc8ac8ea2df0c7d979db6fff4187a828cc1",
+          "bytes": 42582,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/hardware.cpp"
         },
@@ -578,8 +578,8 @@
         },
         {
           "path": "tests/check_launcher_contract.py",
-          "sha256": "025a15abb41f90d89476a94c195e8ea0cb6fe6bc1c38319ff22431a06696d79b",
-          "bytes": 10347,
+          "sha256": "46e520ec23feee0b7eff408b89ab20af334745ec0c9a7a3e7a391a5d9940059c",
+          "bytes": 10471,
           "license": "GPL-3.0-or-later",
           "repo_path": "tests/check_launcher_contract.py"
         },

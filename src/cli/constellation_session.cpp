@@ -467,7 +467,7 @@ Result run(Options options, std::stop_token external_stop) {
                     std::to_string(gpu->compute_minor);
                 const auto compatibility = tst::hardware::evaluate_launch_compatibility(probe, *gpu);
                 const auto qualification = tst::hardware::physical_qualification_text(
-                    probe, gpu->compute_major, gpu->compute_minor);
+                    probe, *gpu);
                 startup.qualification = compatibility.kernel + "; " + qualification;
                 if (!compatibility.compatible && !compatibility.action.empty())
                     startup.qualification += "; " + compatibility.action;

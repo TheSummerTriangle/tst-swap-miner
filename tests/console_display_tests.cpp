@@ -1210,12 +1210,21 @@ int main(int argc, char** argv) {
             display.event(R"({"event":"share_result","id":"2","outcome":"rejected","submit_ms":1})");
         });
         check(rejected.find("REJECT") != std::string::npos, "rejected shares remain visible");
+        const auto auto_armed_only = capture([&] {
+            Display display(options(), Startup{}, true);
+            display.event(R"({"event":"guardian","action":"vram_protection","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        });
+        check(auto_armed_only.find("VRAM protection") == std::string::npos &&
+              auto_armed_only.find("auto armed") == std::string::npos,
+              "redundant initial VRAM auto-armed notification was not suppressed");
         const auto recovery_events = capture([&] {
             Display display(options(), Startup{}, true);
             display.event(R"({"event":"guardian","action":"vram_protection","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");
             display.event(R"({"event":"watchdog","action":"solver_recovery","attempt":1,"max_attempts":2,"cooldown_ms":5000,"reason":"productive_health_failed"})");
             display.event(R"({"event":"watchdog","action":"recovery_failed","reason":"solver_recovery_failed","attempts":2})");
             display.event(R"({"event":"guardian","action":"vram_protection","state":"stale","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"memory_junction_stale"})");
+            display.event(R"({"event":"guardian","action":"vram_protection","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         });
         check(recovery_events.find("VRAM protection") != std::string::npos &&
@@ -1224,7 +1233,7 @@ int main(int argc, char** argv) {
               recovery_events.find("Solver recovery") != std::string::npos &&
               recovery_events.find("Recovery failed") != std::string::npos &&
               recovery_events.find("stale") != std::string::npos,
-              "VRAM protection or solver recovery events missing from Mocha console");
+              "genuine VRAM warning or solver recovery events missing from Mocha console");
         const auto state_path = std::filesystem::temp_directory_path() /
             ("tst-console-state-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         {
