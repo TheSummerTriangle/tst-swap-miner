@@ -3,15 +3,15 @@
 
 Measured results for TST Swap Miner on NVIDIA GPUs, and how they were measured. Every figure comes from a retained receipt; a number without a receipt does not appear here. Each row says what kind of measurement it is, because a standalone benchmark and a live mining session do not measure the same thing.
 
-Last updated 2026-12-19. This page grows one row at a time as more cards are tested: [how to add a result](#adding-a-result).
+Last updated 2026-12-21. This page grows one row at a time as more cards are tested: [how to add a result](#adding-a-result).
 
 <!-- BENCH-CHARTS:START -->
 <p align="center">
-  <img src="assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.18 (partial); RTX 3090 24 GB 15.99; RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24. RTX 5060 8 GB has no measurement." width="640">
+  <img src="assets/benchmarks/throughput.svg" alt="Horizontal bar chart of completed graphs per second by GPU: RTX 5090 32 GB 35.87; RTX 5080 16 GB 19.95; RTX 3090 Ti 24 GB 17.18 (partial); RTX 3090 24 GB 15.99; RTX 4070 12 GB 11.15; RTX 3070 8 GB 9.34; RTX 5060 Ti 16 GB 9.29; RTX 3060 Ti 8 GB 8.31; RTX A4000 16 GB 8.24; RTX 3060 12 GB 5.97 (partial). RTX 5060 8 GB has no measurement." width="640">
 </p>
 
 <p align="center">
-  <img src="assets/benchmarks/efficiency.svg" alt="Horizontal bar chart of graphs per joule by GPU: RTX 5090 32 GB 0.0825; RTX 5080 16 GB 0.0703 (preliminary); RTX 5060 Ti 16 GB 0.0699; RTX 4070 12 GB 0.0614; RTX A4000 16 GB 0.0590; RTX 3090 24 GB 0.0455; RTX 3070 8 GB 0.0437; RTX 3090 Ti 24 GB 0.0398 (partial); RTX 3060 Ti 8 GB 0.0397. RTX 5060 8 GB has no measurement." width="640">
+  <img src="assets/benchmarks/efficiency.svg" alt="Horizontal bar chart of graphs per joule by GPU: RTX 5090 32 GB 0.0825; RTX 5080 16 GB 0.0703 (preliminary); RTX 5060 Ti 16 GB 0.0699; RTX 4070 12 GB 0.0614; RTX A4000 16 GB 0.0590; RTX 3090 24 GB 0.0455; RTX 3070 8 GB 0.0437; RTX 3090 Ti 24 GB 0.0398 (partial); RTX 3060 Ti 8 GB 0.0397; RTX 3060 12 GB 0.0360 (partial). RTX 5060 8 GB has no measurement." width="640">
 </p>
 <!-- BENCH-CHARTS:END -->
 
@@ -29,10 +29,11 @@ Last updated 2026-12-19. This page grows one row at a time as more cards are tes
 | **RTX 5060 Ti 16 GB** | Blackwell | 16 GB | 9.29 | 9.64 | 131 W | 0.0699 | Sustained pass |
 | **RTX 3060 Ti 8 GB** | Ampere | 8 GB | 8.31 | 8.67 | 206 W | 0.0397 | Sustained pass |
 | **RTX A4000 16 GB** | Ampere | 16 GB | 8.24 | 8.57 | 136 W | 0.0590 | Sustained pass (single GPU) |
+| **RTX 3060 12 GB** | Ampere | 12 GB | 5.97 | 6.17 | 163 W | 0.0360 | Partial run; 5-minute cap; not qualified |
 | **RTX 5060 8 GB** | Blackwell | 8 GB | N/A | N/A | N/A | N/A | Not admitted: insufficient VRAM on test host |
 <!-- BENCH-TABLE:END -->
 
-Sorted by complete graphs per second. Every row is an offline standalone run of the same release package under the same method, so rows are directly comparable with one another, within the caveats in the notes below.
+Sort by complete graphs per second. Every row is an offline standalone run under the same method with the same solver CUDA images, so rows are directly comparable with one another, within the caveats in the notes below. Most rows used the earlier LAUNCH-002 Linux package (commit `616bf68`); the RTX 3060 row used the published 2.3.0 Early Access Linux package (commit `7c45190`), whose solver SASS/PTX/fatbin images are byte-identical.
 
 ### Live mining results
 
@@ -60,6 +61,7 @@ Statuses: **Sustained pass** is a continuous run of about ten minutes at stock s
 
 ### Notes on individual results
 
+- **RTX 3060 12 GB.** Partial: a 13-batch, 1,664-graph continuous run at stock 170 W ran to the operator's five-minute cap (278.6 s complete solver time, 285.0 s wall) and was stopped before the next batch would exceed 300 s. It is shorter than the ~ten-minute sustained status defined above and is **not qualified** under that definition. Selftest, the 224-graph screen, and all sustained graphs matched the pinned golden reference; all proofs were verified independently, and no thermal or power-brake event occurred (peak 74 C, peak 167 W). It used the published 2.3.0 Early Access package; its solver CUDA images are byte-identical to the LAUNCH-002 rows.
 - **RTX 5080.** The sustained run passed. The test host's GPU telemetry had short gaps during that run (the longest was 7.5 seconds), so its energy total is incomplete and is not used. Power and efficiency come from an earlier run of the same card with complete telemetry: 3,712 graphs over about three minutes, at 19.86 g/s. They are preliminary. A later five-minute repeat (6,016 graphs) measured 19.79 complete and 22.13 steady g/s with every proof verified, which confirms the rate is repeatable. Its energy coverage was 93.6%, so it does not replace the preliminary figures.
 - **RTX 3090 Ti.** Partial: 30 batches (3,840 graphs, about 3.7 minutes) before the card reached the 90 C software safety stop on a thermally limited host. An earlier attempt on the same host stopped at the same limit at nearly the same rate (17.17 g/s). The host did not allow a power-limit change, so the card ran at its stock limit. It is not a sustained result and is not qualified. A card with better cooling may do differently.
 - **RTX A4000.** The row is a single-GPU result. A separate preliminary experiment with two RTX A4000 cards running independent solver processes reached about 98.7% of twice the single-card rate over 1,280 graphs, but one card hit the 90 C safety stop after roughly 76 seconds. That experiment did not use the multi-GPU coordinator, so it is **not a multi-GPU qualification** and the miner still does not offer multi-GPU mining.
@@ -70,11 +72,11 @@ Statuses: **Sustained pass** is a continuous run of about ten minutes at stock s
 ## How these were measured
 
 - **Offline and deterministic.** The standalone runs use the miner's solver with fixed test inputs and no pool, so every card solves the same graphs. Nothing was submitted anywhere.
-- **Same package everywhere.** The Linux release package built from commit `616bf68` of this repository, native CUDA images for each architecture, three CPU workers, batches of 128 graphs back to back for about ten minutes.
+- **Same solver images everywhere.** The Linux release package built from commit `616bf68` (and the 2.3.0 Early Access package from commit `7c45190` for the RTX 3060, with byte-identical solver CUDA images), native CUDA images for each architecture, three CPU workers, batches of 128 graphs back to back for about ten minutes (five-minute cap for the RTX 3060).
 - **Stock settings.** Factory clocks, power limit and fan control. No tuning, no overclock, no changes to hardware protections. A 90 C software stop was added on top of the card's own limits.
 - **Correct before fast.** Every graph is compared with a pinned golden reference and every proof is checked with the independent Swap verifier. Runs with any mismatch or fallback would not appear here; all rows above show none.
 - **Energy.** One-second GPU board power samples, integrated over the same windows as the graph counts.
-- **Where the receipts are.** Each row traces to a GPU-QUAL-001 receipt in the original development repository (run identifiers are in [`results.csv`](benchmarks/results.csv); see [provenance](PROVENANCE.md)). The full measurement protocol is below.
+- **Where the receipts are.** Each row traces to a GPU-QUAL-001 receipt (GPU-QUAL-002 for the RTX 3060) in the research repository (run identifiers are in [`results.csv`](benchmarks/results.csv); see [provenance](PROVENANCE.md)). The full measurement protocol is below.
 - **No comparison with other miners.** TST makes none.
 
 ## Adding a result
