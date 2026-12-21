@@ -10,7 +10,7 @@ enabled.
 
 ## Package reconciliation
 
-The [desk study in research PR #151](https://github.com/TheSummerTriangle/tst-research/pull/151)
+The desk study in research PR #151
 used `491b8ca608202257e7771b73e814ffb6b77062f9`. This implementation was
 reconciled against miner main at `98b4492354c9a009d3b874f2b169dd2d4a877116`.
 
@@ -32,7 +32,7 @@ There is no tune-only entry point on this base. Release worker flags require
 pool mode, so runtime integration needs a local entry point before pool
 connect.
 
-Read-only inspection of the retained [PR #21 Windows ZIP](https://github.com/TheSummerTriangle/tst-miner/pull/21)
+Read-only inspection of the retained PR #21 Windows ZIP
 and the Windows coin-layer ZIP built from `65a7423d48ab6882fe546fb72f2234e472aa1bda`
 confirmed the same entry names and image targets. All executable digests
 matched their manifests. The Track A executable and both raw per-layout
