@@ -27,7 +27,7 @@
 [Corresponding source](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-miner-corresponding-source.tar.zst) ·
 [Release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r2)
 
-> [!NOTE]
+> [!IMPORTANT]
 > This Early Access release is published unsigned. Revision 2 restores bounded solver recovery and automatic VRAM protection that were missing from the original Early Access package. It is qualified only by ten-minute live sessions on one RTX 3080 12 GB; long endurance runs are not done yet. See the [release notes](docs/RELEASE-NOTES-2.3.md).
 
 ## Quick start
