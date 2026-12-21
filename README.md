@@ -4,6 +4,14 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst">Download for Linux</a></strong>
+  &nbsp;·&nbsp;
+  <strong><a href="https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip">Download for Windows</a></strong>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access">Release and checksums</a>
+</p>
+
+<p align="center">
   <strong>Open-source Swap (XWP) mining for NVIDIA GPUs.</strong><br>
   Permanently zero developer fee. No account. Nothing runs in the cloud.
 </p>
@@ -35,9 +43,9 @@ Both need an NVIDIA GPU and an official NVIDIA driver, R580 series or newer. You
 Each package comes with a checksum; [verify it](docs/INSTALLATION.md#verify-the-download) before you run anything.
 Checksums and provenance are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access):
 [SHA256SUMS](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/SHA256SUMS),
-[source manifest](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/corresponding-source.manifest.json),
-[build receipt](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/build-receipt.json) and the
+[provenance ZIP](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-provenance.zip) and the
 [corresponding source](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-miner-corresponding-source.tar.zst).
+The provenance ZIP contains the build receipt, source manifest, verification reports and qualification disclosures.
 
 > [!NOTE]
 > **The first Early Access release is published.** TST Swap Miner 2.3.0-early-access is an unsigned preview.

@@ -34,7 +34,8 @@ Get the package for your system from [Releases](https://github.com/TheSummerTria
 | Windows x64 | `tst-swap-miner-win64.zip` |
 
 Names follow the [distribution contract](DISTRIBUTION.md) and may change before the first release.
-The release also publishes the corresponding source archive and a checksum for each file.
+The release also publishes the corresponding source archive, `SHA256SUMS` and a single provenance ZIP
+containing the build receipt, source manifest, verification reports and qualification disclosures.
 
 ## Verify the download
 
