@@ -1,30 +1,33 @@
 
- TST Swap Miner | Mocha 2.3
- Profile
+ TST Swap Miner | 2.3.0-early-access
+
+ [ok] Profile
    profile: default
    (~/.config/tst-miner/config.json)
- Engine
+ [ok] Engine
    SWAP / CUCKAROO29S / SCH1-64K
- GPU
+ [ok] GPU
    RTX 3080 | 12G layout | sm_86 | 3
    CPU workers
- Driver
-   compatible (CUDA 13.5 (API 13050);
-   CUDA 13.x R580+ minor-version
-   compatibility; not a physical
-   qualification claim)
- Physical
-   detected sm_86 native image;
-   physical qualification not
-   established
- State
-   Guardian Armed | Observatory Off |
-   Aurel Disabled (optional)
- Pool
-   pool.example:14650 | worker rtx3080
-   | dev fee 0%
- Settings
-   login=<redacted> |
-   password=<redacted> | console
-   detailed | stats on
+ [ok] Driver
+   compatible (CUDA 13.5 (API 13050))
+ ! Physical
+   detected sm_86 native image  -  not
+   established  (see --diagnostics)
+ [ok] Guardian
+   Armed  -  core 80 C, hotspot 95 C,
+   memory 95 C
+ [ok] Observatory
+   listening on 127.0.0.1:9410
+ [--] Aurel        disabled
+ [..] Pool
+   connecting to pool.example:14650 |
+   worker rtx3080 | dev fee 0%
+ [..] Mining
+   waiting for the first pool job
+ Settings  login=<redacted> |
+           password=<redacted> |
+           console detailed | stats on
 
+READY: [ok] GPU initialized | RTX 3080
+       | 12G layout | sm_86

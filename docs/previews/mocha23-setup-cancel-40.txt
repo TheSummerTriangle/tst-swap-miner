@@ -1,4 +1,5 @@
-  TST MINER  -  Mocha 2.3 setup  CANCEL 
+  TST Swap Miner  -  Mocha 2.3          
+  CANCEL                                
  ---------------------------------------
                                         
   Cancel setup?                         

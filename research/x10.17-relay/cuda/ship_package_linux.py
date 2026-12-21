@@ -347,7 +347,7 @@ def package(args):
                                 "sha256": sha_data(README.encode())}
     manifest = {
         "format": "tst-miner-linux-x86_64-v1",
-        "version": "2.3.0-dev",
+        "version": "2.3.0-early-access",
         "build_identity": build_identity(records, commit, refdata),
         "generated_utc": datetime.datetime.fromtimestamp(SOURCE_DATE_EPOCH, datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
         "source_date_epoch": SOURCE_DATE_EPOCH,

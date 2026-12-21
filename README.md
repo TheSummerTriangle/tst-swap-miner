@@ -24,24 +24,22 @@
 
 ## Download
 
-**TST Swap Miner 2.3 Early Access**
+**Early Access — Coming Soon**
 
-- **[Download for Linux](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst)**: x86_64, glibc 2.35 or newer<br>
+- **Linux** ([Releases](https://github.com/TheSummerTriangle/tst-swap-miner/releases)): x86_64, glibc 2.35 or newer<br>
   `tst-swap-miner-linux-x86_64.tar.zst`
-- **[Download for Windows](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip)**: Windows x64<br>
+- **Windows** ([Releases](https://github.com/TheSummerTriangle/tst-swap-miner/releases)): Windows x64<br>
   `tst-swap-miner-win64.zip`
 
 Both need an NVIDIA GPU and an official NVIDIA driver, R580 series or newer. You do not need the CUDA toolkit.
 Each package comes with a checksum; [verify it](docs/INSTALLATION.md#verify-the-download) before you run anything.
-Checksums and provenance are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access):
-[SHA256SUMS](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/SHA256SUMS),
-[source manifest](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/corresponding-source.manifest.json),
-[build receipt](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/build-receipt.json) and the
-[corresponding source](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-miner-corresponding-source.tar.zst).
+The first public packages, `SHA256SUMS`, `corresponding-source.manifest.json`, `build-receipt.json` and
+`tst-miner-corresponding-source.tar.zst` will appear on the
+[Releases page](https://github.com/TheSummerTriangle/tst-swap-miner/releases) when the Early Access release is published.
 
 > [!NOTE]
-> **The first public release has not been published.** Packages and checksums are staged for the
-> Early Access draft and will appear on the Releases page at publication. Until then, this page
+> **The first public release has not been published.** TST Swap Miner 2.3.0-early-access packages and checksums
+> are staged for the Early Access draft and will appear on the Releases page at publication. Until then, this page
 > describes the current development build. Qualification so far means ten-minute live sessions on
 > one RTX 3080 12 GB; long-duration endurance runs have not been completed. The performance and
 > hardware sections are limited to what has been measured.

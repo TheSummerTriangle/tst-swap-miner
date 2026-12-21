@@ -1,20 +1,46 @@
--- TST MINER -----------------------------------------------
+-- TST Swap Miner ------------------------------------------
 
  Mocha 2.3  -  DIAGNOSTICS
- 2.3.0-dev  -  Linux 6.8 x86_64
+ 2.3.0-early-access  -  Linux 6.8 x86_64
 
 -- Identity ------------------------------------------------
- Version         Mocha 2.3 (2.3.0-dev)
+ Version         Mocha 2.3 (2.3.0-early-access)
  Build identity  3dff389
  Platform        Linux 6.8 x86_64
  Package         release package manifest
 
 -- Hardware ------------------------------------------------
- Driver API             available
- GPU 0                  RTX 3080 - sm_86 (Ampere) - 12288
-                        MiB
- GPU 0 multiprocessors  68
- GPU UUIDs              omitted by privacy policy
+ Driver API                available
+ Driver status             ready
+ Driver API version        CUDA 13.5 (API 13050)
+ Driver release            620.70.10
+ Driver API compatibility  compatible (CUDA 13.5 (API
+                           13050); CUDA 13.x R580+
+                           minor-version compatibility;
+                           not a physical qualification
+                           claim)
+ Driver qualification      compatible; physical GPU/driver
+                           pairing qualification is
+                           separate
+ Physical qualification    pending (CUDA 13.5 / API 13050
+                           is the release API baseline
+                           only; compatible but not
+                           physically qualified until a
+                           receipted GPU/OS/driver-release
+                           pairing is verified)
+ Driver API target         CUDA 13.x R580+ compatibility
+                           (API 13000 minimum; native
+                           cubins); PTX fallback requires
+                           API 13050+; physical
+                           qualification is separate; no
+                           CUDA toolkit required
+ GPU 0                     RTX 3080 - sm_86 (Ampere) -
+                           12288 MiB
+ GPU 0 engine              SCH1-64K: native compiled sm_86
+                           image; detection is not
+                           physical qualification
+ GPU 0 multiprocessors     68
+ GPU UUIDs                 omitted by privacy policy
 
 -- Engines and layouts -------------------------------------
  SCH1-64K       implemented
@@ -36,7 +62,7 @@
                    the board
 
 -- Package integrity ---------------------------------------
- Manifest version  2.3.0-dev
+ Manifest version  2.3.0-early-access
  Verification      verified 9 file(s)
 
 -- Recommendations -----------------------------------------

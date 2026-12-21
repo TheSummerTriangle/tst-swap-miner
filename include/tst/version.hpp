@@ -4,7 +4,7 @@
 #include <string_view>
 
 namespace tst {
-inline constexpr std::string_view version = "2.3.0-dev";
+inline constexpr std::string_view version = "2.3.0-early-access";
 inline constexpr std::string_view mocha = "Mocha 2.3";
 inline constexpr std::string_view product = "TST Swap Miner";
 } // namespace tst

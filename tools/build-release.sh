@@ -201,6 +201,8 @@ if source_commit != json.loads((dist / "corresponding-source.manifest.json").rea
 receipt = {
     "schema_version": 1,
     "campaign": "DIST-001B",
+    "product": "TST Swap Miner",
+    "version": "2.3.0-early-access",
     "source_commit": source_commit,
     "source_date_epoch": epoch,
     "source_archive_build": not (Path(root) / ".git").is_dir(),

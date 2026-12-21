@@ -1,13 +1,13 @@
--- Session -------------------------------------------------
-  Accepted       248
-  Rejected       0
-  Stale          0
+-- Session ------------------  -- Worker -------------------
+  Accepted       248             Submitted      248
+  Rejected       0               Verified       248
+  Stale          0               Latency        11 ms
   Lost           0
+  Acceptance     100.0%
+                 (248/248)
 
--- Worker --------------------------------------------------
-  Submitted      248
-  Verified       248
-  Latency        11 ms
+  Acceptance = accepted / (accepted + rejected + stale);
+  lost and pending are excluded.
   Accepted shares are pool shares, not confirmed blocks.
 
 ------------------------------------------------------------

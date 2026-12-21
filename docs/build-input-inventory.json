@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "campaign": "DIST-001",
-  "generated_for": "TST Swap Miner 2.3.0-dev",
+  "generated_for": "TST Swap Miner 2.3.0-early-access",
   "conventions": {
     "required_for": "compilation, verification, corresponding_source, packaging, historical_comparison",
     "sha256": "lowercase SHA-256 hex or explicit unknown when no defensible identity exists",
@@ -12,7 +12,7 @@
       "id": "tst-miner-release-sources",
       "purpose": "Project source, headers, CPU tools, launchers and build/package scripts for every distributed executable",
       "origin": "TheSummerTriangle/tst-miner public repository",
-      "version": "2.3.0-dev (release build commit recorded in manifests)",
+      "version": "2.3.0-early-access (release build commit recorded in manifests)",
       "commit": "HEAD of release branch (per-file identities in corresponding-source MANIFEST.json)",
       "sha256": "per-file manifest covers every source file; key files listed",
       "files": [
@@ -95,8 +95,8 @@
         },
         {
           "path": "src/cli/session.cpp",
-          "sha256": "4c76d6e9934b220cc3d96f4f04fb76bc466fbb2057d31561b49a06bf97038d54",
-          "bytes": 116895,
+          "sha256": "57fba16dc041170883f995db0034c8144bd6790d99a5b1aed23ebeea47c618bf",
+          "bytes": 116870,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/session.cpp"
         },
@@ -151,15 +151,15 @@
         },
         {
           "path": "research/x10.17-relay/cuda/ship_package.py",
-          "sha256": "91a6f9732715f0ba60e5fc8a9d016685f9a59a3c119df068964bc0c8bd6adcaa",
-          "bytes": 23548,
+          "sha256": "3e999b37deca438d351a84737bc17755542620f9e0a3fb57c3a832129511b871",
+          "bytes": 23557,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/ship_package.py"
         },
         {
           "path": "research/x10.17-relay/cuda/ship_package_linux.py",
-          "sha256": "8417c16b61ef5cc622a26358cd5b1b61597cfa87a1bce477fd12a948932bba60",
-          "bytes": 21177,
+          "sha256": "f506238c0a3b211967e80a8b5c9e8350bb0a05d275acbf309217e851d08ea546",
+          "bytes": 21186,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/ship_package_linux.py"
         },
@@ -172,15 +172,15 @@
         },
         {
           "path": "research/x10.17-relay/cuda/ship_launcher.cpp",
-          "sha256": "9d31ba18d700b1821fb3403b508938e2cf1dcc541a1f9b36022211c59e0ab2ae",
-          "bytes": 18721,
+          "sha256": "865ea76ca6e5e83da24b5828666b00e1dbb74260a14524e021d028752d5e8807",
+          "bytes": 19326,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/ship_launcher.cpp"
         },
         {
           "path": "research/x10.17-relay/cuda/ship_launcher_linux.cpp",
-          "sha256": "781dc6adec55b432154ab438766298e6043683b67fe5927b3d9bfce293d4c876",
-          "bytes": 15756,
+          "sha256": "734c8e2f204c95bea1a3baacf2da0cd2a8c5527df6240c4c6aacf5cadd62f20c",
+          "bytes": 16222,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/ship_launcher_linux.cpp"
         },
@@ -193,8 +193,8 @@
         },
         {
           "path": "tools/build-release.sh",
-          "sha256": "74c95ca855d0a032fa859b5afa2f02142de0784b1592e25445b1e89503b51cbd",
-          "bytes": 10079,
+          "sha256": "cddd34164fb6cdec223cb1155e6202379cd8a278d508a5d5ba07e23b990abb44",
+          "bytes": 10149,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/build-release.sh"
         },
@@ -228,8 +228,8 @@
         },
         {
           "path": "tools/make_source_archive.py",
-          "sha256": "4e8a98a2404aedbb52a35a6844b57d774a33a89439361799fd15ada4f348fe88",
-          "bytes": 33612,
+          "sha256": "d952007f1e8d2c94c7ddf28715452b4612e03bc91cbe482141f595f3db843099",
+          "bytes": 33621,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/make_source_archive.py"
         },
@@ -298,8 +298,8 @@
         },
         {
           "path": "tests/check_distribution_adversarial.py",
-          "sha256": "67cc0f9e2f77aaf27a9609f7386d8989064575451f1808e5d981f49032876047",
-          "bytes": 54557,
+          "sha256": "0272851f4f92ee11d8ddd06d1a574f8f42f7b6bd08f8ef87229388aa1f03175d",
+          "bytes": 54575,
           "license": "GPL-3.0-or-later",
           "repo_path": "tests/check_distribution_adversarial.py"
         },
@@ -354,8 +354,8 @@
         },
         {
           "path": "src/cli/console_panels.cpp",
-          "sha256": "18b13d887bb7197177e212a014c6a3c6867e25714bd27be3219aa7274dff8c5d",
-          "bytes": 67383,
+          "sha256": "5184a2f18780c451ba5a79ae8ee9af83b97ee34286ab0c348265825fc24bb577",
+          "bytes": 67561,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/console_panels.cpp"
         },
@@ -536,8 +536,8 @@
         },
         {
           "path": "README.md",
-          "sha256": "f345fe7bd3852cc6a8622b8f57bea022473bb73cffecaed643305af03f3c960a",
-          "bytes": 11223,
+          "sha256": "8c82236d2d27c2a6c296d7dfa2b6d9a4d2396e843b4f321828e531b6e0b19cf2",
+          "bytes": 10730,
           "license": "GPL-3.0-or-later",
           "repo_path": "README.md"
         },
@@ -599,8 +599,8 @@
         },
         {
           "path": "tests/check_ship_build.py",
-          "sha256": "52b8927fbf6683dc8ade72e05820ad157192d216f6a9f836b55adec39ec3e53d",
-          "bytes": 17508,
+          "sha256": "b9743a5fb75fd0f97553823dcbf51806432456e151678d9ee989b72394cc33ba",
+          "bytes": 17517,
           "license": "GPL-3.0-or-later",
           "repo_path": "tests/check_ship_build.py"
         },
@@ -1269,7 +1269,7 @@
       "id": "cmake-templates",
       "purpose": "Build configuration templates and PTX embedding helper",
       "origin": "TST Miner repository and RP-047 build recipe",
-      "version": "2.3.0-dev / RP-047 CMake hash e9950df6...",
+      "version": "2.3.0-early-access / RP-047 CMake hash e9950df6...",
       "sha256": "per-file (see files)",
       "files": [
         {

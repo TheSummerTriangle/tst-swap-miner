@@ -1,36 +1,37 @@
 -- GPU 0 / RTX 3080 ----------------------------------------
+  Ampere / SCH1-64K / 12G
+  Mining / Guardian Armed
 
--- Identity ------------------------------------------------
-  Engine         SCH1-64K
-  Architecture   Ampere
-  Layout         12G
-  Status         Mining
-  Guardian       Armed
-
--- Thermals ------------------------------------------------
-  Core temp      60 C
+-- Thermals and cooling ------------------------------------
+  Core           60 C
+  VRAM junction  78 C
   Hotspot        72 C
   Memory temp    68 C
-  VRAM junction  78 C
-  Thermal delta  11.0 C
-
--- Hardware ------------------------------------------------
-  Core clock     1815 MHz
-  Memory clock   9601 MHz
   Fan 1          42%  1850 RPM
   Fan 1 target   45%
   Fan 2          44%  1910 RPM
   Fan 2 target   45%
   Fan policy     Automatic
-  VRAM           8.8 / 12.0 GiB
-  Utilization    100%
 
--- Efficiency ----------------------------------------------
-  Board power    342 W
+-- Performance ---------------------------------------------
+  Graph rate     15.68 g/s
+  Utilization    100%
+  Board power    342 W / 350 W limit
   Efficiency     0.046 g/J
-  Energy         48.4 Wh
-  Energy source  Integrated/est.
-  Coverage       Complete
+
+-- Protection ----------------------------------------------
+  Guard core     80 C
+  Guard hotspot  95 C
+  Guard memory   95 C
+  Driver limit   93 C
+  Driver VRAM    105 C
+
+-- Hardware ------------------------------------------------
+  VRAM used      8.8 / 12.0 GiB
+  Core clock     1815 MHz
+  Memory clock   9601 MHz
+
   NVML active / Aurel disabled
+  E  Energy and power details
 
 ------------------------------------------------------------

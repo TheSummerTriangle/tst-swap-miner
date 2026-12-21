@@ -1,10 +1,12 @@
 -- TST Swap Miner ----------------------
 
  Mocha 2.3  -  DIAGNOSTICS
- 2.3.0-dev  -  Linux 6.8 x86_64
+ 2.3.0-early-access  -  Linux 6.8
+ x86_64
 
 -- Identity ----------------------------
- Version         Mocha 2.3 (2.3.0-dev)
+ Version         Mocha 2.3
+                 (2.3.0-early-access)
  Build identity  3dff389
  Platform        Linux 6.8 x86_64
  Package         release package
@@ -78,7 +80,7 @@
                    board
 
 -- Package integrity -------------------
- Manifest version  2.3.0-dev
+ Manifest version  2.3.0-early-access
  Verification      verified 9 file(s)
 
 -- Recommendations ---------------------

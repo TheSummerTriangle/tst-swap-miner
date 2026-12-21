@@ -1,8 +1,8 @@
-  TST MINER  -  Mocha 2.3               
-  STEP 1 OF 12                          
+  TST Swap Miner  -  Mocha 2.3          
+  STEP 1 OF 13                          
  ---------------------------------------
                                         
-  Welcome to TST Miner                  
+  Welcome to TST Swap Miner             
                                         
   A zero-fee Swap (XWP) Cuckaroo29s     
   miner. This wizard only writes a      
@@ -19,6 +19,31 @@
                       Recommended       
                       layout: 12g.      
   Recommended layout  12g               
+  Mining config       SCH1-64K (XWP)    
+                      only; single GPU; 
+                      automatic tuning  
+                      unavailable.      
+  Protections         Guardian optional 
+                      (thermal limits + 
+                      watchdog);        
+                      Observatory       
+                      optional          
+                      (loopback only).  
+  Advanced thermal    Aurel optional,   
+                      display-only,     
+                      disabled by       
+                      default; no       
+                      NVIDIA library is 
+                      bundled. The      
+                      optional          
+                      authenticated     
+                      lightweight       
+                      installer runs    
+                      only with         
+                      explicit consent, 
+                      requires no root  
+                      and makes no      
+                      system changes.   
                                         
    Configuration target:                
    ~/.config/tst-miner/config.json      

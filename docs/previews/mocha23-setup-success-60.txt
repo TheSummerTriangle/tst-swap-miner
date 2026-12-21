@@ -1,4 +1,4 @@
-  TST MINER  -  Mocha 2.3 setup  COMPLETE                   
+  TST Swap Miner  -  Mocha 2.3 setup  COMPLETE              
  -----------------------------------------------------------
                                                             
   Setup complete                                            

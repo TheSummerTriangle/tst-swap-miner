@@ -20,9 +20,10 @@
 [38;2;205;214;244m  [0m[38;2;147;153;178mKeys are case-insensitive. Panels[0m
 [38;2;205;214;244m  [0m[38;2;147;153;178mscroll; the console stays[0m
 [38;2;205;214;244m  [0m[38;2;147;153;178mline-oriented.[0m
-[38;2;205;214;244m  [0m[38;2;249;226;175mPause/resume requires supervised[0m
-[38;2;205;214;244m  [0m[38;2;249;226;175mmining. Resume never overrides[0m
-[38;2;205;214;244m  [0m[38;2;249;226;175mthermal or safety pauses.[0m
+[38;2;205;214;244m  [0m[38;2;249;226;175mPause/resume requires watchdog[0m
+[38;2;205;214;244m  [0m[38;2;249;226;175msupervision.[0m
+[38;2;205;214;244m  [0m[38;2;249;226;175mResume never overrides thermal or[0m
+[38;2;205;214;244m  [0m[38;2;249;226;175msafety pauses.[0m
 [38;2;205;214;244m  [0m[38;2;147;153;178mAccepted shares are pool shares, not[0m
 [38;2;205;214;244m  [0m[38;2;147;153;178mconfirmed blocks.[0m
 

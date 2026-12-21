@@ -25,8 +25,8 @@ on the tested reference RTX 3080. **Mocha 2.2** added the redesigned interactive
 panels, quiet notification defaults and launcher dispatch fixes; its Linux
 package is built and staged but not deployed. **Mocha 2.3** adds the interactive
 `--setup` wizard and driverless `--diagnostics` report on the same shared
-renderer; the CPU suite passes 42/42, but no 2.3 package has been rebuilt or
-deployed. Public distribution of the combined feature set is not yet qualified.
+renderer; the CPU suite passes 42/42, and an Early Access 2.3 package is built and
+staged for release without being deployed. Public distribution of the combined feature set is not yet qualified.
 This project is independent of Vega.cpp and Vega Control Center.
 
 ## Quick start
@@ -100,7 +100,7 @@ See [Developer build and verification](BUILD-RELEASE.md),
 | Production core | Continuous mining, pool failover, watchdog, timestamped console, machine-readable output | Integrated; live-deployed on the reference host candidate |
 | Guardian | Optional thermal protection, manual pause, bounded recovery and diagnostics; console now reflects authoritative state | Integrated and live-deployed; physical-sensor coverage depends on hardware |
 | Observatory v1 | Optional loopback telemetry API, graphrate, GPU board power and efficiency | Integrated; live-deployed on the reference host candidate |
-| Mocha Console 2.0 / 2.1 / 2.2 / 2.3 + Starlight | Named JSON profiles, keyboard controls, compact GPU lines, 60-second summaries, grouped H/G/E/S/N/T panels, A/J/V/C notification controls, bounded history, interactive setup and diagnostics, structured startup/shutdown summaries | 2.1 live-deployed; 2.2 package staged; 2.3 CPU-tested 42/42; [MOCHA-003 Starlight](MOCHA-003-STARLIGHT.md) CPU-tested 54/54, package rebuild and native Windows regression pending |
+| Mocha Console 2.0 / 2.1 / 2.2 / 2.3 + Starlight | Named JSON profiles, keyboard controls, compact GPU lines, 60-second summaries, grouped H/G/E/S/N/T panels, A/J/V/C notification controls, bounded history, interactive setup and diagnostics, structured startup/shutdown summaries | 2.1 live-deployed; 2.2 package staged; 2.3 CPU-tested 42/42; Early Access package built for staging; [MOCHA-003 Starlight](MOCHA-003-STARLIGHT.md) CPU-tested 54/54, package rebuild and native Windows regression pending |
 | Observatory 2.0 | Embedded offline-capable web dashboard, history, CSV/JSON, node monitoring and read-only integration API | Integrated; 37/37 integrated CPU tests; live dashboard on the reference host candidate |
 | Advanced thermal (Aurel) | Optional display-only native NVAPI hotspot and VRAM junction supplement to primary NVML; disabled by default; Guardian isolated | Integrated and CPU/fake-runtime tested; physical production smoke depends on authorized host state; see [OBS-003D-THERMAL.md](OBS-003D-THERMAL.md) |
 | Constellation C1/C2/C3/C4 | Device ownership, worker IPC, process isolation, durable recovery, Linux N-device production supervisor and native Windows C2/C4 implementation | Merged C1/C2; Linux C3 integrated and CPU/mock-worker/loopback tested; C4 native Windows process/IPC/session/worker path implemented, CPU/process-qualified and physically validated on single-GPU RTX 3080; physical multi-GPU qualification pending |

@@ -15,7 +15,11 @@
 -- Protection ----------------------------------------------
   Guardian       Armed
   Watchdog       On
+
+-- Session -------------------------------------------------
   Session        Running
+  Worker         Active
+
   Accepted shares are not blocks; block candidates are
   unavailable.
 

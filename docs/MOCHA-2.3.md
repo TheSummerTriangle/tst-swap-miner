@@ -8,7 +8,7 @@ resources, tune hardware or open a pool connection without an explicit,
 bounded user request.
 
 - Source base: `release/mocha-2.1-integration` at `422efe1` (2.2 integration).
-- Version: `2.3.0-dev`.
+- Version: `2.3.0-early-access`.
 - CPU suite: **42/42 passed** (`TST_ENABLE_CUDA=OFF`, Release).
 - Qualified CUDA images: **unchanged**. No CUDA source, kernel, solver binary or
   build script was modified.
@@ -126,11 +126,11 @@ Receipt: `docs/receipts/2026-12-14-mocha-2.3/`.
 
 ## Package status
 
-No 2.3 release package was rebuilt in this campaign. The Linux 2.2 package
-identity remains `730f6a9e...` and is untouched. A 2.3 package requires the
-pinned CUDA build roots and toolchain; the qualified solver images are unchanged.
-The staged 2.2 package was not deployed and the live the reference host miner remains on
-Mocha 2.1.
+No 2.3 release package was rebuilt in the original 2026-12-14 campaign. The
+2.3 Early Access package is now built from the release commit for draft release
+staging; the Linux 2.2 package identity remains `730f6a9e...` and is untouched.
+The qualified solver images are unchanged. No 2.3 package was deployed and the
+live session on the reference host remains on Mocha 2.1.
 
 ## Reference host continuity
 
@@ -143,7 +143,7 @@ configuration, statistic, lease or heartbeat was changed.
 
 - Native Windows build and terminal/keyboard qualification for `--setup` and
   `--diagnostics`.
-- A fresh reproducible 2.3 Linux + Windows package build with published hashes.
+- A fresh reproducible 2.3 Linux + Windows package build with published hashes (Early Access draft packages built; public publication pending).
 - Final corresponding-source, license and release-note review.
 - Decision on deploying a later package to the reference host; the current session is
   intentionally untouched.

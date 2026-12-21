@@ -11,13 +11,11 @@
   Guardian  armed
   Efficiency  0.046 g/J
   Temp  61 C
-  Fan  Fan 75%
+  Fan  75%
   Sensors  hot 72 C  mem 68 C
   Core  1815 MHz
   Memory  9601 MHz
   VRAM  8.8 / 12.0 GiB
   Latency  11 ms
- Board energy  1.33 Wh measured
- GPU board energy only; total system
- electricity is not measured
+ GPU Board Energy  1.33 Wh
 ----------------------------------------

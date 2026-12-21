@@ -8,7 +8,7 @@ TST Swap Miner starts here as a clean repository. Its first commit is a snapshot
 | Source repository | `TheSummerTriangle/tst-miner` |
 | Source branch and commit | `release/nvidia-1.0-integration` at `b82be680a7c0e2fc2a395c8f33c98d00a8a3a261` |
 | Integrated from | PR #75 (README showcase) and PR #76 (brand identity, `tst-swap-miner` naming), merged as merge commits |
-| Version | 2.3.0-dev |
+| Version | 2.3.0-early-access |
 | License | GPL-3.0-or-later for TST code; third-party code keeps its own license (see [LICENSE-AUDIT.md](LICENSE-AUDIT.md) and `third_party/licenses/`) |
 
 ## What was changed to make the snapshot

@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory(prefix="tst-sentinel-package-") as temporary:
     files = {name: sha256(stage / name) for name in payload_files(stage)}
     manifest = {
         "name": "tst-miner-cpu-standin",
-        "version": "2.3.0-dev",
+        "version": "2.3.0-early-access",
         "platform": sys.platform,
         "machine": platform.machine(),
         "cpu_standin": True,

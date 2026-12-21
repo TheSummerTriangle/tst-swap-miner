@@ -24,7 +24,7 @@ Updated 2026-12-14. Release preparation only; not a public announcement or tag.
 - [x] Redacted wallet/login, worker credentials, endpoints, GPU UUIDs, personal
   paths, hostname, username and environment values.
 - [x] Routed both commands through the Linux and Windows launchers; updated help,
-  version (`2.3.0-dev`) and package README sources.
+  version (`2.3.0-early-access`) and package README sources.
 - [x] Preserved ANSI, ASCII, colorless and narrow-terminal behavior; added
   rendered 40/60/80-column previews for error, cancellation and success states.
 - [x] Combined CPU suite: **42/42 passed** (`TST_ENABLE_CUDA=OFF`, Release).
@@ -47,7 +47,7 @@ Updated 2026-12-14. Release preparation only; not a public announcement or tag.
 - [ ] Revise the pre-release notices when the first public release is published:
   the README status note, the INSTALLATION notice and the "has not been published"
   requirement in `docs/showcase-001/check_showcase.py`; point the Download links at the
-  release assets; replace `docs/assets/showcase/console.png` with a render from the
+  Releases page and release assets; replace `docs/assets/showcase/console.png` with a render from the
   publicly released runtime; refresh the TST Swap MicroPool Early Access note in the README
   and `docs/MICROPOOL.md` if that product's status has changed. Rehash the build-input
   inventory in the same change.

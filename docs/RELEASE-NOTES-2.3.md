@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# Mocha 2.3 release notes (development candidate)
+# TST Swap Miner 2.3 Early Access release notes
 
 Mocha 2.3 is a usability and first-run reliability release on top of the Mocha
 2.2 console and standalone-launcher integration.
@@ -17,7 +17,7 @@ Mocha 2.3 is a usability and first-run reliability release on top of the Mocha
 - Shared Catppuccin renderer with 40-60 column layouts and ANSI/ASCII/colorless
   fallbacks for both new surfaces.
 - Launcher dispatch and help updated on Linux and Windows source paths.
-- Version `2.3.0-dev`.
+- Version `2.3.0-early-access`.
 
 ## Quality
 
@@ -29,5 +29,5 @@ Mocha 2.3 is a usability and first-run reliability release on top of the Mocha
 ## Not included
 
 - No native Windows build/qualification of the new commands.
-- No 2.3 package was rebuilt or deployed; the 2.2 package identity is unchanged.
+- Packages are built as Early Access draft artifacts; no deployment to the reference host was performed and the live session remains on Mocha 2.1.
 - No automatic tuning, multi-GPU mining or additional engines.

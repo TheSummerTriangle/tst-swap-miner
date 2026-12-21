@@ -1,19 +1,19 @@
 -- Panels --------------------------------------------------
-  H  Performance               G  GPU details
-  E  Energy                    S  Shares
-  N  Network                   T  Engine
+  H  Performance                 G  GPU details
+  E  Energy                      S  Shares
+  N  Network                     T  Engine
 
 -- Console -------------------------------------------------
-  A  Accepted shares  On       J  New jobs  Off
-  V  Verbosity normal          C  Display detailed
+  A  Accepted shares  On         J  New jobs  Off
+  V  Verbosity normal            C  Display detailed
 
 -- Session -------------------------------------------------
-  P  Pause                     R  Resume
-  Q  Quit                      ?  Help
+  P  Pause                       R  Resume
+  Q  Quit                        ?  Help
   Keys are case-insensitive. Panels scroll; the console
   stays line-oriented.
-  Pause/resume requires supervised mining. Resume never
-  overrides thermal or safety pauses.
+  Pause/resume requires watchdog supervision.
+  Resume never overrides thermal or safety pauses.
   Accepted shares are pool shares, not confirmed blocks.
 
 ------------------------------------------------------------

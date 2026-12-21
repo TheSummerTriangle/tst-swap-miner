@@ -481,13 +481,13 @@ int main(int argc, char** argv) {
             const unsigned width = static_cast<unsigned>(std::stoul(argv[3]));
             const bool ascii_preview = argc >= 5 && std::string_view(argv[4]) == "ascii";
             tst::diagnostics::Report report;
-            report.version = "2.3.0-dev";
+            report.version = "2.3.0-early-access";
             report.build = "3dff389";
             report.platform = "Linux 6.8 x86_64";
             report.package_mode = "release package manifest";
             report.driver_available = state != "unsupported";
             report.groups = {
-                {"Identity", {{"Version", "Mocha 2.3 (2.3.0-dev)", "ok"},
+                {"Identity", {{"Version", "Mocha 2.3 (2.3.0-early-access)", "ok"},
                               {"Build identity", "3dff389", "info"},
                               {"Platform", "Linux 6.8 x86_64", "info"},
                               {"Package", "release package manifest", "ok"}}},
@@ -526,7 +526,7 @@ int main(int argc, char** argv) {
                                    {"Guardian", "requested", "info"}}},
                 {"Guardian and sensors", {{"Sensor backend", "NVML available", "ok"},
                                           {"Thermal coverage", "per-sensor availability is checked at session start; diagnostics never heats the board", "info"}}},
-                {"Package integrity", {{"Manifest version", "2.3.0-dev", "info"},
+                {"Package integrity", {{"Manifest version", "2.3.0-early-access", "info"},
                                        {"Verification", "verified 9 file(s)", "ok"}}},
             };
             report.recommendations = state == "unsupported"
@@ -1088,24 +1088,24 @@ int main(int argc, char** argv) {
                 const std::string mark_top = "▀▀█▀▀ █▀▀▀  ▀▀█▀▀";
                 const auto wide = render("100", "always");
                 check(count(wide, mark_top) == 1, "wide startup does not show the TST mark exactly once");
-                check(wide.find("version 2.3.0-dev") != std::string::npos &&
+                check(wide.find("version 2.3.0-early-access") != std::string::npos &&
                       wide.find("TST Swap Miner") != std::string::npos, "wide startup lacks name or version");
                 check(wide.find("Profile") != std::string::npos && wide.find("dev fee 0%") != std::string::npos &&
                       wide.find("waiting for the first pool job") != std::string::npos,
                       "TST mark displaced the startup checklist");
                 check(max_line_width(wide) <= 100, "wide startup exceeds terminal width");
                 const auto narrow = render("40", "always");
-                check(count(narrow, mark_top) == 1 && narrow.find("2.3.0-dev") != std::string::npos,
+                check(count(narrow, mark_top) == 1 && narrow.find("2.3.0-early-access") != std::string::npos,
                       "narrow startup lost the mark or version");
                 check(narrow.find("Profile") != std::string::npos, "narrow startup lost the checklist");
                 const auto tiny = render("20", "always");
                 check(tiny.find("▀") == std::string::npos && tiny.find("TST Swap Miner") != std::string::npos &&
-                      tiny.find("2.3.0-dev") != std::string::npos, "tiny terminal did not fall back to one plain line");
+                      tiny.find("2.3.0-early-access") != std::string::npos, "tiny terminal did not fall back to one plain line");
                 const auto plain = render("100", "never");
                 check(plain.find("▀") == std::string::npos && plain.find("█") == std::string::npos,
                       "plain-text startup contains block glyphs");
                 for (const unsigned char c : plain) check(c < 128, "plain-text startup is not pure ASCII");
-                check(plain.find("TST Swap Miner | 2.3.0-dev | Mocha 2.3") != std::string::npos,
+                check(plain.find("TST Swap Miner | 2.3.0-early-access | Mocha 2.3") != std::string::npos,
                       "plain-text startup lacks name, version and console version");
                 set_columns("80");
             }

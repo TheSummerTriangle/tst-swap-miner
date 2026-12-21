@@ -556,7 +556,7 @@ def main(argv=None):
         }
         manifest = {
             "format": "tst-miner-corresponding-source-v1",
-            "version": "2.3.0-dev",
+            "version": "2.3.0-early-access",
             "source_commit": commit,
             "source_tree_dirty": False,
             "source_date_epoch": args.source_date_epoch,

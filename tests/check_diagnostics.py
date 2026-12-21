@@ -231,7 +231,7 @@ with tempfile.TemporaryDirectory(prefix="tst-diagnostics-") as temporary:
     for secret in ("SECRETWALLET", "secretworker", "private-pool.internal", "0000:01:00.0",
                    str(root), "/home/"):
         check(secret not in output, f"diagnostics leaked {secret!r}")
-    for expected in ("Mocha 2.3", "2.3.0-dev", "DIAGNOSTICS", "Driver API", "Recommendations",
+    for expected in ("Mocha 2.3", "2.3.0-early-access", "DIAGNOSTICS", "Driver API", "Recommendations",
                      "no upload", "redacted"):
         check(expected in output, f"diagnostics missing {expected!r}")
     check("Driver API  unavailable" in output or "Driver API" in output, "driver status missing")
@@ -393,7 +393,7 @@ with tempfile.TemporaryDirectory(prefix="tst-diagnostics-") as temporary:
     data.write_text("package payload\n")
     manifest = {
         "format": "tst-miner-linux-x86_64-v1",
-        "version": "2.3.0-dev",
+        "version": "2.3.0-early-access",
         "files": {
             binary_name: {"name": binary_name, "sha256": sha(package_binary)},
             "data.txt": {"name": "data.txt", "sha256": sha(data)},

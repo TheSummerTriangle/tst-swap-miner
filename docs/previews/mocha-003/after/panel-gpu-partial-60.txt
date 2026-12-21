@@ -1,60 +1,62 @@
 -- GPU 0 / RTX 3080 ----------------------------------------
+  Ampere / SCH1-64K / 12G
+  Mining / Guardian Armed
 
--- Identity ------------------------------------------------
-  Engine         SCH1-64K
-  Architecture   Ampere
-  Layout         12G
-  Status         Mining
-  Guardian       Armed
-
--- Thermals ------------------------------------------------
-  Core temp      60 C
+-- Thermals and cooling ------------------------------------
+  Core           60 C
+  VRAM junction  78 C
   Hotspot        72 C
   Memory temp    68 C
-  VRAM junction  78 C
-  Thermal delta  11.0 C
+
+-- Performance ---------------------------------------------
+  Graph rate     15.68 g/s
+  Utilization    100%
+  Board power    342 W / 350 W limit
+  Efficiency     0.046 g/J
+
+-- Protection ----------------------------------------------
+  Guard core     80 C
+  Guard hotspot  95 C
+  Guard memory   95 C
+  Driver limit   93 C
+  Driver VRAM    105 C
 
 -- Hardware ------------------------------------------------
+  VRAM used      8.8 / 12.0 GiB
   Core clock     1815 MHz
   Memory clock   9601 MHz
-  VRAM           8.8 / 12.0 GiB
-  Utilization    100%
 
--- Efficiency ----------------------------------------------
-  Board power    342 W
-  Efficiency     0.046 g/J
-  Energy source  Unknown
-  Coverage       Unavailable
   NVML active / Aurel disabled
 
 -- GPU 1 / RTX 3080 ----------------------------------------
+  Ampere / SCH1-64K / 12G
+  Mining / Guardian Armed
 
--- Identity ------------------------------------------------
-  Engine         SCH1-64K
-  Architecture   Ampere
-  Layout         12G
-  Status         Mining
-  Guardian       Armed
-
--- Thermals ------------------------------------------------
-  Core temp      61 C
+-- Thermals and cooling ------------------------------------
+  Core           61 C
+  VRAM junction  79 C
   Hotspot        73 C
   Memory temp    69 C
-  VRAM junction  79 C
-  Thermal delta  11.0 C
+
+-- Performance ---------------------------------------------
+  Graph rate     15.68 g/s
+  Utilization    100%
+  Board power    346 W / 350 W limit
+  Efficiency     0.046 g/J
+
+-- Protection ----------------------------------------------
+  Guard core     80 C
+  Guard hotspot  95 C
+  Guard memory   95 C
+  Driver limit   93 C
+  Driver VRAM    105 C
 
 -- Hardware ------------------------------------------------
+  VRAM used      8.8 / 12.0 GiB
   Core clock     1815 MHz
   Memory clock   9601 MHz
-  VRAM           8.8 / 12.0 GiB
-  Utilization    100%
 
--- Efficiency ----------------------------------------------
-  Board power    346 W
-  Efficiency     0.046 g/J
-  Energy         12.1 Wh
-  Energy source  Integrated/est.
-  Coverage       Partial (50%)
   NVML active / Aurel disabled
+  E  Energy and power details
 
 ------------------------------------------------------------

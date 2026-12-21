@@ -145,7 +145,7 @@ class SwapPackageTest(unittest.TestCase):
             self.assertEqual(document[name]["sha256"], self.package.sha(payload), name)
             self.assertEqual(document[name]["bytes"], len(payload), name)
             self.assertEqual(files[name], payload, name)
-        self.assertEqual(document["version"], "2.3.0-dev")
+        self.assertEqual(document["version"], "2.3.0-early-access")
         # The serialized manifest inside the archive must match the final file map.
         with TemporaryDirectory() as tmp:
             archive = Path(tmp) / "release.zip"

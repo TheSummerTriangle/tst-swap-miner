@@ -79,7 +79,7 @@ def make_package_dir(root, platform, commit, executable_bytes=None):
     files[readme] = ("readme:" + platform).encode()
     manifest = {
         "format": fmt,
-        "version": "2.3.0-dev",
+        "version": "2.3.0-early-access",
         "build_identity": "a" * 64,
         "tst_miner_commit": commit,
         "target": {"os": platform, "arch": "x64"},
@@ -270,7 +270,7 @@ def create_source_fixture(base, commit):
         }
     manifest = {
         "format": "tst-miner-corresponding-source-v1",
-        "version": "2.3.0-dev",
+        "version": "2.3.0-early-access",
         "source_commit": commit,
         "source_tree_dirty": False,
         "source_date_epoch": 1733961600,

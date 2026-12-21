@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Version or commit
-      placeholder: 2.3.0-dev or commit hash
+      placeholder: 2.3.0-early-access or commit hash
     validations:
       required: true
   - type: input

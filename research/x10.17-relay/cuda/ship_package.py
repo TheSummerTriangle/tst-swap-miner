@@ -173,7 +173,7 @@ def write_deterministic_zip(path, files):
 
 
 def finalize_windows_package(manifest, files, *, launcher_bytes, cli_bytes, licenses,
-                             readme_bytes, readme_name="README-WINDOWS.md", version="2.3.0-dev",
+                             readme_bytes, readme_name="README-WINDOWS.md", version="2.3.0-early-access",
                              metadata=None):
     files.pop("manifest.json", None)
     files.pop("SHA256SUMS", None)

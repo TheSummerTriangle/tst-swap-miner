@@ -1,12 +1,36 @@
 -- Session -------------------------------------------------
-  Board energy     48.4 Wh
-  Coverage         Complete
-  Source           Estimated
-  Efficiency       0.046 g/J
-  Power            342 W
-  Rate             0.2500 USD/kWh
-  Electricity cost  USD 0.0121
-  Board energy only; total system electricity is not
+  Board energy   48.4 Wh
+  Coverage       Complete
+  Energy source  Estimated power
+  Estimated      48.4 Wh
+  Avg GPU power  312 W
+  Board power    342 W
+  Rolling avg    343 W
+  P95            345 W
+  Active energy  33.3 Wh
+  Inactive GPU   15.1 Wh
+  Graphs/kJ      22.08
+  J/Graph        45.282 J
+  Daily GPU est  7.48 kWh
+  Rate           0.2500 USD/kWh
+  Energy cost    USD 0.0121
+
+-- GPU 0 / RTX 3080 ----------------------------------------
+  Board power    342 W
+  Instantaneous  329 W
+  Driver avg     340 W
+  Session avg    330 W
+  Observed peak  343 W
+  P95            341 W
+  Power limit    350 W
+  Board energy   48.4 Wh
+  Energy source  Integrated/est.
+  Coverage       Complete
+  Efficiency     0.046 g/J / 165960 g/kWh
+  Session average power (312 W) differs from the per-device
+  average total (330 W); windows or sources may differ.
+
+  GPU board energy only; total system electricity is not
   measured.
 
 ------------------------------------------------------------

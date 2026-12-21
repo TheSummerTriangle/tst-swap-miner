@@ -14,7 +14,7 @@ This page records what changed, what deliberately did not, and what happens to e
 
 | Surface | Now | Compatibility |
 |---|---|---|
-| Launcher | `tst-swap-miner`, `tst-swap-miner.exe` | `tst-miner`, `tst-miner.exe` ship as identical copies. `--version` prints the name it was started under, so scripts that parse `tst-miner 2.3.0` still work. |
+| Launcher | `tst-swap-miner`, `tst-swap-miner.exe` | `tst-miner`, `tst-miner.exe` ship as identical copies. `--version` prints the name it was started under, so scripts that parse `tst-miner 2.3.0-early-access` still work. |
 | Packages | `tst-swap-miner-linux-x86_64.tar.zst`, `tst-swap-miner-win64.zip` | Earlier archives are unaffected and still verify against their own manifests. |
 | Settings, preferences | `~/.config/tst-swap-miner`, `%APPDATA%\tst-swap-miner` | An existing `tst-miner` folder is used as is. |
 | Statistics | `~/.local/state/tst-swap-miner`, `%LOCALAPPDATA%\tst-swap-miner` | Same rule. |

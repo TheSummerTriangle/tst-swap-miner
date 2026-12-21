@@ -34,7 +34,7 @@ struct FormRow {
 // preview generation and fallback tests exercise the exact production renderer.
 struct Screen {
     std::string kicker = "TST Swap Miner";
-    std::string version = "2.3";
+    std::string version = "2.3.0-early-access";
     std::string title;
     std::string step;
     std::vector<std::string> body;

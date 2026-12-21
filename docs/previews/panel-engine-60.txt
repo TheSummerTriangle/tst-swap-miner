@@ -1,16 +1,16 @@
--- Engine --------------------------------------------------
-  Engine           SCH1-64K
-  Status           Qualified
-  Profile          live-production
-  Layout           12G
-  CPU workers      3
-  Tuning           Fixed
-  Fallback         Disabled
-  Statistics       On
+-- Configuration -------------------------------------------
+  Engine         SCH1-64K
+  Status         Qualified
+  Profile        live-production
+  Layout         12G
+  CPU workers    3
 
--- Engines -------------------------------------------------
-  SCH1-64K is the only implemented engine in this build.
-  Recognized but unavailable: Supernova / G1b / AMD native
-  / CPU native.
+-- Runtime -------------------------------------------------
+  Tuning         Fixed
+  Fallback       Disabled
+  Statistics     On
+  History        On
+
+  Only SCH1-64K is implemented in this build.
 
 ------------------------------------------------------------

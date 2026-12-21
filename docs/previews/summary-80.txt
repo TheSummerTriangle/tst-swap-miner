@@ -7,9 +7,9 @@
   Shares  459 / 0 / 0                    Power  341 W
   Guardian  armed
   Efficiency  0.046 g/J                  Temp  61 C
+  Fan  75%
   Sensors  hot 72 C  mem 68 C
   Clocks  1815 MHz core  9601 MHz mem
   VRAM  8.8 / 12.0 GiB                   Latency  11 ms
- Board energy  1.33 Wh measured
- GPU board energy only; total system electricity is not measured
+ GPU Board Energy  1.33 Wh
 --------------------------------------------------------------------------------

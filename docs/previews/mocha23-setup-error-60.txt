@@ -1,4 +1,4 @@
-  TST MINER  -  Mocha 2.3 setup  STEP 2 OF 12               
+  TST Swap Miner  -  Mocha 2.3 setup  STEP 2 OF 12          
  -----------------------------------------------------------
                                                             
   Primary mining pool                                       

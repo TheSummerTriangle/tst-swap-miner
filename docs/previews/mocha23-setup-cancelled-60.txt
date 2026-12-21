@@ -1,4 +1,4 @@
-  TST MINER  -  Mocha 2.3 setup  CANCELLED                  
+  TST Swap Miner  -  Mocha 2.3 setup  CANCELLED             
  -----------------------------------------------------------
                                                             
   Setup cancelled                                           

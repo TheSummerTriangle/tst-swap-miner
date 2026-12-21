@@ -220,14 +220,14 @@ with tempfile.TemporaryDirectory() as temporary:
           "9216 MiB usable" in helped.stdout,
           "public help is incomplete")
     version = subprocess.run([str(launcher), "--version"], capture_output=True, text=True, env=env)
-    check(version.returncode == 0 and version.stdout.startswith("tst-miner 2.3.0-dev"),
+    check(version.returncode == 0 and version.stdout.startswith("tst-miner 2.3.0-early-access"),
           "public version output is wrong")
     # BRAND-001R1: the same binary under the canonical name identifies itself as tst-swap-miner,
     # and keeps its historical identity when started as tst-miner.
     canonical = root / "tst-swap-miner"
     shutil.copy2(launcher, canonical)
     canonical_version = subprocess.run([str(canonical), "--version"], capture_output=True, text=True, env=env)
-    check(canonical_version.returncode == 0 and canonical_version.stdout.startswith("tst-swap-miner 2.3.0-dev"),
+    check(canonical_version.returncode == 0 and canonical_version.stdout.startswith("tst-swap-miner 2.3.0-early-access"),
           "canonical launcher version output is wrong")
     canonical_help = subprocess.run([str(canonical), "--help"], capture_output=True, text=True, env=env)
     check("tst-swap-miner --run" in canonical_help.stdout and "  tst-miner --run" not in canonical_help.stdout,
