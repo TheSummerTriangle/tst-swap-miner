@@ -226,6 +226,8 @@ void validate(const RunConfig& c, bool live) {
 Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipeline* pipeline, bool live, std::stop_token stop) {
     validate(config,live);
     Report report;
+    ProductiveHealth productive_health;
+    std::uint64_t last_health_log_ms = 0, logged_solver_retries = 0;
     auto beat = [&] { if (!config.watchdog_heartbeat_path.empty()) supervisor::heartbeat(config.watchdog_heartbeat_path); };
     beat();
     auto protocol_config = config.protocol;
@@ -282,6 +284,8 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
         std::exception_ptr failure;
         std::uint64_t started = 0, completed = 0, solver_completed = 0, stale = 0, ready_at = 0;
         std::uint64_t solutions = 0;
+        std::uint64_t solver_retries = 0, solver_fallbacks = 0;
+        unsigned solver_fault_mask = 0;
         std::uint64_t superseded = 0, superseded_completed = 0;
         double superseded_trim = 0, superseded_search = 0, superseded_recovery = 0;
         bool done = false, closing = false;
@@ -355,6 +359,12 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
                 std::lock_guard lock(stream.mutex);
                 return stream.work && stream.work->identity == job.identity;
             };
+            hooks.recovery = [&](unsigned fault_mask, bool completed) {
+                std::lock_guard lock(stream.mutex);
+                if (completed) ++stream.solver_fallbacks;
+                else ++stream.solver_retries;
+                stream.solver_fault_mask = fault_mask;
+            };
             (*pipeline)(hooks, config.max_graphs, token);
         } catch (const Cancelled&) {
         } catch (...) {
@@ -368,13 +378,6 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
         std::vector<solver::Candidate> candidates;
         {
             std::lock_guard lock(stream.mutex);
-            if (stream.failure) {
-                try { std::rethrow_exception(stream.failure); }
-                catch (const Cancelled&) { throw; }
-                catch (const SolverFault&) { throw; }
-                catch (const std::exception& error) { std::throw_with_nested(SolverFault(error.what())); }
-                catch (...) { throw SolverFault("solver pipeline failed"); }
-            }
             const bool progressed = stream.completed != report.statistics.graphs_completed ||
                 stream.superseded != report.statistics.graphs_superseded ||
                 stream.superseded_completed != report.statistics.graphs_superseded_completed;
@@ -386,6 +389,9 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
             report.statistics.switched_graphs_dropped = stream.superseded;
             report.statistics.switched_graphs_completed = stream.superseded_completed;
             report.statistics.solutions = stream.solutions;
+            report.statistics.solver_retries = stream.solver_retries;
+            report.statistics.solver_fallbacks = stream.solver_fallbacks;
+            report.statistics.solver_fault_mask = stream.solver_fault_mask;
             report.statistics.graphs_superseded = stream.superseded;
             report.statistics.graphs_superseded_completed = stream.superseded_completed;
             report.statistics.superseded_trim_seconds = stream.superseded_trim;
@@ -393,6 +399,13 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
             report.statistics.superseded_recovery_seconds = stream.superseded_recovery;
             report.statistics.stale_dropped += std::exchange(stream.stale, 0);
             if (progressed) beat();
+            if (stream.failure) {
+                try { std::rethrow_exception(stream.failure); }
+                catch (const Cancelled&) { throw; }
+                catch (const SolverFault&) { throw; }
+                catch (const std::exception& error) { std::throw_with_nested(SolverFault(error.what())); }
+                catch (...) { throw SolverFault("solver pipeline failed"); }
+            }
         }
         report.statistics.candidates += candidates.size();
         for (const auto& candidate : candidates) {
@@ -442,6 +455,33 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
         if (config.checkpoint)
             config.checkpoint(report.statistics, static_cast<std::uint64_t>(
                 std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count()), mining, reason);
+    };
+    const auto log_health = [&](bool force = false) {
+        const auto& s = report.statistics;
+        if (!config.protocol.log) return;
+        const auto now = now_ms();
+        if (!force && (s.solver_retries == logged_solver_retries || now - last_health_log_ms < 10000)) return;
+        last_health_log_ms = now;
+        logged_solver_retries = s.solver_retries;
+        config.protocol.log("{\"event\":\"solver_health\",\"action\":\"" +
+            std::string(productive_state_name(s.productive_health.state)) + "\",\"reason\":\"" +
+            std::string(s.productive_health.reason) + "\",\"solver_retries\":" +
+            std::to_string(s.solver_retries) + ",\"solver_fallbacks\":" + std::to_string(s.solver_fallbacks) +
+            ",\"fault_mask\":" + std::to_string(s.solver_fault_mask) +
+            ",\"useful_gps\":" + std::to_string(s.productive_health.useful_gps) +
+            ",\"reference_gps\":" + std::to_string(s.productive_health.reference_gps) + "}");
+    };
+    const auto check_health = [&](bool active) {
+        if (!live) return;
+        auto& s = report.statistics;
+        const auto previous = s.productive_health.state;
+        s.productive_health = productive_health.update(now_ms(), active, {s.useful_graphs_completed,
+            s.solver_graphs_completed, s.graphs_superseded, s.solver_retries, s.solver_fallbacks});
+        const bool changed = s.productive_health.state != previous;
+        log_health(changed && (active || previous != ProductiveState::starting));
+        if (changed && active) checkpoint(true, s.productive_health.reason);
+        if (s.productive_health.state == ProductiveState::failed)
+            throw ProductiveFault(std::string(s.productive_health.reason));
     };
     auto next_stats_at = Clock::now() + std::chrono::milliseconds(config.report_interval_ms);
     std::jthread worker;
@@ -516,6 +556,7 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
                     if (!report.reason.empty()) break;
                     protocol.tick(now_ms());
                     if (pipeline) collect(true);
+                    check_health(protocol.current().has_value());
                     telemetry(protocol.current() ? PoolState::active :
                         protocol.authenticated() ? PoolState::waiting_for_job : PoolState::authenticating);
                     if (config.checkpoint && Clock::now() >= next_checkpoint) {
@@ -618,6 +659,7 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
             finish(false);
             if (pipeline) assign_work({});
             protocol.disconnected();
+            check_health(false);
             if (!report.reason.empty() || stop.stop_requested() || Clock::now() >= end) break;
             if (!disconnected) break;
             if (live && report.statistics.graphs_completed != graphs_at_connect) {
@@ -658,6 +700,17 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
             while (Clock::now() < until && !stop.stop_requested()) std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
     } catch (const Cancelled&) { report.reason = "cancelled"; finish(false); protocol.disconnected(); }
+    catch (const ProductiveFault&) {
+        auto& health = report.statistics.productive_health;
+        if (health.state != ProductiveState::failed)
+            health = {ProductiveState::failed, "solver_recovery_exhausted", health.useful_gps, health.reference_gps};
+        log_health(true);
+        checkpoint(false, "productive_health_failed");
+        telemetry(PoolState::stopped, "productive_health_failed", true);
+        finish(false);
+        protocol.disconnected();
+        throw;
+    }
     catch (...) { finish(false); protocol.disconnected(); throw; }
     if (pipeline) {
         producer.request_stop();

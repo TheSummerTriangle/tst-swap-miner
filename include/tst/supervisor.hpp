@@ -27,6 +27,11 @@ struct Policy {
     unsigned max_restarts = 5;        // hard cap, never an unbounded loop
     unsigned backoff_initial_ms = 1000;
     unsigned backoff_max_ms = 60000;
+    // Sustained solver degradation requests a fresh child/CUDA context. Recovery
+    // is bounded separately and always waits for the cooldown and Guardian gate.
+    unsigned max_solver_recoveries = 2;
+    unsigned solver_recovery_cooldown_initial_ms = 5000;
+    unsigned solver_recovery_cooldown_max_ms = 60000;
     std::function<void(std::string_view)> log;
     std::function<Gate(bool running)> gate;
     std::function<void(std::vector<std::string>&, unsigned attempt)> prepare;
@@ -37,6 +42,7 @@ struct Outcome {
     int exit_code = 3;
     unsigned restarts = 0;
     unsigned hangs = 0;
+    unsigned recoveries = 0;
     bool cancelled = false;
     std::string reason;
 };

@@ -7,8 +7,10 @@ existing `BoardMonitor` polling loop and Observatory telemetry path; it does not
 start a second monitoring subsystem, daemon, service, kernel module or compute
 context, and it never changes clocks, voltage, fans or power limits.
 
-**Status:** optional, disabled by default, display-only. It is not a Guardian
-input and does not change any protection rule.
+**Status:** optional and disabled by default for standalone display. Reliable,
+physically qualified memory-junction telemetry may be used automatically by
+Guardian for VRAM protection even when the optional display toggle is off;
+hotspot and unqualified readings remain display-only.
 
 ## Enabling and disabling
 
@@ -115,15 +117,16 @@ a loaded library is not proof of sensor support. See
   implementation and Linux NVML correlation, not independent sensor
   calibration. Idle measurements do not establish loaded-mining overhead.
 
-## Guardian isolation
+## Guardian VRAM protection
 
-Aurel and other alternative thermal readings are **display-only**. Guardian
-continues to use its existing NVML-only `BoardMonitor` path and inputs. Guardian
-limits, hysteresis, recovery, pause/stop behavior and thresholds are unchanged;
-alternative readings are explicitly marked `display_only` and are ignored by
-Guardian even if presented in a shared sample. Missing, stale, invalid,
-excessive or provider-failed alternative readings cannot trigger or suppress
-Guardian protection transitions.
+Reliable, physically qualified memory-junction telemetry may arm Guardian's
+automatic VRAM protection (conservative 95 °C default, configurable 30–120 °C)
+when Guardian is active. Hotspot and unqualified or unsupported readings remain
+explicitly marked `display_only` and do not alter Guardian limits. Missing,
+unsupported or stale junction telemetry is reported explicitly; an explicit or
+previously armed junction limit pauses and then stops safely if readings remain
+unavailable for five seconds. Guardian limits, hysteresis, cooling and thermal
+pause/stop precedence are shared with the existing NVML sensor path.
 
 ## Observatory API additions
 

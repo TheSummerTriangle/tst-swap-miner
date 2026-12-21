@@ -348,14 +348,16 @@ Report collect(const std::filesystem::path& explicit_config, const std::string& 
             ? "compatible; physical GPU/driver pairing qualification is separate"
             : "unsupported",
         hardware::driver_api_version_supported(probe) ? "info" : "warn");
-    add(hardware, "Physical qualification", hardware::driver_api_qualification_text(probe),
+    const auto* launch_gpu = hardware::primary_gpu(probe);
+    add(hardware, "Physical qualification",
+        launch_gpu ? hardware::physical_qualification_text(probe, *launch_gpu)
+                   : hardware::driver_api_qualification_text(probe),
         hardware::driver_api_version_supported(probe) ? "info" : "warn");
     add(hardware, "Driver detail", sanitized(probe.detail, std::filesystem::path{}),
         probe.driver_available ? "info" : "warn");
     add(hardware, "Driver API target",
         "CUDA 13.x R580+ compatibility (API 13000 minimum; native cubins); PTX fallback requires API 13050+; physical qualification is separate; no CUDA toolkit required");
     const auto& memory_plan = tst::default_coin.algo.memory;
-    const auto* launch_gpu = hardware::primary_gpu(probe);
     add(hardware, "Launch device", launch_gpu ? "GPU 0 (fixed solver ordinal)"
         : (probe.gpus.empty() ? "none detected" : "GPU 0 missing; admission fails closed"),
         launch_gpu || probe.gpus.empty() ? "info" : "warn");
@@ -400,8 +402,7 @@ Report collect(const std::filesystem::path& explicit_config, const std::string& 
                 hardware::architecture_driver_compatible(
                     probe, gpu.compute_major, gpu.compute_minor) ? "ok" : "warn");
             add(hardware, "GPU " + std::to_string(gpu.index) + " physical qualification",
-                hardware::physical_qualification_text(
-                    probe, gpu.compute_major, gpu.compute_minor), "info");
+                hardware::physical_qualification_text(probe, gpu), "info");
             add(hardware, "GPU " + std::to_string(gpu.index) + " layout",
                 hardware::layout_eligibility_text(gpu, memory_plan),
                 gpu.free_memory_measured ? "info" : "warn");

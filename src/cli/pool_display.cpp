@@ -193,6 +193,7 @@ struct Display::Impl {
     std::atomic<bool> compact;
     std::atomic<bool> ready{false};
     bool device_announced = false;
+    bool vram_status_seen = false;
     std::atomic<bool> accepted_notifications;
     std::atomic<bool> job_notifications;
     std::atomic<Verbosity> verbosity;
@@ -1251,6 +1252,12 @@ struct Display::Impl {
         } else if (event == "guardian") {
             const auto action = field(root, "action");
             const auto reason = field(root, "reason");
+            if (action == "vram_protection" && !vram_status_seen) {
+                vram_status_seen = true;
+                if (field(root, "state") == "armed" && field(root, "mode") == "auto" &&
+                    reason == "auto_armed")
+                    return;
+            }
             const auto tone = action == "stop" || action == "worker_exit" ? red : green;
             Line body{{clean(action, unicode), tone}};
             if (!reason.empty()) {
@@ -1263,6 +1270,20 @@ struct Display::Impl {
                 body.push_back({" below ", overlay});
                 body.push_back({value(number(root, "minimum_gps"), 0, " g/s"), overlay});
             }
+            if (action == "vram_protection") {
+                const auto state = field(root, "state");
+                const auto mode = field(root, "mode");
+                const auto reason = field(root, "reason");
+                if (state == "armed") {
+                    body = Line{{"VRAM protection", green}, {dot, surface},
+                                {mode.empty() ? std::string("armed") : std::string(mode) + " armed", green}, {dot, surface},
+                                {std::to_string(count(root, "limit_c")) + " C", text}};
+                } else {
+                    body = Line{{"VRAM protection", yellow}, {dot, surface},
+                                {clean(state.empty() ? std::string("unavailable") : state, unicode), yellow}};
+                    if (!reason.empty()) body.push_back({dot, surface}), body.push_back({clean(reason, unicode), overlay});
+                }
+            }
             if (action == "exit") {
                 body.push_back({dot, surface});
                 body.push_back({std::to_string(count(root, "accepted")) + " accepted", green});
@@ -1272,12 +1293,36 @@ struct Display::Impl {
                 body.push_back({std::to_string(count(root, "restarts")) + " restarts", overlay});
             }
             rich_line(time, "GUARD", action == "stop" || action == "worker_exit" ? red : yellow, body);
+        } else if (event == "solver_health") {
+            const auto action = field(root, "action");
+            const auto tone = action == "recovery_required" ? red : action == "mining" ? green : yellow;
+            const auto label = action == "recovery_required" ? "Recovery required" : action == "degraded" ? "Degraded" :
+                action == "recovering" ? "Recovering" : action == "mining" ? "Mining" : "Starting";
+            Line body{{label, tone}, {dot, surface}, {clean(field(root, "reason"), unicode), overlay},
+                {dot, surface}, {std::to_string(count(root, "solver_retries")) + " retries", yellow},
+                {dot, surface}, {std::to_string(count(root, "solver_fallbacks")) + " fallbacks", overlay}};
+            if (const auto mask = count(root, "fault_mask"); mask) {
+                body.push_back({dot, surface});
+                body.push_back({mask == 2 ? "SeedA bucket capacity" : "Fault mask " + std::to_string(mask), yellow});
+            }
+            rich_line(time, "SOLVER", tone, body);
         } else if (event == "watchdog") {
+            const auto action = field(root, "action");
             Line body;
-            if (field(root, "action") == "hang") {
+            if (action == "hang") {
                 body.push_back({"stalled ", overlay});
                 body.push_back({std::to_string(count(root, "stall_ms")), yellow});
                 body.push_back({" ms", overlay});
+            } else if (action == "solver_recovery") {
+                body.push_back({"Solver recovery ", overlay});
+                body.push_back({std::to_string(count(root, "attempt")), yellow});
+                body.push_back({"/", overlay});
+                body.push_back({std::to_string(count(root, "max_attempts")), yellow});
+                body.push_back({" in ", overlay});
+                body.push_back({std::to_string(count(root, "cooldown_ms")), yellow});
+                body.push_back({" ms", overlay});
+            } else if (action == "recovery_failed") {
+                body.push_back({"Recovery failed; worker stopped", red});
             } else {
                 body.push_back({"Restart ", overlay});
                 body.push_back({std::to_string(count(root, "restart")), yellow});
@@ -1285,7 +1330,7 @@ struct Display::Impl {
                 body.push_back({std::to_string(count(root, "backoff_ms")), yellow});
                 body.push_back({" ms", overlay});
             }
-            rich_line(time, "WATCH", yellow, body);
+            rich_line(time, "WATCH", action == "recovery_failed" ? red : yellow, body);
         } else if (event == "block" || event == "block_candidate" || event == "block_found") {
             Line body{{"Candidate", overlay}};
             if (const auto height = count(root, "height"); height)

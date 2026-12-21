@@ -105,6 +105,17 @@ with tempfile.TemporaryDirectory(prefix="tst-diagnostics-") as temporary:
         check(str(root) not in combined and str(driver) not in combined,
               "synthetic-driver diagnostics leaked a local path")
         export = root / "export" / "diagnostics-synthetic.json"
+        result = run(["--diagnostics"], root, {
+            "TST_CUDA_DRIVER_LIB": str(driver), "FAKE_TOTAL_MIB": "12288",
+            "FAKE_FREE_MIB": "12000", "FAKE_DRIVER_VERSION": "13050",
+            "FAKE_CC_MAJOR": "8", "FAKE_CC_MINOR": "6",
+            "FAKE_NAME": "NVIDIA GeForce RTX 3080"})
+        normalized_rtx = " ".join((result.stdout + result.stderr).split())
+        check(result.returncode == 0 and
+              "Physical qualification physically qualified" in normalized_rtx and
+              "GPU 0 physical qualification physically qualified" in normalized_rtx and
+              "established RTX 3080 12 GB qualification" in normalized_rtx,
+              "established RTX 3080 12 GB diagnostics qualification wrong: " + normalized_rtx)
         result = run(["--diagnostics", "--diagnostics-export", str(export)], root, synthetic_env)
         check(result.returncode == 0 and export.exists(), "synthetic diagnostics export failed")
         document = json.loads(export.read_text())

@@ -122,7 +122,7 @@ def test_inventory():
 def test_staging_contracts():
     staging = load_module("stage_inputs_test", "research/x10.17-relay/cuda/stage_inputs.py")
     record = staging.verify_rp047(ROOT / "research/x10.17-relay/rp047")
-    check(len(record) == 6 and all(v["ok"] for v in record.values()),
+    check(len(record) == 7 and all(v["ok"] for v in record.values()),
           "vendor RP-047 hash verification failed")
     meta = json.loads((ROOT / "third_party/tari-miner/UPSTREAM.json").read_text())
     check(len(meta["files"]) == 17 and len(meta["patches"]) == 3, "TARI metadata count")

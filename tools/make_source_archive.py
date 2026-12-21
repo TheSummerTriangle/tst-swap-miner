@@ -297,6 +297,7 @@ def build_coverage(stage_inputs, meta, lock, commit, ws_commit, tari_commit):
         "tst-miner/src/cuda/backend.cpp", "tst-miner/src/cuda/native.cpp",
         "tst-miner/src/cuda/solver.cpp", "tst-miner/include/tst/solver.hpp",
         "tst-miner/include/tst/stratum.hpp", "tst-miner/include/tst/supervisor.hpp",
+        "tst-miner/include/tst/productive_health.hpp",
         "tst-miner/include/tst/config.hpp", "tst-miner/include/tst/naming.hpp", "tst-miner/include/tst/cli_contract.hpp",
         "tst-miner/include/tst/coin.hpp", "tst-miner/include/tst/coin_registry.hpp",
         "tst-miner/include/tst/cuckaroo29s.hpp", "tst-miner/include/tst/cuda.hpp",
@@ -338,6 +339,7 @@ def build_coverage(stage_inputs, meta, lock, commit, ws_commit, tari_commit):
         "tst-miner/include/tst/config.hpp", "tst-miner/include/tst/naming.hpp",
         "tst-miner/include/tst/cli_contract.hpp",
         "tst-miner/include/tst/stratum.hpp",
+        "tst-miner/include/tst/productive_health.hpp",
         "tst-miner/third_party/yyjson/yyjson.c",
         "tst-miner/third_party/yyjson/yyjson.h",
     ]
@@ -354,6 +356,7 @@ def build_coverage(stage_inputs, meta, lock, commit, ws_commit, tari_commit):
         "tst-miner/include/tst/config.hpp", "tst-miner/include/tst/naming.hpp",
         "tst-miner/include/tst/cli_contract.hpp",
         "tst-miner/include/tst/stratum.hpp",
+        "tst-miner/include/tst/productive_health.hpp",
         "tst-miner/third_party/yyjson/yyjson.c",
         "tst-miner/third_party/yyjson/yyjson.h",
     ]

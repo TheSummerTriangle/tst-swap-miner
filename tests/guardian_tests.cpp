@@ -48,6 +48,82 @@ void temperatures() {
     check(read(14s).reason == "gpu_lost", "lost GPU was treated as temporary cooling");
 }
 
+void vram_junction_protection() {
+    Options config;
+    config.directory = "test";
+    config.pci = "0000:AB:01.0";
+    config.memory_junction_c = 0; // automatic when reliable telemetry is present
+    config.validate();
+    ThermalGate gate(config);
+    const auto start = Clock::now();
+    tst::console::BoardSample readings;
+    readings.sampled_at = start;
+    check(gate.check(readings, start).action == Action::run,
+          "unsupported memory junction must not block automatic mode");
+    check(gate.vram_protection().state != "armed",
+          "unsupported memory junction was reported armed");
+    readings.memory_junction_c = 80.0;
+    readings.memory_junction_sensor.source = "nvapi:GetThermalSensors[ch9]";
+    readings.memory_junction_sensor.validity = "valid";
+    readings.memory_junction_sensor.qualification = "reference_physically_correlated";
+    readings.memory_junction_sensor.freshness = "collection_time_only";
+    readings.sampled_at = start + 1s;
+    check(gate.check(readings, start + 1s).action == Action::run,
+          "reliable cool memory junction did not arm automatic protection");
+    check(gate.vram_protection().state == "armed" &&
+          gate.vram_protection().mode == "auto" &&
+          gate.vram_protection().limit_c == 95,
+          "automatic VRAM threshold or status mismatch");
+    readings.memory_junction_c = 95.0;
+    readings.sampled_at = start + 2s;
+    auto decision = gate.check(readings, start + 2s);
+    check(decision.action == Action::pause && decision.reason == "memory_junction_hot",
+          "memory junction threshold did not pause");
+    readings.memory_junction_c = 90.5;
+    readings.sampled_at = start + 3s;
+    check(gate.check(readings, start + 3s).reason == "cooling",
+          "resumed above memory junction hysteresis");
+    readings.memory_junction_c = 90.0;
+    readings.sampled_at = start + 4s;
+    check(gate.check(readings, start + 4s).action == Action::pause,
+          "resumed before three cool seconds");
+    readings.sampled_at = start + 7s;
+    check(gate.check(readings, start + 7s).action == Action::run,
+          "cool memory junction did not resume after hysteresis window");
+    readings.memory_junction_sensor.validity = "stale";
+    readings.sampled_at = start + 8s;
+    decision = gate.check(readings, start + 8s);
+    check(decision.action == Action::pause && decision.reason == "memory_junction_stale",
+          "stale armed memory junction did not pause explicitly");
+    check(gate.vram_protection().state == "stale",
+          "stale VRAM telemetry state not exposed");
+
+    // Explicit threshold on a fresh gate: unsupported/missing telemetry is
+    // fail-safe after the normal five-second sensor grace period.
+    Options explicit_config = config;
+    explicit_config.memory_junction_c = 90;
+    explicit_config.validate();
+    ThermalGate explicit_gate(explicit_config);
+    tst::console::BoardSample missing;
+    missing.sampled_at = start;
+    check(explicit_gate.check(missing, start).reason == "memory_junction_unavailable",
+          "explicit memory junction limit accepted unsupported telemetry");
+    missing.sampled_at = start + 5s;
+    check(explicit_gate.check(missing, start + 5s).action == Action::stop &&
+          explicit_gate.check(missing, start + 5s).reason == "memory_junction_unavailable",
+          "persistent missing memory junction did not stop safely");
+
+    Options unqualified = config;
+    ThermalGate unqualified_gate(unqualified);
+    readings.memory_junction_c = 85.0;
+    readings.memory_junction_sensor.validity = "valid";
+    readings.memory_junction_sensor.qualification = "experimental";
+    readings.sampled_at = start + 9s;
+    check(unqualified_gate.check(readings, start + 9s).action == Action::run &&
+          unqualified_gate.vram_protection().state != "armed",
+          "unqualified memory junction mapping auto-armed VRAM protection");
+}
+
 void fan_display_only() {
     Options config;
     config.directory = "test";
@@ -136,6 +212,29 @@ void checkpoints_and_recovery() {
     stats.accepted = 2;
     checkpoint(snapshot, stats, 10000, true);
     check(policy.gate(true).action == Action::run, "Guardian blocked healthy worker");
+    stats.solver_retries = 3;
+    stats.solver_fallbacks = 2;
+    stats.solver_fault_mask = 2;
+    stats.productive_health = {tst::stratum::ProductiveState::degraded,
+                               "sustained_solver_fallback", 0.8, 13.7};
+    checkpoint(snapshot, stats, 15000, true, "sustained_solver_fallback");
+    std::this_thread::sleep_for(260ms);
+    policy.gate(true);
+    {
+        std::ifstream journal(guardian.directory() / "diagnostics.jsonl");
+        std::string content((std::istreambuf_iterator<char>(journal)),
+                            std::istreambuf_iterator<char>());
+        check(content.find("\"event\":\"solver_health\"") != std::string::npos &&
+              content.find("\"action\":\"degraded\"") != std::string::npos &&
+              content.find("\"solver_retries\":3") != std::string::npos &&
+              content.find("\"solver_fault_mask\":2") != std::string::npos,
+              "Guardian did not journal solver degradation counters");
+    }
+    stats.productive_health = {tst::stratum::ProductiveState::mining,
+                               "productive_progress", 13.7, 13.7};
+    checkpoint(snapshot, stats, 20000, true, "productive_progress");
+    std::this_thread::sleep_for(260ms);
+    policy.gate(true);
     for (auto elapsed : {30000u, 35000u, 40000u}) {
         std::this_thread::sleep_for(260ms);
         ++stats.graphs_completed;
@@ -218,6 +317,7 @@ void checkpoint_faults() {
 int main() {
     try {
         temperatures();
+        vram_junction_protection();
         fan_display_only();
         operator_pause_safety();
         checkpoints_and_recovery();

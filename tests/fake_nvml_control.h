@@ -35,6 +35,7 @@ void tst_fake_nvml_set_device_lost(int value);
 void tst_fake_nvml_set_version_reject(int value);
 void tst_fake_nvml_set_legacy_temperature_supported(int value);
 void tst_fake_nvml_set_uuid(const char* value);
+void tst_fake_nvml_set_driver_version(const char* value);
 unsigned int tst_fake_nvml_temperature_v_calls();
 unsigned int tst_fake_nvml_thermal_settings_calls();
 unsigned int tst_fake_nvml_field_calls();

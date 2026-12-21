@@ -652,10 +652,11 @@ void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& f
     nvml.set_legacy_temperature_supported(0);
     nvml.set_thermal_settings_supported(0);
     nvml.set_field_failure(82, 3);
+    fake.set_gpu_bus(0, 0x01);
     const auto coverage = probe_guardian_thermal("0000:01:00.0");
-    check(coverage.core && !coverage.hotspot && !coverage.memory,
-          "Guardian setup probe uses only available NVML thermals despite an available Aurel library");
-    check(fake.init_calls() == 0, "Guardian setup probe never initializes NVAPI");
+    check(coverage.core && !coverage.hotspot && !coverage.memory && coverage.memory_junction,
+          "Guardian setup probe reports qualified memory-junction coverage");
+    check(fake.init_calls() > 0, "Guardian setup probe checks reliable memory junction telemetry");
     {
         BoardMonitor monitor("0000:01:00.0", false, std::chrono::milliseconds(30), true);
         const auto sample = wait_sample(monitor);
@@ -740,11 +741,71 @@ void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& f
     {
         BoardMonitor monitor("0000:01:00.0", true, std::chrono::milliseconds(30), true);
         const auto sample = wait_sample(monitor);
-        check(sample.advanced_thermal.state == "disabled",
-              "thermal-only Guardian monitor never enables Aurel");
-        check(fake.init_calls() == 0, "Guardian thermal-only monitor never loads NVAPI");
+        check(sample.advanced_thermal.enabled && sample.advanced_thermal.state == "available",
+              "thermal-only Guardian monitor enables reliable memory junction provider");
+        check(fake.init_calls() > 0, "Guardian thermal-only monitor loads NVAPI for VRAM protection");
         check(sample.hotspot_c && std::abs(*sample.hotspot_c - 72.0) < 1e-9,
               "Guardian monitor hotspot remains NVML-only");
+        check(sample.memory_junction_c && std::abs(*sample.memory_junction_c - 36.0) < 1e-9,
+              "Guardian thermal-only monitor retains separate VRAM junction telemetry");
+    }
+    fake.reset();
+    fake.set_gpu_bus(0, 0x01);
+    fake.set_raw(9, 24320); // 95 C memory junction
+    nvml.reset();
+    nvml.set_core_temp(30);
+    nvml.set_power_mw(340000);
+    {
+        BoardMonitor monitor("0000:01:00.0", true, std::chrono::milliseconds(30), true);
+        const auto sample = wait_sample(monitor);
+        check(sample.memory_junction_c && std::abs(*sample.memory_junction_c - 95.0) < 1e-9,
+              "Guardian monitor hot junction reading");
+        tst::guardian::Options config;
+        config.directory = "test";
+        config.pci = "0000:01:00.0";
+        config.limits = {80, 0, 0};
+        config.validate();
+        tst::guardian::ThermalGate gate(config);
+        const auto decision = gate.check(sample, std::chrono::steady_clock::now());
+        check(decision.action == tst::supervisor::Action::pause &&
+              decision.reason == "memory_junction_hot",
+              "automatic VRAM protection did not pause on hot memory junction");
+        check(gate.vram_protection().state == "armed" &&
+              gate.vram_protection().limit_c == 95,
+              "automatic VRAM protection status after real monitor sample");
+    }
+    {
+        const auto root = std::filesystem::path("/tmp") /
+            ("tst-guardian-vram-" +
+             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+        tst::guardian::Options config;
+        config.directory = root;
+        config.pci = "0000:01:00.0";
+        config.validate();
+        std::vector<std::string> events;
+        tst::guardian::Guardian guardian(config, root / "snapshot",
+            [&](std::string_view event) { events.emplace_back(event); });
+        tst::supervisor::Policy policy;
+        guardian.attach(policy);
+        bool announced = false;
+        for (int i = 0; i < 40 && !announced; ++i) {
+            const auto gate = policy.gate(false);
+            if (gate.action == tst::supervisor::Action::pause &&
+                gate.reason == "memory_junction_hot") announced = true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        check(announced, "Guardian did not pause on hot physical-model junction telemetry");
+        check(std::any_of(events.begin(), events.end(), [](const auto& event) {
+            return event.find("\"event\":\"guardian\"") != std::string::npos &&
+                   event.find("\"action\":\"vram_protection\"") != std::string::npos &&
+                   event.find("\"state\":\"armed\"") != std::string::npos &&
+                   event.find("\"limit_c\":95") != std::string::npos;
+        }), "Guardian did not emit automatic VRAM protection status");
+        tst::supervisor::Outcome outcome;
+        outcome.reason = "memory_junction_hot";
+        outcome.exit_code = 5;
+        guardian.finish(outcome);
+        std::filesystem::remove_all(root);
     }
 
     fake.reset();
@@ -795,6 +856,8 @@ void guardian_isolation() {
 
     auto with_advanced = sample;
     with_advanced.memory_junction_c = 150.0;
+    with_advanced.memory_junction_sensor.validity = "valid";
+    with_advanced.memory_junction_sensor.qualification = "experimental";
     with_advanced.advanced_thermal.enabled = true;
     with_advanced.advanced_thermal.state = "available";
     with_advanced.advanced_thermal.hotspot.valid = true;
@@ -814,6 +877,8 @@ void guardian_isolation() {
     alternative_hot.hotspot_sensor.qualification = "reference_physically_correlated";
     alternative_hot.hotspot_sensor.display_only = true;
     alternative_hot.memory_junction_c = 150.0;
+    alternative_hot.memory_junction_sensor.validity = "valid";
+    alternative_hot.memory_junction_sensor.qualification = "experimental";
     alternative_hot.advanced_thermal.enabled = true;
     alternative_hot.advanced_thermal.state = "available";
     const auto alternative_decision =
@@ -902,6 +967,8 @@ void guardian_isolation() {
             if (i == 4) s.hotspot_c = 96.0;
             if (enriched) {
                 s.memory_junction_c = 150.0;
+                s.memory_junction_sensor.validity = "valid";
+                s.memory_junction_sensor.qualification = "experimental";
                 s.advanced_thermal.enabled = true;
                 s.advanced_thermal.state = "available";
                 s.hotspot_sensor.display_only = false;

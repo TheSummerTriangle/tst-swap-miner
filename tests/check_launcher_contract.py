@@ -154,6 +154,8 @@ for name, package_source in (("windows", package),
 contract = text("include/tst/cli_contract.hpp")
 check("--advanced-thermal-run-fallback" in contract,
       "explicit large-download fallback flag missing from CLI contract")
+check("--guardian-memory-junction-c" in contract,
+      "Guardian VRAM junction option missing from launcher CLI contract")
 installer = text("src/cli/aurel_installer.cpp")
 for fingerprint in ("EB693B3035CD5710E231E123A4B469963BF863CC",
                     "02182E60104FCDC26EAE1B8597A5D4CB8793F200"):

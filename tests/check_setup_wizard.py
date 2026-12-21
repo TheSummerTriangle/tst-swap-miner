@@ -370,7 +370,8 @@ def run_unavailable(root, env=None, width=40, ascii_only=True, preview=True):
         wizard.expect("Customize settings")
         choose(wizard, "Additional monitoring")
         screen = flat(screen_text(wizard))
-        check("Aurel adds optional temperature readings. Guardian works independently." in screen, "Aurel/Guardian relationship unclear")
+        check("Aurel adds optional temperatures; reliable VRAM junction arms Guardian." in screen,
+              "Aurel/Guardian relationship unclear")
         check("Enabled (unavailable)" in screen and "Install library (unavailable)" in screen, "unavailable Aurel actions not marked")
         check(focused(wizard).startswith("Local dashboard"), "unavailable Aurel options could receive focus")
         if preview: capture(wizard, f"Optional monitoring, {width} × 24, unavailable Aurel", width, 24)
@@ -697,8 +698,17 @@ def run_aurel_default(root, driver, library, mode):
     cfg = settings(path)
     check(cfg["observatory"]["advanced_thermal"] == (mode == "installed"),
           f"{mode}: incorrect saved Aurel preference")
-    check(cfg["observatory"]["monitor_port"] is None and cfg["guardian"]["directory"] is None,
-          "Aurel enabled unrelated monitoring or protection")
+    check(cfg["observatory"]["monitor_port"] is None,
+          "Aurel enabled unrelated monitoring")
+    reliable_junction = mode in ("installed", "custom-disabled")
+    if reliable_junction:
+        check(cfg["guardian"]["directory"] is not None and
+              cfg["guardian"]["core_c"] == 0 and cfg["guardian"]["hotspot_c"] == 0 and
+              cfg["guardian"]["memory_c"] == 0 and cfg["guardian"]["memory_junction_c"] == 0,
+              "reliable VRAM junction did not arm automatic Guardian protection")
+    else:
+        check(cfg["guardian"]["directory"] is None,
+              "unavailable or unsupported VRAM junction enabled Guardian")
     for data in (".cache", ".local/share"):
         check(not (root / "home" / data / "tst-swap-miner" / "aurel").exists(),
               "automatic detection created an acquisition cache or private installation")

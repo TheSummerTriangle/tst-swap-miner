@@ -348,7 +348,7 @@ void print_advanced_thermal_status(const tst::aurel::installer::Status& status) 
                   << "  ·  transport " << status.network.transport_bytes() << " bytes"
                   << "  ·  " << (status.network.complete ? "complete" : "incomplete (observed lower bound)") << "\n";
     }
-    std::cout << "  Display-only; standard NVML telemetry, Guardian and mining remain independent.\n";
+    std::cout << "  Read-only; reliable memory junction telemetry may arm automatic Guardian VRAM protection.\n";
 }
 
 int run_advanced_thermal_command(const EarlyCli& early, int argc, char** argv) {
@@ -797,7 +797,7 @@ int main(int argc, char** argv) {
                 "Observatory: [--monitor-port PORT] [--telemetry-json] [--advanced-thermal]\n"
                 "Guardian: --guardian-dir PATH [--guardian-pci DOMAIN:BUS:DEVICE.FUNCTION]\n"
                 "          [--guardian-core-c N] [--guardian-hotspot-c N] [--guardian-memory-c N]\n"
-                "          [--guardian-hysteresis-c N] [--guardian-min-gps N]\n"
+                "          [--guardian-memory-junction-c N] [--guardian-hysteresis-c N] [--guardian-min-gps N]\n"
                 "Coin selection: --coin xwp (default).\n"
                 "Offline defaults: 2000ms duration, 2 reconnects, 1 submission result, 500ms response timeout.\n"
                 "tst-session --run --pool HOST:PORT [--pool HOST:PORT ...] --login NAME [--pass WORKER]\n"
@@ -883,6 +883,7 @@ int main(int argc, char** argv) {
             guardian_options.pci = tst::guardian::canonical_pci(settings.guardian.pci);
         guardian_options.limits = {settings.guardian.core_c, settings.guardian.hotspot_c,
                                    settings.guardian.memory_c};
+        guardian_options.memory_junction_c = settings.guardian.memory_junction_c;
         guardian_options.hysteresis = settings.guardian.hysteresis;
         guardian_options.minimum_gps = settings.guardian.minimum_gps;
         bool guardian_requested = settings.guardian_requested();
@@ -1007,6 +1008,7 @@ int main(int argc, char** argv) {
             else if (key == "--guardian-core-c") { guardian_options.limits[0] = value; guardian_requested = true; }
             else if (key == "--guardian-hotspot-c") { guardian_options.limits[1] = value; guardian_requested = true; }
             else if (key == "--guardian-memory-c") { guardian_options.limits[2] = value; guardian_requested = true; }
+            else if (key == "--guardian-memory-junction-c") { guardian_options.memory_junction_c = value; guardian_requested = true; }
             else if (key == "--guardian-hysteresis-c") { guardian_options.hysteresis = value; guardian_requested = true; }
             else if (key == "--guardian-min-gps") { guardian_options.minimum_gps = value; guardian_requested = true; }
             else if (key == "--guardian-nonce-first") config.nonce_first = value;
@@ -1176,7 +1178,7 @@ int main(int argc, char** argv) {
                         std::to_string(gpu->compute_minor);
                     const auto compatibility = tst::hardware::evaluate_launch_compatibility(probe, *gpu);
                     const auto qualification = tst::hardware::physical_qualification_text(
-                        probe, gpu->compute_major, gpu->compute_minor);
+                        probe, *gpu);
                     startup.qualification = compatibility.kernel + "; " + qualification;
                     if (!compatibility.compatible && !compatibility.action.empty())
                         startup.qualification += "; " + compatibility.action;
@@ -1203,6 +1205,13 @@ int main(int argc, char** argv) {
                 add("core", guardian_options.limits[0], coverage.core);
                 add("hotspot", guardian_options.limits[1], coverage.hotspot);
                 add("memory", guardian_options.limits[2], coverage.memory);
+                if (guardian_options.memory_junction_auto()) {
+                    if (!detail.empty()) detail += ", ";
+                    detail += "VRAM junction auto 95 C" +
+                        std::string(coverage.memory_junction ? "" : " (sensor unavailable)");
+                } else {
+                    add("VRAM junction", guardian_options.memory_junction_c, coverage.memory_junction);
+                }
                 startup.guardian_detail = detail.empty() ? "no thermal limits configured" : detail;
                 startup.guardian_degraded = degraded || detail.empty();
             }
@@ -1621,8 +1630,15 @@ int main(int argc, char** argv) {
                 store->stopped(outcome.cancelled ? "cancelled" : outcome.reason);
                 monitor.reset();
             }
-            if (display && !outcome.cancelled && outcome.exit_code != 0)
-                display->message("ERROR", "Watchdog stopped: " + outcome.reason);
+            if (display && !outcome.cancelled && outcome.exit_code != 0) {
+                if (outcome.reason == "solver_recovery_failed")
+                    display->message("ERROR", "Solver recovery failed after " +
+                        std::to_string(outcome.recoveries) + " bounded attempt(s); worker stopped");
+                else
+                    display->message("ERROR", "Watchdog stopped: " + outcome.reason);
+            } else if (!display && !outcome.cancelled && outcome.exit_code != 0) {
+                std::osyncstream(std::cerr) << "watchdog_stopped=" << outcome.reason << '\n';
+            }
             return outcome.cancelled ? 130 : outcome.exit_code;
         }
         if (guardian_requested) {
@@ -2016,6 +2032,7 @@ int main(int argc, char** argv) {
             STAT(remote_stale); STAT(stale_dropped); STAT(late_responses); STAT(lost_submissions); STAT(ignored_responses);
             STAT(share_queue_full); STAT(timeouts); STAT(protocol_errors); STAT(keepalives); STAT(pool_switches); STAT(pool_failures);
             STAT(graphs_started); STAT(graphs_completed);
+            STAT(solver_retries); STAT(solver_fallbacks); STAT(solver_fault_mask);
             STAT(solutions);
             STAT(graphs_superseded); STAT(graphs_superseded_completed);
             STAT(superseded_trim_seconds); STAT(superseded_search_seconds); STAT(superseded_recovery_seconds);
@@ -2026,6 +2043,10 @@ int main(int argc, char** argv) {
         const bool completed = result.reason == "submission_limit" ||
             (live && s.jobs && s.graphs_completed && (result.reason == "duration_limit" || result.reason == "graph_limit"));
         return completed ? 0 : result.reason == "cancelled" ? 130 : 3;
+    } catch (const tst::stratum::ProductiveFault& e) {
+        if (display) display->message("WARNING", std::string("Solver recovery requested: ") + e.what());
+        else std::cerr << "solver recovery requested: " << e.what() << '\n';
+        return 7;
     } catch (const SolverFault& e) {
         if (display) {
             display->message("ERROR", e.what());

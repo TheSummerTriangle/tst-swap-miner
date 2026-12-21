@@ -501,6 +501,22 @@ std::string driver_api_qualification_text(const Probe& probe) {
         "release API baseline requires a receipted physical qualification)";
 }
 
+namespace {
+bool established_reference_gpu(const Gpu& gpu) noexcept {
+    if (gpu.compute_major != 8 || gpu.compute_minor != 6) return false;
+    if (!gpu.total_memory_measured) return false;
+    constexpr std::uint64_t twelve_gib = 12ULL << 30;
+    constexpr std::uint64_t tolerance = 256ULL << 20;
+    if (gpu.total_memory_bytes < twelve_gib - tolerance ||
+        gpu.total_memory_bytes > twelve_gib + tolerance) return false;
+    return short_gpu_name(gpu.name) == "RTX 3080";
+}
+
+bool established_qualification_pairing(const Probe& probe, const Gpu& gpu) noexcept {
+    return driver_api_version_release_baseline(probe) && established_reference_gpu(gpu);
+}
+} // namespace
+
 std::string physical_qualification_text(const Probe& probe, int major, int minor) {
     const auto architecture = classify_architecture(major, minor);
     if (architecture == ArchitectureCompatibility::unknown)
@@ -511,6 +527,21 @@ std::string physical_qualification_text(const Probe& probe, int major, int minor
         return "not applicable (driver unsupported)";
     if (architecture == ArchitectureCompatibility::ptx_fallback)
         return "unqualified (PTX fallback is not physically qualified)";
+    return driver_api_qualification_text(probe);
+}
+
+std::string physical_qualification_text(const Probe& probe, const Gpu& gpu) {
+    const auto architecture = classify_architecture(gpu.compute_major, gpu.compute_minor);
+    if (architecture == ArchitectureCompatibility::unknown)
+        return "unknown (compute capability not measured)";
+    if (architecture == ArchitectureCompatibility::unsupported)
+        return "not applicable (device unsupported)";
+    if (!driver_api_version_supported(probe))
+        return "not applicable (driver unsupported)";
+    if (architecture == ArchitectureCompatibility::ptx_fallback)
+        return "unqualified (PTX fallback is not physically qualified)";
+    if (established_qualification_pairing(probe, gpu))
+        return "physically qualified (established RTX 3080 12 GB release qualification evidence; receipted GPU/OS/driver pairing)";
     return driver_api_qualification_text(probe);
 }
 
@@ -572,6 +603,17 @@ std::string architecture_driver_compatibility_text(const Probe& probe, int major
     }
     return "compatible via PTX JIT only (" + architecture_name(major, minor) +
         " has no native compiled cubin; PTX fallback is unqualified; requires driver API 13050+)";
+}
+
+std::string architecture_driver_compatibility_text(const Probe& probe, const Gpu& gpu) {
+    auto text = architecture_driver_compatibility_text(probe, gpu.compute_major, gpu.compute_minor);
+    if (established_qualification_pairing(probe, gpu)) {
+        constexpr std::string_view pending = "release API baseline; physical qualification pending)";
+        constexpr std::string_view qualified = "release API baseline; established RTX 3080 12 GB qualification)";
+        if (text.ends_with(pending))
+            text.replace(text.size() - pending.size(), pending.size(), qualified);
+    }
+    return text;
 }
 
 std::string kernel_image_text([[maybe_unused]] const Probe& probe, int major, int minor) {
@@ -650,13 +692,13 @@ LaunchCompatibility evaluate_launch_compatibility(const Probe& probe, const Gpu&
         out.detail = "GPU " + std::to_string(gpu.index) + " " +
             architecture_name(gpu.compute_major, gpu.compute_minor) +
             " cannot execute with this driver: " +
-            architecture_driver_compatibility_text(probe, gpu.compute_major, gpu.compute_minor);
+            architecture_driver_compatibility_text(probe, gpu);
         out.action = "Use a native compiled package (sm_86/sm_89/sm_120) or install/update an official NVIDIA driver with API 13050+ for PTX fallback";
         return out;
     }
     out.compatible = true;
     out.status = "Eligible";
-    out.detail = architecture_driver_compatibility_text(probe, gpu.compute_major, gpu.compute_minor);
+    out.detail = architecture_driver_compatibility_text(probe, gpu);
     return out;
 }
 
@@ -783,7 +825,10 @@ std::string render_device_list(const Probe& probe) {
     if (!probe.library.empty()) out << "  (" << probe.library << ")";
     out << "\nDriver status: " << probe_status_text(probe.status);
     out << "\nDriver API compatibility: " << driver_api_compatibility_text(probe);
-    out << "\nPhysical qualification: " << driver_api_qualification_text(probe);
+    const auto* primary = primary_gpu(probe);
+    out << "\nPhysical qualification: "
+        << (primary ? physical_qualification_text(probe, *primary)
+                    : driver_api_qualification_text(probe));
     out << "\nCUDA devices\n";
     if (probe.gpus.empty()) {
         out << "  No NVIDIA CUDA devices detected.\n";
@@ -807,9 +852,9 @@ std::string render_device_list(const Probe& probe) {
             if (!compatibility.detail.empty()) out << " (" << compatibility.detail << ")";
             out << "\n";
             out << "      driver compatibility: "
-                << architecture_driver_compatibility_text(probe, gpu.compute_major, gpu.compute_minor) << "\n";
+                << architecture_driver_compatibility_text(probe, gpu) << "\n";
             out << "      physical qualification: "
-                << physical_qualification_text(probe, gpu.compute_major, gpu.compute_minor) << "\n";
+                << physical_qualification_text(probe, gpu) << "\n";
             out << "      memory layout eligibility: "
                 << layout_eligibility_text(gpu, plan, cap) << "\n";
             if (!compatibility.compatible && !compatibility.action.empty())

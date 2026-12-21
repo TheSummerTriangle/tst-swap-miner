@@ -67,7 +67,7 @@ def main():
         path = os.path.join(RELAY, name)
         manifest["inputs"][name] = {"sha256": sha(path), "bytes": os.path.getsize(path)}
     for name in ["x10_cycle_search.padfix.h", "rp042_trc_schedule.h",
-                 "rp042_seeda_kernel.orig.cu", "rp044_seeda_tu.cu", "rp043_msvc_compat.h"]:
+                 "rp042_seeda_kernel.orig.cu", "rp044_seeda_tu.cu", "rp044_seeda_checked_tu.cu", "rp043_msvc_compat.h"]:
         path = os.path.join(SRC, name)
         manifest["inputs"][name] = {"sha256": sha(path), "bytes": os.path.getsize(path)}
 
@@ -89,6 +89,7 @@ def main():
         shutil.copyfile(os.path.join(SRC, "rp042_seeda_kernel.orig.cu"),
                         os.path.join(tari, "rp042_seeda_kernel_rp044.cu"))
         shutil.copyfile(os.path.join(SRC, "rp044_seeda_tu.cu"), os.path.join(tari, "rp044_seeda_tu.cu"))
+        shutil.copyfile(os.path.join(SRC, "rp044_seeda_checked_tu.cu"), os.path.join(tari, "rp044_seeda_checked_tu.cu"))
         shutil.copyfile(os.path.join(SRC, "rp043_msvc_compat.h"), os.path.join(tari, "rp043_msvc_compat.h"))
         bdir = os.path.join(OUT, tag)
         if os.path.isdir(bdir):
@@ -96,7 +97,7 @@ def main():
         os.makedirs(bdir)
         cfg = ["cmake", "-G", "NMake Makefiles", "-DCMAKE_BUILD_TYPE=Release",
                "-DRP044_WS=" + WS, "-DRP044_TARI=" + tari,
-               "-DRP044_SEEDA_TU=" + os.path.join(tari, "rp044_seeda_tu.cu"),
+               "-DRP044_SEEDA_TU=" + os.path.join(tari, "rp044_seeda_checked_tu.cu"),
                "-DRP044_S=0", "-DRP044_TPB=512", "-DRP044_BPSM=2", "-DRP044_CAP=ON",
                "-DRP044_STAGE_TIMING=OFF", "-DRP044_SQUASH_OUTPUT=1"]
         if forced_cap is not None:

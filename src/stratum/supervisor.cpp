@@ -390,6 +390,28 @@ Outcome run(const std::vector<std::string>& command, std::string_view heartbeat_
             outcome.reason = code == 5 ? "guardian_device_fault" : "guardian_memory_fault";
             return outcome;
         }
+        if (code == 7) {
+            if (policy.max_solver_recoveries == 0 ||
+                outcome.recoveries >= policy.max_solver_recoveries ||
+                outcome.restarts >= policy.max_restarts) {
+                outcome.reason = "solver_recovery_failed";
+                outcome.exit_code = 7;
+                log("{\"event\":\"watchdog\",\"action\":\"recovery_failed\",\"reason\":\"solver_recovery_failed\",\"attempts\":" +
+                    std::to_string(outcome.recoveries) + "}");
+                return outcome;
+            }
+            const auto attempt = ++outcome.recoveries;
+            const auto cooldown = next_backoff(policy.solver_recovery_cooldown_initial_ms,
+                policy.solver_recovery_cooldown_max_ms, attempt - 1);
+            log("{\"event\":\"watchdog\",\"action\":\"solver_recovery\",\"attempt\":" +
+                std::to_string(attempt) + ",\"max_attempts\":" +
+                std::to_string(policy.max_solver_recoveries) + ",\"cooldown_ms\":" +
+                std::to_string(cooldown) + ",\"reason\":\"productive_health_failed\"}");
+            sleep_bounded(std::chrono::milliseconds(cooldown), cancelled);
+            if (cancelled && cancelled()) return cancel();
+            needs_restart = true;
+            continue;
+        }
         if (code == 0) { outcome.reason = "worker_exited"; return outcome; }
         if (code == 2) { outcome.reason = "configuration"; return outcome; }
         if (code == 130) {

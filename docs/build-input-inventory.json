@@ -18,8 +18,8 @@
       "files": [
         {
           "path": "CMakeLists.txt",
-          "sha256": "c81df906472fbd74a6193de9b302a5bb8ed4c9e2c4c87103d1b274e9c27dc4c3",
-          "bytes": 47194,
+          "sha256": "f16ed9fbc654d4e98600dd48947615f733ff116ec996b6107cd554e529a1e94b",
+          "bytes": 47858,
           "license": "GPL-3.0-or-later",
           "repo_path": "CMakeLists.txt"
         },
@@ -95,8 +95,8 @@
         },
         {
           "path": "src/cli/session.cpp",
-          "sha256": "57fba16dc041170883f995db0034c8144bd6790d99a5b1aed23ebeea47c618bf",
-          "bytes": 116870,
+          "sha256": "a5c23ba5f3261ef7615d8000d07e5066ae91056226c39534e735596e12cc7412",
+          "bytes": 118317,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/session.cpp"
         },
@@ -137,15 +137,15 @@
         },
         {
           "path": "research/x10.17-relay/cuda/ship_build.py",
-          "sha256": "9d376df3751dad80ac683888df938aa1c95010b4aed8b7a53de9e4e2ecd0d07c",
-          "bytes": 37111,
+          "sha256": "b0cf0ba4db18981047a9ed337d9fe68b8a6205a5c38772047987f361b842039c",
+          "bytes": 37906,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/ship_build.py"
         },
         {
           "path": "research/x10.17-relay/cuda/ship_build_linux.py",
-          "sha256": "bd802a07ca423bd3e540d7582ee159408f1a1b7cf60096591fea3d8f31cc8b98",
-          "bytes": 27948,
+          "sha256": "fbdcd4ea5816bb98ef5a476ba0fbcb7c87f2b507d2b85824f27b1d224b134026",
+          "bytes": 28213,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/ship_build_linux.py"
         },
@@ -165,8 +165,8 @@
         },
         {
           "path": "research/x10.17-relay/cuda/stage_inputs.py",
-          "sha256": "03db7a37fb2c7ba11f1e00db189fd41f7c18d2a15d32e90deca901481e7b8f5f",
-          "bytes": 25838,
+          "sha256": "f27f5585869bf52c3a0bc1d075a7b2e8b61949615bc97a5e942668d89e6ec31a",
+          "bytes": 25946,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/stage_inputs.py"
         },
@@ -228,8 +228,8 @@
         },
         {
           "path": "tools/make_source_archive.py",
-          "sha256": "d952007f1e8d2c94c7ddf28715452b4612e03bc91cbe482141f595f3db843099",
-          "bytes": 33621,
+          "sha256": "045e53b49b6c48a145c85a5ef1a9ca67125bdb269ed58b3e4bf5b23256eec4aa",
+          "bytes": 33786,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/make_source_archive.py"
         },
@@ -263,7 +263,7 @@
         },
         {
           "path": "tests/check_distribution.py",
-          "sha256": "975bee1d344c59afcde08cea690a43f1843033e5eaf4b4913b6dd4ed4ec5882d",
+          "sha256": "08b606005ebbc809a3361f92c959b58346f29e59e1c19948b01d2ff7cd5d2927",
           "bytes": 21192,
           "license": "GPL-3.0-or-later",
           "repo_path": "tests/check_distribution.py"
@@ -277,8 +277,8 @@
         },
         {
           "path": "tools/verify-source-archive.py",
-          "sha256": "b4e37dbb7a8f2ba153843ed9c945567a711f024d6b30b3f7f35b4ab41fdde0f4",
-          "bytes": 24072,
+          "sha256": "a803442acbfc74f88d2030612faf98f75ab59ee4a60a0775e06c01071483dc59",
+          "bytes": 24150,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/verify-source-archive.py"
         },
@@ -333,36 +333,36 @@
         },
         {
           "path": "src/cli/pool_telemetry.cpp",
-          "sha256": "76c4156042bab84a88848b9d875da1e4f1615084cdfff4c8203d1926e58e198b",
-          "bytes": 95904,
+          "sha256": "a5e05287ef0b54a8ff052e50e7cc84bfa3a9f5d0a84768e93832eaf02bc894b3",
+          "bytes": 96740,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/pool_telemetry.cpp"
         },
         {
           "path": "src/cli/pool_telemetry.hpp",
-          "sha256": "3711e723285e64774d1d4eb2d977db721ecad4aaca24b2009038c209f1aec584",
-          "bytes": 7338,
+          "sha256": "0260d32a5855ccc47ce3b843074abbebdcea0011e123c6e5a66a6aa0827d4242",
+          "bytes": 7431,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/pool_telemetry.hpp"
         },
         {
           "path": "src/cli/observatory.cpp",
-          "sha256": "29807b0be1565ee1a19680fd2eda12210d02eafd89cee5ff76be7ccb71e59b15",
-          "bytes": 89149,
+          "sha256": "8fabd169c61a4f58b46b6bee11ae82a5829714133e4f1484afd4edc205ce0054",
+          "bytes": 90746,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/observatory.cpp"
         },
         {
           "path": "src/cli/console_panels.cpp",
-          "sha256": "5184a2f18780c451ba5a79ae8ee9af83b97ee34286ab0c348265825fc24bb577",
-          "bytes": 67561,
+          "sha256": "fab76f5c8c9cf645f51bf0ca6cbc7497c8d215544ddf5940389277faa2ec94b8",
+          "bytes": 70712,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/console_panels.cpp"
         },
         {
           "path": "src/cli/diagnostics.cpp",
-          "sha256": "b0c070bed4375e1c02efb82665f96e4f7307b092fe9b5c26ab7886d3ad1bedfc",
-          "bytes": 52399,
+          "sha256": "ef93cce64f8b7627c6909c86ceca623ae29b844903437465ef48d6cce5c1da3b",
+          "bytes": 52445,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/diagnostics.cpp"
         },
@@ -375,8 +375,8 @@
         },
         {
           "path": "src/cli/aurel_thermal.hpp",
-          "sha256": "a6288958d5cfc783481625c158579de8aa60b1eed3e65277f5cc92396594b7b2",
-          "bytes": 2781,
+          "sha256": "1d4b7c40205e2aefc188a9f4bd67199aa3c16c2dcedf6c3d6053b9156f6767f4",
+          "bytes": 2899,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/aurel_thermal.hpp"
         },
@@ -417,8 +417,8 @@
         },
         {
           "path": "src/cli/constellation_session.cpp",
-          "sha256": "2033d7d2beb0aba05691e73a0226d266e366a436285cb7a23327c319fb4a9aba",
-          "bytes": 53013,
+          "sha256": "183711b2bf85ed870123096636d7205f09f0e42e616a7f990e169ba1f6ff1d88",
+          "bytes": 52978,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/constellation_session.cpp"
         },
@@ -543,15 +543,15 @@
         },
         {
           "path": "src/cli/hardware.cpp",
-          "sha256": "10ebf281c7b914a319d36c7b8e0e9ebaae09eb524428dcb97ec1437cfa7e45fc",
-          "bytes": 40411,
+          "sha256": "4c9969533f0f61420964d48d83c5adc8ac8ea2df0c7d979db6fff4187a828cc1",
+          "bytes": 42582,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/hardware.cpp"
         },
         {
           "path": "src/config/config.cpp",
-          "sha256": "0847d4d3f55560daf91806b374049b5d0f2d48f34df605f084181a9291906258",
-          "bytes": 70499,
+          "sha256": "510bc8ba77239a9d845677051734b56a7e1e7d85a8e720c75ba46dab5aa11a0a",
+          "bytes": 71027,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/config/config.cpp"
         },
@@ -564,8 +564,8 @@
         },
         {
           "path": "src/stratum/client.cpp",
-          "sha256": "be224a8bcd2fe89eae7aff29309ad6f59b526a0fe5019ba5fc4481810d6cff46",
-          "bytes": 37379,
+          "sha256": "b5d2b4f8f9cf6423415c77d463a972a3bf4ce44ff83a101585b5512e2807b598",
+          "bytes": 40442,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/stratum/client.cpp"
         },
@@ -578,8 +578,8 @@
         },
         {
           "path": "tests/check_launcher_contract.py",
-          "sha256": "025a15abb41f90d89476a94c195e8ea0cb6fe6bc1c38319ff22431a06696d79b",
-          "bytes": 10347,
+          "sha256": "46e520ec23feee0b7eff408b89ab20af334745ec0c9a7a3e7a391a5d9940059c",
+          "bytes": 10471,
           "license": "GPL-3.0-or-later",
           "repo_path": "tests/check_launcher_contract.py"
         },
@@ -606,8 +606,8 @@
         },
         {
           "path": "tests/config_tests.cpp",
-          "sha256": "976dbe172aeaa83b0651afb98c90164e5cddaffcd7dcb54c8ae635e15854cd5b",
-          "bytes": 19707,
+          "sha256": "f382027d7d906610c8a7655c66384d0314d6582cc007ed2695059687acc634e4",
+          "bytes": 19984,
           "license": "GPL-3.0-or-later",
           "repo_path": "tests/config_tests.cpp"
         },
@@ -631,6 +631,13 @@
           "bytes": 992,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/aurel_installer_context.hpp"
+        },
+        {
+          "path": "include/tst/productive_health.hpp",
+          "sha256": "c2976913a7dc9d8af9e00a1210b7b3bdaa01a72cbd53d71613872a6d4d8ab4e1",
+          "bytes": 5828,
+          "license": "GPL-3.0-or-later",
+          "repo_path": "include/tst/productive_health.hpp"
         }
       ],
       "license": "GPL-3.0-or-later (with Tromp-derived GPL-2.0-or-later portions noted per file)",
@@ -681,6 +688,13 @@
           "bytes": 1560,
           "license": "GPL-3.0-or-later (TST original)",
           "repo_path": "research/x10.17-relay/rp047/source/rp044_seeda_tu.cu"
+        },
+        {
+          "path": "research/x10.17-relay/rp047/source/rp044_seeda_checked_tu.cu",
+          "sha256": "f03cf26853f05555dff8c4ff47fe6d04df4dd924795f3805638dea10ed4b5b88",
+          "bytes": 1463,
+          "license": "GPL-3.0-or-later (TST original)",
+          "repo_path": "research/x10.17-relay/rp047/source/rp044_seeda_checked_tu.cu"
         },
         {
           "path": "research/x10.17-relay/rp047/source/rp043_msvc_compat.h",
@@ -952,22 +966,22 @@
       "files": [
         {
           "path": "research/x10.17-relay/cuda/swap_sm86.relay.cu",
-          "sha256": "ea80c337d5e61a25c04730d3af243c65bc552275dc081508a4e7fdfa76b6d993",
-          "bytes": 61562,
+          "sha256": "27a4009fbd98b3678646d8160581b5e87ce047e390699f6954493348a75441d4",
+          "bytes": 62549,
           "license": "GPL-3.0-or-later + GPL-2.0-or-later Tromp-derived",
           "repo_path": "research/x10.17-relay/cuda/swap_sm86.relay.cu"
         },
         {
           "path": "research/x10.17-relay/cuda/mean_c29.relay.cu",
-          "sha256": "f43dbcddf8c3a2516129f87c226b8f641adec97c25e86da1556ff5d70ccdf609",
-          "bytes": 146966,
+          "sha256": "f57ca136bc43dce476bb063215017dc6130b649e7d3175be319fff4372cd0b80",
+          "bytes": 147712,
           "license": "GPL-2.0-or-later Tromp-derived + TST changes",
           "repo_path": "research/x10.17-relay/cuda/mean_c29.relay.cu"
         },
         {
           "path": "research/x10.17-relay/cuda/mean_c29.mem8.relay.cu",
-          "sha256": "9488de2430de149c0ee939a65f76e3375cdf0d2e4c473b46a44cc0c7ac815d72",
-          "bytes": 156690,
+          "sha256": "5d9c53d139ed9a85f64d6de33b0ac34db8c10717bcd0ba08e3ef2a67fb550c7e",
+          "bytes": 157436,
           "license": "GPL-2.0-or-later Tromp-derived + TST changes",
           "repo_path": "research/x10.17-relay/cuda/mean_c29.mem8.relay.cu"
         },
@@ -1274,8 +1288,8 @@
       "files": [
         {
           "path": "CMakeLists.txt",
-          "sha256": "c81df906472fbd74a6193de9b302a5bb8ed4c9e2c4c87103d1b274e9c27dc4c3",
-          "bytes": 47194,
+          "sha256": "f16ed9fbc654d4e98600dd48947615f733ff116ec996b6107cd554e529a1e94b",
+          "bytes": 47858,
           "license": "GPL-3.0-or-later",
           "repo_path": "CMakeLists.txt"
         },

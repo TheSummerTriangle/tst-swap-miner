@@ -23,7 +23,7 @@ Add `--diagnostics-export PATH` to save it as a JSON file you can share.
 |---|---|
 | The pool connects but you see no shares | Check the pool address, and that your wallet or login is in the format your pool expects. Shares are found at random, so give it a few minutes. |
 | Shares are rejected | Read the reason on the console's `REJECT` line. If every share is rejected, check your pool address and login. |
-| Mining stops and restarts | The miner restarts a failed solver a few times, then stops and says why. The reason is in the console and, with Guardian on, in its diagnostics journal. |
+| Mining stops and restarts | The miner attempts bounded solver reinitialization after a crash or sustained degradation (including persistent retries), then stops safely and says why (`solver_recovery_failed` if recovery is exhausted). The reason is in the console and, with Guardian on, in its diagnostics journal. |
 | The rate is lower than you expected | The qualified RTX 3080 12 GB reaches about 15.4 to 15.6 g/s. Other cards have no measured figure. Heat, a power limit or a busy GPU lower it, and the GPU panel (`G`) shows throttling. |
 
 ## Guardian or temperatures

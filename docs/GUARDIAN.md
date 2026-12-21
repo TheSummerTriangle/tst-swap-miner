@@ -14,6 +14,16 @@ and explicitly unsupervised workers retain their existing behavior.
   individual limit. The worker verifies the PCI address against the device it
   will use before it connects to the pool. Select thresholds appropriate to the
   board and sensor with the operator.
+- Automatic VRAM protection uses reliably qualified memory-junction telemetry
+  when it is detected and arms a conservative 95 °C default (`memory_junction_c:
+  0`). Configure a threshold with `--guardian-memory-junction-c N` or
+  `guardian.memory_junction_c` (30–120 °C, above hysteresis). Unsupported,
+  missing or stale telemetry is reported explicitly in the journal and console.
+  Before a limit is armed, unavailable automatic telemetry does not block
+  mining. An explicit limit or an armed automatic limit is fail-safe: missing or
+  stale junction telemetry pauses mining and ends the session after five
+  seconds. Cooling resumes only below the limit minus hysteresis for three
+  seconds.
 - A configured sensor that reaches its limit stops the worker. Recovery
   requires every configured sensor to be at or below its limit minus
   `--guardian-hysteresis-c` (default 5 °C) for at least three seconds. A
@@ -40,6 +50,14 @@ and explicitly unsupervised workers retain their existing behavior.
   windows below the configured floor. A window is eligible after 30 seconds of
   worker uptime, with active work at both ends and no increase in pool
   failures. This warning leaves restart decisions to the operator.
+- Sustained abnormal graphrate or persistent solver retries (distinct from
+  startup, ordinary job transitions, intentional pauses and network
+  interruptions) request bounded automatic solver reinitialization: a fresh
+  worker process and CUDA context with exponential cooldowns, two attempts by
+  default. Cumulative statistics and diagnostics are preserved across attempts.
+  If recovery fails, the session stops safely with `solver_recovery_failed`.
+  Guardian thermal pauses and stops are always checked before a replacement
+  worker starts.
 - Device monitoring performs read-only driver queries. Guardian has no
   firmware, reset, reboot, clock, voltage, fan or power-control action.
 
@@ -52,8 +70,11 @@ journal contains timestamps, classifications, transitions and counters.
 Pool login, password, raw traffic and submitted proofs are excluded.
 Retention across separate launches is managed by the operator.
 
-The final Guardian event includes totals for completed graphs, accepted,
-rejected and stale shares, pool failures, worker restarts, and watchdog hangs.
+Guardian emits concise `vram_protection` and `solver_recovery` events in the
+Mocha console and journal, and exposes the effective VRAM guard state in the
+GPU and network panels. The final Guardian event includes totals for completed
+graphs, accepted, rejected and stale shares, pool failures, worker restarts,
+solver recoveries, and watchdog hangs.
 The supervisor accumulates counters from atomic worker checkpoints every five
 seconds and on graceful exits. Forced termination can lose progress since the
 last checkpoint. Explicit graph and share budgets are reduced using the

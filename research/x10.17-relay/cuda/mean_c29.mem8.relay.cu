@@ -76,11 +76,11 @@ const u32 MAXEDGES = NEDGES >> IDXSHIFT;
 // RP-044 diagnostic: the SeedA producer is compiled in a separate TU
 // without the global register cap. The production TU keeps its 64-register
 // cap for every other kernel and only calls this launcher.
-extern "C" void rp044_launch_seeda(const siphash_keys &sipkeys,
+extern "C" cudaError_t rp044_launch_seeda_checked(const siphash_keys &sipkeys,
                                    ulonglong4 *buffer, u32 *indexes,
                                    unsigned blocks, unsigned tpb,
                                    cudaStream_t stream);
-extern "C" unsigned rp044_seeda_read_fault();
+extern "C" cudaError_t rp044_seeda_read_fault_checked(unsigned* fault);
 
 
 #ifndef XBITS
@@ -2892,9 +2892,18 @@ struct edgetrimmer {
     trim_error = cudaPeekAtLastError();
     if (trim_error != cudaSuccess)
       return false;
-    trim_error = cudaMemcpyFromSymbol(&x10_capacity_fault, x10_trim_fault, sizeof(x10_capacity_fault));
-    x10_capacity_fault |= rp044_seeda_read_fault();
-    return trim_error == cudaSuccess && x10_capacity_fault == 0;
+    // The trimmer can own a nonblocking stream. Check its execution status
+    // before reading either fault symbol; a failed copy is a CUDA error, not a
+    // capacity fallback. Keep the two flags distinct until both reads succeed.
+    trim_error = cudaStreamSynchronize(stream);
+    if (trim_error != cudaSuccess) return false;
+    unsigned trim_fault = 0, seed_fault = 0;
+    trim_error = cudaMemcpyFromSymbol(&trim_fault, x10_trim_fault, sizeof(trim_fault));
+    if (trim_error != cudaSuccess) return false;
+    trim_error = rp044_seeda_read_fault_checked(&seed_fault);
+    if (trim_error != cudaSuccess) return false;
+    x10_capacity_fault |= trim_fault | seed_fault;
+    return x10_capacity_fault == 0;
   }
 
   void x10_bucket_snapshot(const char *stage, const u32 *counts, u32 cap, u32 n = NX2) {
@@ -2995,8 +3004,9 @@ struct edgetrimmer {
 #if SQUASH_OUTPUT
     TARI_TIMING_BEGIN();
     if (!x10_zero_indexes(indexesE[1])) return false;
-    rp044_launch_seeda(sipkeys, (ulonglong4*)bufferAB, indexesE[1],
-                       tp.genA.blocks, tp.genA.tpb, stream);
+    trim_error = rp044_launch_seeda_checked(sipkeys, (ulonglong4*)bufferAB, indexesE[1],
+                                               tp.genA.blocks, tp.genA.tpb, stream);
+    if (trim_error != cudaSuccess) return false;
     TARI_TIMING_END(timingSeedA);
     x10_bucket_snapshot("SeedA", indexesE[1], EDGES_A);
     if (trim_error != cudaSuccess || !x10_check_capacity() || abort) return false;
@@ -3024,12 +3034,13 @@ struct edgetrimmer {
 
     cudaMemset(indexesE[1], 0, indexesSize);
 
-    rp044_launch_seeda(sipkeys, (ulonglong4*)bufferAB, indexesE[1],
-                       tp.genA.blocks, tp.genA.tpb, 0);
+    trim_error = rp044_launch_seeda_checked(sipkeys, (ulonglong4*)bufferAB, indexesE[1],
+                                               tp.genA.blocks, tp.genA.tpb, 0);
+    if (trim_error != cudaSuccess) return false;
 
     checkCudaErrors(cudaDeviceSynchronize()); cudaEventRecord(stop, NULL);
     cudaEventSynchronize(stop); cudaEventElapsedTime(&durationA, start, stop);
-    if (abort) return false;
+    if (!x10_check_capacity() || abort) return false;
     cudaEventRecord(start, NULL);
 
     cudaMemset(indexesE[0], 0, indexesSize);

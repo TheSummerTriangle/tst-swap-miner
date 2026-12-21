@@ -17,6 +17,71 @@ using namespace std::chrono_literals;
 using supervisor::Action;
 constexpr std::uintmax_t journal_limit = 256 * 1024;
 
+std::string json_escape(std::string_view text) {
+    std::string out;
+    out.reserve(text.size());
+    for (const unsigned char c : text) {
+        if (c == '"' || c == '\\') { out.push_back('\\'); out.push_back(static_cast<char>(c)); }
+        else if (c == '\n') out += "\\n";
+        else if (c == '\r') out += "\\r";
+        else if (c == '\t') out += "\\t";
+        else if (c >= 0x20 && c < 0x7f) out.push_back(static_cast<char>(c));
+    }
+    return out;
+}
+
+struct JunctionReading {
+    bool reliable = false;
+    std::string state = "checking";
+    std::string reason = "waiting_for_telemetry";
+    double celsius = 0.0;
+};
+
+JunctionReading evaluate_memory_junction(const console::BoardSample& sample, bool fresh) {
+    JunctionReading result;
+    const auto& sensor = sample.memory_junction_sensor;
+    if (sample.sampled_at == Clock::time_point{}) return result;
+    if (sample.device_lost) {
+        result.state = "unavailable";
+        result.reason = "device_lost";
+        return result;
+    }
+    if (!fresh || sample.telemetry_stale || sensor.validity == "stale" ||
+        sensor.freshness == "stale") {
+        result.state = "stale";
+        result.reason = "memory_junction_stale";
+        return result;
+    }
+    if (sensor.validity == "unsupported" || sensor.validity == "disabled" ||
+        sensor.validity == "missing_symbol") {
+        result.state = "unsupported";
+        result.reason = sensor.reason.empty() ? "memory_junction_unsupported" : sensor.reason;
+        return result;
+    }
+    if (sensor.validity != "valid") {
+        result.state = "unavailable";
+        result.reason = sensor.reason.empty() ? "memory_junction_unavailable" : sensor.reason;
+        return result;
+    }
+    if (!sensor.qualification.starts_with("reference_physically_correlated")) {
+        result.state = "unsupported";
+        result.reason = sensor.qualification.empty() ? "memory_junction_unqualified"
+                                                     : sensor.qualification;
+        return result;
+    }
+    if (!sample.memory_junction_c || !std::isfinite(*sample.memory_junction_c) ||
+        *sample.memory_junction_c < -30.0 || *sample.memory_junction_c > 160.0) {
+        result.state = "unavailable";
+        result.reason = "memory_junction_invalid";
+        return result;
+    }
+    result.reliable = true;
+    result.state = "armed";
+    result.reason = "qualified_memory_junction";
+    result.celsius = *sample.memory_junction_c;
+    return result;
+}
+
 std::optional<Snapshot> read_snapshot(const std::filesystem::path& path) {
     std::ifstream file(path);
     std::array<char, 512> bytes{};
@@ -28,6 +93,10 @@ std::optional<Snapshot> read_snapshot(const std::filesystem::path& path) {
           s.pool_failures >> s.reconnects >> s.timeouts >> s.lost >> s.mining)) return {};
     line >> s.reason;
     if (s.reason.find_first_not_of("abcdefghijklmnopqrstuvwxyz_") != s.reason.npos) s.reason.clear();
+    // Older checkpoints end at reason. Additional counters are optional.
+    line >> s.solver_retries >> s.solver_fallbacks >> s.solver_fault_mask >> s.productive_state;
+    if (s.productive_state.find_first_not_of("abcdefghijklmnopqrstuvwxyz_") != s.productive_state.npos)
+        s.productive_state.clear();
     return s;
 }
 
@@ -37,7 +106,10 @@ std::string totals_json(const Snapshot& s) {
         ",\"accepted\":" + std::to_string(s.accepted) + ",\"rejected\":" + std::to_string(s.rejected) +
         ",\"remote_stale\":" + std::to_string(s.stale) + ",\"pool_failures\":" + std::to_string(s.pool_failures) +
         ",\"reconnects\":" + std::to_string(s.reconnects) + ",\"timeouts\":" + std::to_string(s.timeouts) +
-        ",\"lost_submissions\":" + std::to_string(s.lost);
+        ",\"lost_submissions\":" + std::to_string(s.lost) +
+        ",\"solver_retries\":" + std::to_string(s.solver_retries) +
+        ",\"solver_fallbacks\":" + std::to_string(s.solver_fallbacks) +
+        ",\"solver_fault_mask\":" + std::to_string(s.solver_fault_mask);
 }
 
 std::string_view classify(int code) {
@@ -48,6 +120,7 @@ std::string_view classify(int code) {
     case 4: return "gpu_or_solver_fault";
     case 5: return "device_unavailable";
     case 6: return "gpu_memory_allocation_failed";
+    case 7: return "productive_health_failed";
     case 127: return "worker_launch_failed";
     case 130: return "graceful_stop";
     default: return "worker_crash";
@@ -103,7 +176,8 @@ std::string canonical_pci(std::string_view input) {
 }
 
 bool Options::thermal() const {
-    return std::any_of(limits.begin(), limits.end(), [](unsigned value) { return value != 0; });
+    return memory_junction_c != 0 ||
+        std::any_of(limits.begin(), limits.end(), [](unsigned value) { return value != 0; });
 }
 void Options::validate() const {
     if (directory.empty()) throw std::invalid_argument("Guardian requires --guardian-dir");
@@ -111,6 +185,8 @@ void Options::validate() const {
         throw std::invalid_argument("Guardian thermal limits require --guardian-pci");
     if (!pci.empty()) (void)canonical_pci(pci);
     if (hysteresis < 1 || hysteresis > 20 || minimum_gps > 100000 ||
+        (memory_junction_c && (memory_junction_c < 30 || memory_junction_c > 120 ||
+                               memory_junction_c <= hysteresis)) ||
         std::any_of(limits.begin(), limits.end(), [&](unsigned limit) {
             return limit && (limit < 30 || limit > 120 || limit <= hysteresis);
         }))
@@ -128,39 +204,86 @@ void Snapshot::add(const Snapshot& other) {
     reconnects += other.reconnects;
     timeouts += other.timeouts;
     lost += other.lost;
+    solver_retries += other.solver_retries;
+    solver_fallbacks += other.solver_fallbacks;
+    if (other.solver_fault_mask) solver_fault_mask = other.solver_fault_mask;
 }
 
 ThermalGate::ThermalGate(Options options) : options_(std::move(options)) {}
 
 supervisor::Gate ThermalGate::check(const console::BoardSample& sample, Clock::time_point now) {
     if (sample.device_lost) return {Action::stop, "gpu_lost"};
-    if (!options_.thermal()) return {};
+    const auto fresh = sample.sampled_at != Clock::time_point{} && now - sample.sampled_at <= 3s;
+    const auto junction = evaluate_memory_junction(sample, fresh);
+    const bool auto_mode = options_.memory_junction_auto();
+    if (auto_mode && junction.reliable) junction_armed_ = true;
+    const bool junction_required = !auto_mode || junction_armed_;
+    const unsigned junction_limit = !auto_mode ? options_.memory_junction_c :
+        (junction_armed_ ? default_memory_junction_c : 0u);
+    vram_ = {};
+    vram_.mode = auto_mode ? "auto" : "configured";
+    vram_.limit_c = junction_limit;
+    vram_.sensor = sample.memory_junction_sensor.source.empty()
+        ? "aurel_thermal" : sample.memory_junction_sensor.source;
+    vram_.qualification = sample.memory_junction_sensor.qualification;
+    if (junction.reliable) {
+        vram_.state = "armed";
+        vram_.reason = auto_mode ? "auto_armed" : "configured_armed";
+    } else if (junction_required) {
+        vram_.state = junction.state;
+        vram_.reason = junction.reason;
+    } else {
+        vram_.state = junction.state;
+        vram_.reason = junction.reason;
+    }
+
     const std::array readings{sample.temperature, sample.hotspot_c, sample.memory_c};
     const std::array display_only{sample.core_sensor.display_only,
                                   sample.hotspot_sensor.display_only,
                                   sample.memory_sensor.display_only};
     constexpr std::array<std::string_view, 3> names{"core_hot", "hotspot_hot", "memory_hot"};
-    const auto fresh = sample.sampled_at != Clock::time_point{} && now - sample.sampled_at <= 3s;
-    bool missing = !fresh;
+    bool array_missing = false;
+    // A configured or previously armed VRAM limit is fail-safe when telemetry
+    // becomes unsupported, stale or unavailable. Auto mode before first reliable
+    // reading is explicitly reported without blocking mining.
+    bool junction_missing = junction_required && !junction.reliable;
+    bool missing = junction_missing;
     bool below_resume = true;
     std::string_view hot;
     for (std::size_t i = 0; i < readings.size(); ++i) {
         if (!options_.limits[i]) continue;
-        if (display_only[i]) {
+        if (!fresh || display_only[i]) {
+            array_missing = true;
             missing = true;
             continue;
         }
         if (!readings[i] || !std::isfinite(*readings[i]) || *readings[i] < -30 || *readings[i] > 160) {
+            array_missing = true;
             missing = true;
             continue;
         }
         if (*readings[i] >= options_.limits[i]) hot = names[i];
         if (*readings[i] > options_.limits[i] - options_.hysteresis) below_resume = false;
     }
+    if (junction_limit) {
+        if (junction.reliable) {
+            if (junction.celsius >= static_cast<double>(junction_limit)) hot = "memory_junction_hot";
+            if (junction.celsius > static_cast<double>(junction_limit - options_.hysteresis))
+                below_resume = false;
+        } else {
+            missing = true;
+        }
+    }
     if (missing) {
         if (!missing_since_) missing_since_ = now;
         cool_since_.reset();
-        if (now - *missing_since_ >= 5s) return {Action::stop, "temperature_sensor_unavailable"};
+        const bool only_junction = junction_missing && !array_missing;
+        if (now - *missing_since_ >= 5s)
+            return {Action::stop, only_junction ? "memory_junction_unavailable"
+                                                : "temperature_sensor_unavailable"};
+        if (only_junction)
+            return {Action::pause, junction.state == "stale" ? "memory_junction_stale"
+                                                             : "memory_junction_unavailable"};
         return {Action::pause, "waiting_for_temperature"};
     }
     missing_since_.reset();
@@ -188,7 +311,9 @@ void checkpoint(const std::filesystem::path& path, const stratum::Statistics& s,
         file << elapsed << ' ' << s.graphs_completed << ' ' << s.graphs_started
              << ' ' << s.submissions << ' ' << s.accepted << ' ' << s.rejected
              << ' ' << s.remote_stale << ' ' << s.pool_failures << ' ' << s.reconnects
-             << ' ' << s.timeouts << ' ' << s.lost_submissions << ' ' << mining << ' ' << reason << '\n';
+             << ' ' << s.timeouts << ' ' << s.lost_submissions << ' ' << mining << ' ' << (reason.empty() ? "-" : reason)
+             << ' ' << s.solver_retries << ' ' << s.solver_fallbacks << ' ' << s.solver_fault_mask
+             << ' ' << stratum::productive_state_name(s.productive_health.state) << '\n';
         file.close();
         if (!file) return;
         bool replaced = false;
@@ -226,13 +351,16 @@ struct Guardian::Impl {
     unsigned slow_windows = 0;
     bool slow_warning = false;
     bool log_failed = false;
+    bool vram_announced = false;
+    std::string last_vram_key;
     std::string last_worker_reason;
     supervisor::Gate last_gate{};
     const Clock::time_point started = Clock::now();
 
     Impl(const Options& cfg, std::filesystem::path path, std::function<void(std::string_view)> out)
         : options(cfg), journal(cfg.directory), report(std::move(path)), output(std::move(out)), thermal(cfg) {
-        if (!options.pci.empty()) monitor = std::make_unique<console::BoardMonitor>(canonical_pci(options.pci), true);
+        if (!options.pci.empty()) monitor = std::make_unique<console::BoardMonitor>(
+            canonical_pci(options.pci), true, std::chrono::seconds(1), true);
     }
 
     void emit(const std::string& event, bool console = true) {
@@ -268,6 +396,10 @@ struct Guardian::Impl {
         } else {
             slow_windows = 0;
         }
+        if (!next->productive_state.empty() && next->productive_state != current.productive_state) {
+            emit("{\"event\":\"solver_health\",\"action\":\"" + next->productive_state + "\"" +
+                totals_json(*next) + "}", false);
+        }
         current = *next;
     }
 
@@ -284,6 +416,19 @@ struct Guardian::Impl {
         }
         const auto sample = monitor ? monitor->read() : console::BoardSample{};
         auto result = thermal.check(sample, now);
+        const auto vram = thermal.vram_protection();
+        const auto vram_key = vram.state + "|" + vram.mode + "|" + std::to_string(vram.limit_c) +
+            "|" + vram.sensor + "|" + vram.qualification + "|" + vram.reason;
+        if (vram.state != "checking" && (!vram_announced || vram_key != last_vram_key)) {
+            vram_announced = true;
+            last_vram_key = vram_key;
+            emit("{\"event\":\"guardian\",\"action\":\"vram_protection\",\"state\":\"" +
+                json_escape(vram.state) + "\",\"mode\":\"" + json_escape(vram.mode) +
+                "\",\"limit_c\":" + std::to_string(vram.limit_c) + ",\"sensor\":\"" +
+                json_escape(vram.sensor) + "\",\"qualification\":\"" +
+                json_escape(vram.qualification) + "\",\"reason\":\"" +
+                json_escape(vram.reason) + "\"}");
+        }
         if (!running && result.action != Action::stop) {
             if (options.graph_limit && total.graphs_started >= *options.graph_limit)
                 result = {Action::stop, "graph_limit", 0};
@@ -379,7 +524,8 @@ void Guardian::finish(const supervisor::Outcome& result) {
         ? impl_->last_worker_reason : result.reason;
     impl_->emit("{\"event\":\"guardian\",\"action\":\"exit\",\"reason\":\"" + reason +
         "\",\"elapsed_ms\":" + std::to_string(elapsed) + ",\"restarts\":" + std::to_string(result.restarts) +
-        ",\"hangs\":" + std::to_string(result.hangs) + totals_json(impl_->total) + "}");
+        ",\"hangs\":" + std::to_string(result.hangs) +
+        ",\"solver_recoveries\":" + std::to_string(result.recoveries) + totals_json(impl_->total) + "}");
     std::error_code ignored;
     std::filesystem::remove(impl_->report, ignored);
     auto temporary = impl_->report;

@@ -37,7 +37,7 @@ The rest of this page is reference.
 | `--persist-stats` / `--stats-path PATH` | Enable optional persistent statistics; see [STATISTICS.md](STATISTICS.md). |
 | `--setup` | Interactive first-run wizard in two screens: pool and public wallet/login, then a hardware and Guardian summary with **Save and start mining**, **Save and exit**, **Customize settings** and **Back**. Starting mining is always an explicit choice and hands off to the foreground miner in the same terminal; save-only never starts it. Requires a terminal. See [Quick start](QUICK-START.md) and [the two-screen wizard](MOCHA-006-WIZARD.md). |
 | `--diagnostics [--diagnostics-export PATH]` | Local diagnostic summary; optionally writes a redacted JSON file. No driver, mining, solver or hardware change required. |
-| `--advanced-thermal` | Enable the optional display-only native Aurel thermal provider for this session (disabled by default). See [OBS-003D-THERMAL.md](OBS-003D-THERMAL.md). |
+| `--advanced-thermal` | Enable the optional native Aurel thermal display telemetry for this session (disabled by default); Guardian may separately read reliable VRAM junction telemetry for automatic protection. See [OBS-003D-THERMAL.md](OBS-003D-THERMAL.md). |
 | `--check-advanced-thermal` | Read-only detection/status of system NVAPI, verified private installation, authenticated lightweight package availability/metadata, and genuine thermal capabilities; works without a driver (driverless checks stay local). |
 | `--install-advanced-thermal [--advanced-thermal-package PATH --advanced-thermal-sha256 HEX] [--advanced-thermal-run-fallback]` | Explicit noninteractive Linux private installation from the authenticated official NVIDIA lightweight standalone package (or an explicitly verified offline `.deb`/`.run` package). `--advanced-thermal-run-fallback` is separate explicit consent for the larger official `.run` archive; without it no large `.run` download occurs. No sudo, driver, kernel or system-library change; Windows uses System32 only. See [AUREL-INSTALLER.md](AUREL-INSTALLER.md). |
 | `--remove-advanced-thermal` | Remove the private application-owned thermal library/manifest installation; idempotent, preserves the authenticated acquisition cache and rollback state, no system changes. |
@@ -84,8 +84,9 @@ validates and saves, then starts the foreground miner immediately with
   states from a compatible driver API whose GPU/driver pairing is not physically
   qualified. They disclose that `SCH1-64K` is the only implemented engine and
   that automatic tuning is unavailable.
-- Optional Aurel advanced thermal telemetry is optional and display-only, and is
-  independent of Guardian. A fresh profile enables it only when a trusted local
+- Optional Aurel advanced thermal display telemetry is off unless enabled, while
+  reliable qualified VRAM junction telemetry may arm automatic Guardian VRAM
+  protection. A fresh profile enables display telemetry only when a trusted local
   library is already installed; the wizard installs one only after explicit consent.
 - Windows multi-GPU is identified as experimental and physically unqualified;
   the wizard configures one GPU. Setup and diagnostics fields stack at narrow
@@ -178,7 +179,7 @@ implemented production capabilities:
 | `session` | `coin` (`"xwp"`), `duration_ms` (`null` = unlimited), `max_graphs` (`null`), `shares` (`null`), `max_reconnects` (2, 0–10), `connect_timeout_ms` (3000, 10–5000), `response_timeout_ms` (2000, 10–60000). Positive session limits only. |
 | `worker` | `cpu_workers` (3, 1–3). Used by the release ship CPU workers; `--cpu-workers` remains available there and the deprecated `--workers` alias is preserved. |
 | `watchdog` | `enabled` (`true`), `timeout_ms` (30000, 0–600000), `max_restarts` (5, 0–20). Disabling this is equivalent to `--no-watchdog`. |
-| `guardian` | `directory` (`null`), `pci` (`null`), `core_c` / `hotspot_c` / `memory_c` (0 = disabled), `hysteresis` (5, 1–20), `minimum_gps` (0–100000). Limits are 30–120 °C and must exceed hysteresis. Single-GPU thermal limits require a canonical PCI address; multi-GPU Guardian applies the configured limits independently to every selected GPU with its own PCI binding (an explicitly configured PCI must match a selected device). Requires a live pool session and watchdog supervision. |
+| `guardian` | `directory` (`null`), `pci` (`null`), `core_c` / `hotspot_c` / `memory_c` (0 = disabled), `memory_junction_c` (`0` = automatic 95 °C when reliable qualified VRAM junction telemetry is detected; 30–120 °C explicit), `hysteresis` (5, 1–20), `minimum_gps` (0–100000). Limits are 30–120 °C and must exceed hysteresis. Single-GPU thermal limits require a canonical PCI address; multi-GPU Guardian applies the configured limits independently to every selected GPU with its own PCI binding (an explicitly configured PCI must match a selected device). Requires a live pool session and watchdog supervision. |
 | `observatory` | `monitor_port` (`null` = disabled, 1024–65535 loopback API), `telemetry_json` (`false`), `advanced_thermal` (`false`; optional display-only native thermal telemetry; see [OBS-003D-THERMAL.md](OBS-003D-THERMAL.md)). |
 | `console` | `output` (`auto|human|json`), `color` (`auto|always|never`), `unicode` (`auto|always|never`), `verbosity` (`quiet|normal|verbose`), `compact` (`true`; detailed console when false), `accepted_notifications` (`false`), `job_notifications` (`false`), `report_interval_ms` (10000, 1000–3600000), `summary_interval_ms` (180000, 1000–3600000). CLI `--accepted-notifications on|off` and `--job-notifications on|off` override the file; interactive `A`/`J`/`V`/`C` persist through preferences. |
 | `logging` | `event_verbosity` (`quiet|normal|verbose`). Controls scrolling event detail independently of console statistics verbosity. CLI `--verbosity` remains a legacy override applying to both; `--event-verbosity` overrides events alone. |

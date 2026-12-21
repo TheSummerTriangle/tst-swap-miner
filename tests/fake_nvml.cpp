@@ -148,6 +148,7 @@ std::atomic<unsigned int> total_energy_calls{0};
 std::atomic<int> init_calls{0};
 std::atomic<int> shutdown_calls{0};
 char uuid_buffer[96] = "GPU-FAKE-0001";
+char driver_version_buffer[64] = "560.35.03";
 unsigned int field_failure_ids[32] = {};
 int field_failure_codes[32] = {};
 unsigned int field_failure_count = 0;
@@ -231,6 +232,7 @@ void tst_fake_nvml_reset() {
     shutdown_calls.store(0);
     field_failure_count = 0;
     std::strcpy(uuid_buffer, "GPU-FAKE-0001");
+    std::strcpy(driver_version_buffer, "560.35.03");
     fan_speed = 75;
     num_fans = 2;
     fan_speed_supported = 1;
@@ -310,6 +312,12 @@ void tst_fake_nvml_set_uuid(const char* value) {
     std::strncpy(uuid_buffer, value, sizeof(uuid_buffer) - 1);
     uuid_buffer[sizeof(uuid_buffer) - 1] = '\0';
 }
+void tst_fake_nvml_set_driver_version(const char* value) {
+    FAKE_LOCK;
+    if (!value) return;
+    std::strncpy(driver_version_buffer, value, sizeof(driver_version_buffer) - 1);
+    driver_version_buffer[sizeof(driver_version_buffer) - 1] = '\0';
+}
 void tst_fake_nvml_set_fan_speed(unsigned int value) { FAKE_LOCK; fan_speed = value; }
 void tst_fake_nvml_set_fan_count(unsigned int value) { FAKE_LOCK; num_fans = value; }
 void tst_fake_nvml_set_fan_speed_supported(int value) { FAKE_LOCK; fan_speed_supported = value; }
@@ -374,7 +382,7 @@ int nvmlShutdown() { FAKE_LOCK; ++shutdown_calls; return SUCCESS; }
 int nvmlSystemGetDriverVersion(char* version, unsigned int length) {
     FAKE_LOCK;
     if (!version || !length) return 2;
-    std::strncpy(version, "560.35.03", length - 1);
+    std::strncpy(version, driver_version_buffer, length - 1);
     version[length - 1] = '\0';
     return SUCCESS;
 }

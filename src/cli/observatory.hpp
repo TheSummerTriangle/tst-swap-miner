@@ -96,6 +96,8 @@ struct Runtime {
     std::string state = "starting", guardian_state = "disabled", guardian_reason, reason;
     bool watchdog_enabled = false, performance_degraded = false;
     unsigned restarts = 0, hangs = 0;
+    std::string vram_state = "checking", vram_mode = "auto", vram_sensor, vram_qualification, vram_reason;
+    unsigned vram_limit_c = 0;
 };
 class Store {
 public:
