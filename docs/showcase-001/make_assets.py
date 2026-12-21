@@ -197,7 +197,7 @@ html,body{{margin:0;background:transparent}}
 .ttl{{margin-left:10px;color:{OVER1};font:12px 'Inter',sans-serif}}
 span.mk{{display:inline-block;line-height:1.3;height:1.3em;vertical-align:top}}
 pre{{margin:0;padding:18px 22px 22px;color:{TEXT};font:14px/1.42 'JetBrainsMonoNerdFontMono','JetBrains Mono','DejaVu Sans Mono',monospace;white-space:pre}}
-</style><div class="win"><div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="ttl">tst-miner</span></div>
+</style><div class="win"><div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="ttl">TST Swap Miner · fixture preview</span></div>
 <pre>{mark_rows(ansi_to_html(body))}</pre></div>"""
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "console.html"
@@ -206,7 +206,7 @@ pre{{margin:0;padding:18px 22px 22px;color:{TEXT};font:14px/1.42 'JetBrainsMonoN
         subprocess.run(
             ["google-chrome", "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
              "--default-background-color=00000000", "--force-device-scale-factor=2",
-             "--window-size=960,980",
+             "--window-size=1000,1300",
              f"--screenshot={shot}", f"file://{src}"], check=True, capture_output=True)
         subprocess.run(["magick", str(shot), "-trim", "+repage", "-strip", "-colors", "128", str(out_png)], check=True)
     return body

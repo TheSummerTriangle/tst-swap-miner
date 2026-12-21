@@ -115,7 +115,7 @@ rules = [
     (r"(?i)\b(fastest|best|highest[- ]performing|outperform\w*|faster than|beats?)\b", "superiority wording"),
     (r"(?i)\bsupports? (all|every|any) (nvidia|gpu)", "unqualified hardware claim"),
     (r"(?i)\b(works? with|compatible with) (all|any|every) (public )?pools?", "unqualified pool claim"),
-    (r"releases/(latest/)?download", "direct release-asset link (no release exists)"),
+    (r"releases/latest/download", "unversioned latest release-asset link"),
     (r"(?i)\broadmap\b", "public roadmap reference"),
     (r"(?i)TODO|FIXME|lorem ipsum", "placeholder text"),
     (r"(?i)public pools? (has|have) not been qualified|not yet been verified in a native", "retired disclaimer"),
@@ -126,7 +126,7 @@ rules = [
 for f, text in every.items():
     body = text if f.name != "README.md" or f.parent != ROOT else text
     for pat, why in rules:
-        if f.name == "GITHUB-SETTINGS.md" and why in ("public roadmap reference", "direct release-asset link (no release exists)", "badge"):
+        if f.name == "GITHUB-SETTINGS.md" and why in ("public roadmap reference", "unversioned latest release-asset link", "badge"):
             continue
         if f.name == "README.md" and f.parent.name == "showcase-001" and why in ("public roadmap reference", "badge"):
             continue
@@ -142,6 +142,13 @@ required = [
     (r"(?i)not involved|no GPU, pool or wallet", "console image provenance"),
     (r"docs/INSTALLATION\.md", "installation link"), (r"docs/MICROPOOL\.md", "MicroPool link"),
     (r"(?i)tst-(swap-)?miner-win64\.zip", "Windows package name"), (r"(?i)tst-(swap-)?miner-linux-x86_64\.tar\.zst", "Linux package name"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst"), "Linux direct download"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip"), "Windows direct download"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/SHA256SUMS"), "checksum link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/corresponding-source.manifest.json"), "source manifest link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/build-receipt.json"), "build receipt link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-miner-corresponding-source.tar.zst"), "corresponding source link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access"), "release page link"),
 ]
 for pat, what in required:
     if not re.search(pat, readme):
