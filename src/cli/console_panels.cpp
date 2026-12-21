@@ -1154,6 +1154,10 @@ Block network_panel(yyjson_val* worker, yyjson_val* session, yyjson_val* watchdo
         append_protection(b);
         append_session(b);
     }
+    if (!context.compact && !context.guardian_directory.empty()) {
+        b.blank();
+        b.field_wrapped("Guardian diagnostics", context.guardian_directory, overlay);
+    }
     b.blank();
     b.note(candidates_available
                ? "Accepted shares are pool shares; candidate counts are reported by the node read-only interface."

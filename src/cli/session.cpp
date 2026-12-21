@@ -1353,8 +1353,7 @@ int main(int argc, char** argv) {
                 guardian_options.graph_limit = config.max_graphs;
                 guardian_options.share_limit = config.max_submissions;
                 guardian = std::make_unique<tst::guardian::Guardian>(guardian_options, path + ".stats", policy.log);
-                if (display) display->message("GUARDIAN", "Diagnostics and pause control: " + guardian->directory().string());
-                else std::osyncstream(std::cerr) << "guardian_dir=" << guardian->directory().string() << '\n';
+                if (!display) std::osyncstream(std::cerr) << "guardian_dir=" << guardian->directory().string() << '\n';
                 guardian->attach(policy);
             }
             bool persistent_warning_sent = false;
@@ -1436,6 +1435,7 @@ int main(int argc, char** argv) {
             panel_context.cpu_workers = config.cpu_workers;
             panel_context.memory_layout = memory_layout;
             panel_context.guardian_enabled = guardian_requested;
+            if (guardian) panel_context.guardian_directory = guardian->directory().string();
             panel_context.guardian_limits = {guardian_options.limits[0], guardian_options.limits[1], guardian_options.limits[2]};
             panel_context.watchdog_enabled = !no_watchdog;
             panel_context.interactive = true;

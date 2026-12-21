@@ -207,6 +207,7 @@ int main(int argc, char** argv) {
             if (!tst::hardware::driver_api_version_supported(probe))
                 throw std::runtime_error("unsupported CUDA driver: " +
                     tst::hardware::driver_api_compatibility_text(probe) + "; install or update an official NVIDIA R580+ driver");
+            if (!(human)) {
             std::cerr << "launcher constellation=on devices=" << plan.devices.size()
                       << " binary=" << (plan.needs_compact_binary ? "8g" : "12g");
             if (!tst::hardware::driver_api_version_release_baseline(probe))
@@ -218,6 +219,14 @@ int main(int argc, char** argv) {
                     std::cerr << " ptx-warning=gpu" << device.ordinal;
             }
             std::cerr << '\n';
+            } else {
+                if (!tst::hardware::driver_api_version_release_baseline(probe))
+                    std::cerr << "launcher warning=driver compatibility-only\n";
+                for (const auto& device : plan.devices)
+                    if (tst::hardware::classify_architecture(device.gpu->compute_major, device.gpu->compute_minor) ==
+                        tst::hardware::ArchitectureCompatibility::ptx_fallback)
+                        std::cerr << "launcher warning=PTX fallback for GPU " << device.ordinal << '\n';
+            }
             const auto args = tst::launcher::forwarded_for_launch(
                 parsed, resolution.requested,
                 parsed.target != tst::launcher::Target::direct,
@@ -269,7 +278,6 @@ int main(int argc, char** argv) {
                 " MiB usable VRAM, have " + std::to_string(*budget.usable_mib) + " MiB");
         }
         const bool mem8 = decision.selected == tst::memory::LayoutPreference::layout_8g;
-        const bool live_pool = parsed.target == tst::launcher::Target::mining && resolution.live_pool;
         if (architecture == tst::hardware::ArchitectureCompatibility::ptx_fallback)
             std::cerr << "launcher warning=PTX fallback for " << tst::hardware::architecture_name(
                 gpu->compute_major, gpu->compute_minor) << "; this target is unqualified; " <<
@@ -278,7 +286,7 @@ int main(int argc, char** argv) {
         if (!tst::hardware::driver_api_version_release_baseline(probe))
             std::cerr << "launcher warning=" <<
                 tst::hardware::driver_api_qualification_text(probe) << '\n';
-        if (!live_pool || !human) {
+        if (!human) {
             std::cerr << "launcher mem-mode=" << (mem8 ? "8g" : "12g")
                       << " total_mib=" << (budget.total_mib ? std::to_string(*budget.total_mib) : "unknown")
                       << " free_mib=" << (budget.free_mib ? std::to_string(*budget.free_mib) : "unknown")
