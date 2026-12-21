@@ -6,12 +6,12 @@ Mocha 2.3 is a usability and first-run reliability release on top of the Mocha
 
 ## Highlights
 
-- `./tst-miner --setup`: a compact, keyboard-driven first-run wizard covering
+- `./tst-swap-miner --setup`: a compact, keyboard-driven first-run wizard covering
   hardware compatibility, pools, wallet/login, worker credential, memory layout,
   Guardian, Observatory, statistics, electricity rate and console preferences.
 - Atomic schema-v1 saves with named-profile preservation, explicit overwrite
   protection and a final configuration/start-command summary.
-- `./tst-miner --diagnostics`: local, redacted health and package-integrity
+- `./tst-swap-miner --diagnostics`: local, redacted health and package-integrity
   report that works without an NVIDIA driver.
 - `--diagnostics-export PATH`: optional redacted JSON export with a preview.
 - Shared Catppuccin renderer with 40-60 column layouts and ANSI/ASCII/colorless
@@ -29,5 +29,5 @@ Mocha 2.3 is a usability and first-run reliability release on top of the Mocha
 ## Not included
 
 - No native Windows build/qualification of the new commands.
-- Packages are built as Early Access draft artifacts; no deployment to the reference host was performed and the live session remains on Mocha 2.1.
+- Packages are unsigned Early Access builds; no deployment to the reference host was performed and the live session remains on Mocha 2.1.
 - No automatic tuning, multi-GPU mining or additional engines.

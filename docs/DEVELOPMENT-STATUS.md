@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-> **Archived engineering status.** This is the previous project README, preserved
+> **Archived engineering status.** PR and issue numbers refer to the private development repository. This is the previous project README, preserved
 > with its content unchanged (relative links adjusted) when the landing page was
 > redesigned in DOC-001. It records the development checkpoint it was written at
 > and has **not** been updated for later Mocha work. For current setup instructions
 > see [Getting started](GETTING-STARTED.md); for the full document map see the
 > [documentation index](README.md).
 
-# TST Swap Miner
+# Development status (archived)
 
 A community mining suite for **Swap (XWP), Cuckaroo29s**, from **The Summer Triangle**.
 
@@ -104,7 +104,7 @@ See [Developer build and verification](BUILD-RELEASE.md),
 | Observatory 2.0 | Embedded offline-capable web dashboard, history, CSV/JSON, node monitoring and read-only integration API | Integrated; 37/37 integrated CPU tests; live dashboard on the reference host candidate |
 | Advanced thermal (Aurel) | Optional display-only native NVAPI hotspot and VRAM junction supplement to primary NVML; disabled by default; Guardian isolated | Integrated and CPU/fake-runtime tested; physical production smoke depends on authorized host state; see [OBS-003D-THERMAL.md](OBS-003D-THERMAL.md) |
 | Constellation C1/C2/C3/C4 | Device ownership, worker IPC, process isolation, durable recovery, Linux N-device production supervisor and native Windows C2/C4 implementation | Merged C1/C2; Linux C3 integrated and CPU/mock-worker/loopback tested; C4 native Windows process/IPC/session/worker path implemented, CPU/process-qualified and physically validated on single-GPU RTX 3080; physical multi-GPU qualification pending |
-| Adaptive engine | Host autotuner, fingerprinting and cached tuning foundation | [PR #26](https://github.com/TheSummerTriangle/tst-miner/pull/26) merged; automatic production activation gated |
+| Adaptive engine | Host autotuner, fingerprinting and cached tuning foundation | PR #26 merged; automatic production activation gated |
 
 The integrated 12G Mocha 2.1 candidate is mining on the reference host Linux with accepted
 pool shares, the compact console, Guardian reporting and the local dashboard.
@@ -123,9 +123,7 @@ qualification are still outstanding. See the
 
 ### Observatory dashboard — development preview
 
-![Observatory 2.0 simulated dashboard preview](https://github.com/TheSummerTriangle/tst-miner/blob/d2f9e3ea3408bb7f589c1b2dca5a6fb70a7332f6/docs/receipts/2026-12-14-observatory-2/dashboard-desktop.png?raw=true)
-
-*Simulated multi-device preview from PR #33, not a live multi-GPU support claim.
+*The preview image is kept in the private development record. It was a simulated multi-device dashboard from PR #33, not a live multi-GPU support claim.
 The optional dashboard is served locally and requires no external web assets.*
 
 For a build containing Observatory, enable it with `--monitor-port 9410`.
@@ -150,9 +148,9 @@ subsequent development build.
 
 | RTX 3080 12G live pool result | Current-job g/s | Accepted / rejected | Duration |
 |---|---:|---:|---:|
-| Windows initial package ([#21](https://github.com/TheSummerTriangle/tst-miner/pull/21)) | 15.6088 | 304 / 0 | 600.109 s |
-| Windows final XWP coin-layer package ([#25 acceptance](https://github.com/TheSummerTriangle/tst-research/issues/24#issuecomment-7669269807)) | 15.51838 | 282 / 0 | 600.127 s |
-| Linux ([#27](https://github.com/TheSummerTriangle/tst-miner/pull/27)) | 15.441463 | 145 / 0 | 600.073 s |
+| Windows initial package (#21) | 15.6088 | 304 / 0 | 600.109 s |
+| Windows final XWP coin-layer package (#25 acceptance) | 15.51838 | 282 / 0 | 600.127 s |
+| Linux (#27) | 15.441463 | 145 / 0 | 600.073 s |
 
 The Linux run measured 15.818084 solver starts/s and 342.489 W average board
 power. These are separate sessions, not a paired Windows-versus-Linux comparison.
@@ -232,7 +230,7 @@ compatibility claim.
 - [Constellation C2](CONSTELLATION-C2.md): OS worker supervision, stable GPU UUID selection, IPC, recovery, and single-GPU pass-through (CPU-only and mock-worker tested; not live-qualified).
 - [Constellation C4](CONSTELLATION-C4.md): native Windows process containment, bounded IPC, worker adapter, production session integration and physical single-GPU validation.
 - [Host autotuner](AUTOTUNE.md): admission, fingerprinting, screening and confirmation design; production activation gated.
-- [Mocha Console 2.0 review](https://github.com/TheSummerTriangle/tst-miner/pull/32) and [Observatory 2.0 review](https://github.com/TheSummerTriangle/tst-miner/pull/33): new production interface and monitoring, pending integration review.
+- Mocha Console 2.0 review and Observatory 2.0 review: new production interface and monitoring, pending integration review.
 - [Upstream research](UPSTREAM.md): consensus, protocols, reuse and licenses.
 - [Benchmark methodology](BENCHMARKS.md): correctness and reproducibility.
 - [Compatibility](COMPATIBILITY.md): targets versus verified support.

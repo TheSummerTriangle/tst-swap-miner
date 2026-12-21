@@ -4,11 +4,17 @@
 TST Swap Miner is a folder you extract. There is no installer, no service and nothing to configure system-wide.
 Your settings live in your user profile, outside the folder.
 
-> [!NOTE]
-> The first Early Access release is published and unsigned. To build from source instead, see [Build and verify](BUILD-RELEASE.md).
-
-**On this page:** [Requirements](#requirements) · [Download](#download) · [Verify the download](#verify-the-download) ·
+**On this page:** [Download](#download) · [Requirements](#requirements) · [Verify the download](#verify-the-download) ·
 [Extract](#extract) · [Update](#update) · [Remove](#remove)
+
+## Download
+
+| System | Package |
+|---|---|
+| Linux x86_64 | **[tst-swap-miner-linux-x86_64.tar.zst](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst)** |
+| Windows x64 | **[tst-swap-miner-win64.zip](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip)** |
+
+All files, including `SHA256SUMS`, the provenance ZIP and the corresponding source, are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access).
 
 ## Requirements
 
@@ -23,15 +29,6 @@ Your settings live in your user profile, outside the folder.
 > [!WARNING]
 > Never enter a private key, view key, wallet password or recovery seed. TST Swap Miner only ever needs a pool login, which is a worker name or a public receiving address, depending on the pool.
 
-## Download
-
-| System | Package |
-|---|---|
-| Linux x86_64 | **[tst-swap-miner-linux-x86_64.tar.zst](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst)** |
-| Windows x64 | **[tst-swap-miner-win64.zip](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip)** |
-
-All files, including `SHA256SUMS`, the provenance ZIP and the corresponding source, are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access).
-
 ## Verify the download
 
 Compare the SHA-256 of your download with [`SHA256SUMS`](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/SHA256SUMS) on the release page. If they differ, delete the file and download it again.
@@ -44,7 +41,7 @@ sha256sum tst-swap-miner-linux-x86_64.tar.zst
 Get-FileHash .\tst-swap-miner-win64.zip -Algorithm SHA256
 ```
 
-Packages are unsigned ([why](RELEASE-SIGNING.md)), so Windows may warn about an unknown publisher.
+This Early Access release is unsigned ([why](RELEASE-SIGNING.md)), so Windows may warn about an unknown publisher.
 
 ## Extract
 
@@ -86,3 +83,5 @@ If you turned on optional statistics, also delete `~/.local/state/tst-swap-miner
 If you installed the optional [Aurel temperature library](AUREL-INSTALLER.md), remove it first with `./tst-swap-miner --remove-advanced-thermal`.
 
 The miner installs no service, changes no system files and does not start by itself.
+
+To build from source instead, see [Build and verify](BUILD-RELEASE.md).

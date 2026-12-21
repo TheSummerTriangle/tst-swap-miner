@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Windows ship hashes
 
-**the reference host deterministic-build check passed (2026-12-12).** The [CONFIRM result](https://github.com/TheSummerTriangle/tst-research/issues/24#issuecomment-7659551901) records SCH1-64K 61.9323 ms vs Track A schedule 0
+**the reference host deterministic-build check passed (2026-12-12).** The CONFIRM result records SCH1-64K 61.9323 ms vs Track A schedule 0
 62.3097 ms, +0.3774 ms pooled, 3/3 blocks >=0.30 ms, 10,000-graph parity with
 346/346 verified proofs.
 

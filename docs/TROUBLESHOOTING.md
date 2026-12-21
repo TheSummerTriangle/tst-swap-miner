@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Troubleshooting
 
-Start with `./tst-miner --diagnostics` (`.\tst-miner.exe --diagnostics` on Windows). It prints a local report, redacts credentials, needs no driver and never starts mining.
+Start with `./tst-swap-miner --diagnostics` (`.\tst-swap-miner.exe --diagnostics` on Windows). It prints a local report, redacts credentials, needs no driver and never starts mining.
 Add `--diagnostics-export PATH` to save it as a JSON file you can share.
 
 **On this page:** [Starting](#starting) · [Mining](#mining) · [Guardian or temperatures](#guardian-or-temperatures) ·
@@ -14,7 +14,7 @@ Add `--diagnostics-export PATH` to save it as a JSON file you can share.
 | **Save and start mining** is unavailable in setup | No supported GPU or driver was found. Run `--diagnostics`, and check that you have an NVIDIA driver from the R580 series or newer. |
 | The driver is reported as unsupported or too old | Install the current official NVIDIA driver. You do not need the CUDA toolkit. |
 | Not enough GPU memory | Close programs that use the GPU, then run `--list-devices` to see free memory and which layout fits. See [Hardware](HARDWARE.md#memory). |
-| The miner refuses to start after you saved | Keep `tst-miner` and the other program files in one folder and run it from there. Setup starts the solver from that folder. |
+| The miner refuses to start after you saved | Keep `tst-swap-miner` and the other program files in one folder and run it from there. Setup starts the solver from that folder. |
 | A yellow `Physical: not established` line in the startup checklist | Your exact GPU and driver pairing has not been tested. It is a notice, not an error, and mining continues. |
 
 ## Mining

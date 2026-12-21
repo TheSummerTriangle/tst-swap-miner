@@ -17,7 +17,7 @@ Back to the [project README](../README.md).
 | [MicroPool](MICROPOOL.md) | Mining to your own personal pool |
 | [Console guide](CONSOLE.md) | Reading the console and using its keyboard controls |
 | [Privacy audit](PRIVACY-AUDIT.md) | What the miner stores, sends and logs |
-| [Getting started](GETTING-STARTED.md) | A signpost to the guides above |
+| [Getting started](GETTING-STARTED.md) | The three pages to read first, in order |
 
 ## Reference for operators
 
@@ -25,7 +25,6 @@ For people running the miner day to day, on one or several machines.
 
 | Document | What it covers |
 |---|---|
-| [Configuration](CONFIGURATION.md) | JSON profiles, command-line options, file locations, credential redaction |
 | [Naming transition](NAMING-TRANSITION.md) | The move from tst-miner to tst-swap-miner and what stays compatible |
 | [Compatibility record](COMPATIBILITY.md) | Which hardware is qualified, and which is only a target |
 | [Hardware admission](HARDWARE-ADMISSION.md) | How the memory layout is chosen from usable VRAM |

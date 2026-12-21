@@ -4,14 +4,6 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst">Download for Linux</a></strong>
-  &nbsp;·&nbsp;
-  <strong><a href="https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip">Download for Windows</a></strong>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access">Release and checksums</a>
-</p>
-
-<p align="center">
   <strong>Open-source Swap (XWP) mining for NVIDIA GPUs.</strong><br>
   Zero developer fee. No account. Nothing runs in the cloud.<br>
   Mining solo? Pair it with <a href="https://github.com/TheSummerTriangle/tst-swap-micropool">TST Swap MicroPool</a>, your own personal pool.
@@ -22,8 +14,7 @@
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#performance">Performance</a> &nbsp;·&nbsp;
   <a href="#hardware">Hardware</a> &nbsp;·&nbsp;
-  <a href="docs/README.md">Documentation</a> &nbsp;·&nbsp;
-  <a href="https://github.com/TheSummerTriangle/tst-swap-micropool">TST Swap MicroPool</a>
+  <a href="docs/README.md">Documentation</a>
 </p>
 
 ## Download
@@ -123,6 +114,15 @@ Results describe the original release packages; the newest setup and console wor
 
 Detecting a card is not a support claim. On Windows, setup and MicroPool mining have been played through natively on the reference RTX 3080, a playtest rather than a new qualification. Memory, drivers and admission: [Hardware guide](docs/HARDWARE.md).
 
+## TST Swap MicroPool
+
+[TST Swap MicroPool](https://github.com/TheSummerTriangle/tst-swap-micropool) is the companion personal pool: native C++ for Linux and Windows, zero developer fee,
+a durable block ledger and the same Mocha console. It takes work from your own Swap node, so you mine solo with no public pool in between.
+
+> **Early Access.** MicroPool 0.1.0 is an unsigned preview. Its mining protocol is plain TCP: keep it on a network you control.
+
+[MicroPool download](https://github.com/TheSummerTriangle/tst-swap-micropool#download) · [Mainnet deployment guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/MAINNET-DEPLOYMENT.md) · [How the two connect](docs/MICROPOOL.md)
+
 ## Documentation
 
 | Guide | Covers |
@@ -137,29 +137,12 @@ Detecting a card is not a support claim. On Windows, setup and MicroPool mining 
 
 Contributors, auditors and anyone checking the evidence: [all documentation](docs/README.md).
 
-## TST Swap MicroPool
-
-<p align="center">
-  <a href="https://github.com/TheSummerTriangle/tst-swap-micropool"><img src="docs/assets/showcase/wordmark-micropool.svg" alt="TST Swap MicroPool" width="320"></a>
-</p>
-
-[TST Swap MicroPool](https://github.com/TheSummerTriangle/tst-swap-micropool) is the companion personal pool: native C++ for Linux and Windows, zero developer fee,
-a durable block ledger and the same Mocha console. It takes work from your own Swap node, so you mine solo with no public pool in between.
-
-> **Early Access.** MicroPool 0.1.0 is an unsigned preview. Its mining protocol is plain TCP: keep it on a network you control.
-
-[MicroPool download](https://github.com/TheSummerTriangle/tst-swap-micropool#download) · [Mainnet deployment guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/MAINNET-DEPLOYMENT.md) · [How the two connect](docs/MICROPOOL.md)
-
 ## Support
 
 Questions and bug reports: [open an issue](https://github.com/TheSummerTriangle/tst-swap-miner/issues).
 Please include the output of `tst-swap-miner --diagnostics`. It is a local report that redacts credentials and never starts mining.
 
-## Support development
-
-TST Swap Miner is free, open-source and permanently zero developer fee. Voluntary donations help support continued development and hardware testing.
-
-Swap (XWP) donation address:
+TST Swap Miner is free and permanently zero developer fee. Voluntary donations help support development and hardware testing. Swap (XWP) address:
 
 ```text
 fh2xTahFo6LTcHrFd6sDUaXiXn4u8TLQbQKRAXM3TouvZDhsaX3UMgFce2nFuKwmQAGpB8p3hU7c6A63dh3hLNsb1pMCXCwhH

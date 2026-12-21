@@ -171,7 +171,7 @@ unchanged. See [SHIP-NOTES.md](SHIP-NOTES.md) for the two-checkout check.
 Run `python cuda/sweep_build.py ARM` on the same Windows toolchain with
 the same input environment. Use `--help` for the arm names and
 `--check-only` for a host-only check of the source pins, workspace and
-generated CMake. The sweep applies the [#138](https://github.com/TheSummerTriangle/tst-research/pull/138)
+generated CMake. The sweep applies the #138
 defines and geometry through the ship recipe with an arm-specific CMake
 hash. `SCH1-64K` and `SCH1-80K` are the original `S1` and `S1-80`
 configurations. The research predeclaration controls which arms to build.
@@ -196,7 +196,7 @@ and V2 sources with `X10_MEM8=1`. `--mem8-pool` adds the Swap pool client and
 `--selftest`.
 
 The opt-in binary carries one `bufferA` allocation of 6,656 MiB: D
-`[0, 4,480)`, the packed R0 log at 4,480 (2,176 MiB with
+`0, 4,480)`, the packed R0 log at 4,480 (2,176 MiB with
 `X10_R0_OV_CAP_8G=8192`), the R2/R3 deep log at 1,408 (2,734.4 MiB) and
 `bufferB` at 4,480 (first written at R4). `--mem-mode {auto,12g,8g}` and
 `TST_VRAM_CAP_MIB` select and emulate the card; `--selftest` uses the same
@@ -248,7 +248,7 @@ Remove-Item Env:TST_VRAM_CAP_MIB
 ## Swap coin layer build gate
 
 Use the original RTX 3080 archive as `--previous-zip` and the separately
-retained fat CUDA archive from [PR #21](https://github.com/TheSummerTriangle/tst-miner/pull/21)
+retained fat CUDA archive from [PR #21
 as `--swap-baseline-zip` when packaging a coin-layer change. The latter has
 SHA-256 `c608458d247bc179ddc4716a90c0fec7676b6b9eb75a58a5d9e685492bb2e149`.
 The packager checks the Track A executable byte for byte and independently
