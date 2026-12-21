@@ -13,7 +13,8 @@
 
 <p align="center">
   <strong>Open-source Swap (XWP) mining for NVIDIA GPUs.</strong><br>
-  Permanently zero developer fee. No account. Nothing runs in the cloud.
+  Zero developer fee. No account. Nothing runs in the cloud.<br>
+  Mining solo? Pair it with <a href="https://github.com/TheSummerTriangle/tst-swap-micropool">TST Swap MicroPool</a>, your own personal pool.
 </p>
 
 <p align="center">
@@ -25,36 +26,24 @@
   <a href="https://github.com/TheSummerTriangle/tst-swap-micropool">TST Swap MicroPool</a>
 </p>
 
-<p align="center">
-  <strong>Mining solo?</strong> Pair it with <a href="https://github.com/TheSummerTriangle/tst-swap-micropool">TST Swap MicroPool</a>,<br>
-  the companion personal pool for your own Swap node, from the same project. <a href="#tst-swap-micropool">More below</a>.
-</p>
-
 ## Download
 
-**TST Swap Miner 2.3.0-early-access — Early Access**
+**Early Access 2.3.0** · NVIDIA GPU with an official driver (R580 or newer) · no CUDA toolkit needed
 
-- **[Download for Linux](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst)**: x86_64, glibc 2.35 or newer<br>
-  `tst-swap-miner-linux-x86_64.tar.zst`
-- **[Download for Windows](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip)**: Windows x64<br>
-  `tst-swap-miner-win64.zip`
+| System | Download |
+|---|---|
+| **Linux** x86_64, glibc 2.35+ | **[tst-swap-miner-linux-x86_64.tar.zst](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst)** |
+| **Windows** x64 | **[tst-swap-miner-win64.zip](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip)** |
 
-Both need an NVIDIA GPU and an official NVIDIA driver, R580 series or newer. You do not need the CUDA toolkit.
-Each package comes with a checksum; [verify it](docs/INSTALLATION.md#verify-the-download) before you run anything.
-Checksums and provenance are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access):
-[SHA256SUMS](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/SHA256SUMS),
-[provenance ZIP](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-provenance.zip) and the
-[corresponding source](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-miner-corresponding-source.tar.zst).
-The provenance ZIP contains the build receipt, source manifest, verification reports and qualification disclosures.
+Verify the download with [`SHA256SUMS`](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/SHA256SUMS) ([how](docs/INSTALLATION.md#verify-the-download)).
+Also on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access): the [provenance ZIP](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-provenance.zip) (build receipt and verification reports) and the [corresponding source](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-miner-corresponding-source.tar.zst).
 
 > [!NOTE]
-> **The first Early Access release is published.** TST Swap Miner 2.3.0-early-access is an unsigned preview.
-> Qualification so far means ten-minute live sessions on one RTX 3080 12 GB; long-duration endurance runs have
-> not been completed. The performance and hardware sections are limited to what has been measured.
+> **The first Early Access release is published.** It is unsigned. Qualified so far: ten-minute live sessions on one RTX 3080 12 GB. Long endurance runs are not done yet.
 
 ## Quick start
 
-Extract the package, open a terminal in its folder, and run setup. Enter your [MicroPool](#tst-swap-micropool) address and your public wallet address, then choose **Save and start mining**.
+Extract the package, open a terminal in its folder and run setup. Enter your [MicroPool](#tst-swap-micropool) address and a login, then choose **Save and start mining**.
 
 **Linux**
 
@@ -80,7 +69,7 @@ Next time, start your saved profile:
 .\tst-swap-miner.exe --run --config "$env:APPDATA\tst-swap-miner\config.json" --profile default
 ```
 
-Setup is two screens, and mining never starts until you choose it. Step by step: [Quick start](docs/QUICK-START.md).
+Mining never starts until you choose it. Step by step: [Quick start guide](docs/QUICK-START.md).
 
 ## The Mocha console
 
@@ -89,25 +78,20 @@ Setup is two screens, and mining never starts until you choose it. Step by step:
 </p>
 
 <p align="center">
-  <sub>Rendered by the final miner console code from fixture telemetry for a single RTX 3080. No GPU, pool or wallet was involved,<br>
-  and the numbers are not a measurement. Captures from physical runs are described in <a href="docs/PROVENANCE.md">provenance</a>.</sub>
+  <sub>Rendered from fixture telemetry for a single RTX 3080. No GPU, pool or wallet was involved and the numbers are not a measurement. See <a href="docs/PROVENANCE.md">provenance</a>.</sub>
 </p>
 
-Mining shows a startup checklist, then one readable line per update. Press a key for more, without leaving the terminal:
-`H` performance, `G` GPU, `E` energy, `S` shares, `N` network, `P` pause, `R` resume, `Q` quit.
-Every temperature, power and efficiency value shows where it came from, and missing sensors say so instead of showing zero.
-See the [console guide](docs/CONSOLE.md).
+Keys: `H` performance, `G` GPU, `E` energy, `S` shares, `N` network, `P` pause, `R` resume, `Q` quit.
+Missing sensors say so instead of showing zero. See the [console guide](docs/CONSOLE.md).
 
 ## Why TST Swap Miner
 
-- **Zero developer fee, permanently.** There is no fee mining, now or later. The console states `dev fee 0%` at every start.
-- **Two-screen setup.** A pool, a public wallet address, and you are mining in the same terminal.
-- **Thermal protection you can see.** [Guardian](docs/THERMAL-PROTECTION.md) is offered when your GPU's sensors are readable.
-  It pauses or stops mining at limits shown during setup. It never changes clocks, voltage, fans or power limits.
-- **Checked work.** Proofs found on the GPU are verified again on the CPU.
-- **Standalone.** No CUDA toolkit, node or account. The miner contacts only the pool you choose, and optional downloads ask first.
-- **Private by default.** Local monitoring is opt-in and listens on your own machine only. You only ever enter a public wallet address.
-- **Open source.** GPL-3.0-or-later, with pinned public build inputs and the corresponding source published with every package.
+- **Zero developer fee, permanently.** The console says `dev fee 0%` at every start.
+- **Two-screen setup.** A pool, a login, and you are mining.
+- **Visible thermal protection.** [Guardian](docs/THERMAL-PROTECTION.md) pauses or stops mining at limits you see during setup. It never touches clocks, voltage, fans or power limits.
+- **Checked work.** Every proof found on the GPU is verified again on the CPU.
+- **Standalone and private.** No CUDA toolkit, node or account. It contacts only your pool, and you only ever enter a public address.
+- **Open source.** GPL-3.0-or-later, with the corresponding source published with every package.
 
 ## Performance
 
@@ -117,21 +101,17 @@ See the [console guide](docs/CONSOLE.md).
 </p>
 <!-- BENCH-README:END -->
 
-Nine GPUs measured, in completed Cuckaroo29s graphs per second (the tenth, an RTX 5060 8 GB, was not admitted). Each card ran the Linux release package for about ten minutes at stock settings, and every graph was checked against a golden reference. Hatched bars are partial or preliminary.
-Energy efficiency, steady rates, the status of each card and the method: **[Benchmarks](docs/BENCHMARKS.md)**.
+Nine GPUs measured, in completed Cuckaroo29s graphs per second, about ten minutes each at stock settings with every graph checked against a golden reference. Hatched bars are partial. Efficiency, method and per-card status: **[Benchmarks](docs/BENCHMARKS.md)**.
 
-**Live mining on an RTX 3080 12 GB** is a different measurement and is kept separate: ten minutes to the original [MicroPool](docs/MICROPOOL.md#two-micropools), with the original qualified release packages.
+**Live mining on an RTX 3080 12 GB** is measured separately: ten minutes to a [MicroPool](docs/MICROPOOL.md#two-micropools).
 
 | Package | Graph rate | Accepted / rejected | Duration |
 |---|---:|---:|---:|
 | Windows x64 (final coin-layer build) | 15.52 g/s | 282 / 0 | 600 s |
 | Linux x86_64 | 15.44 g/s | 145 / 0 | 600 s |
 
-`g/s` is completed graphs per second, counting current-job work only. Drivers: 621.01 for Windows, 620.70.10 for Linux. The Linux session averaged 342 W of board power.
-These are separate sessions, not a head-to-head comparison, and **TST makes no comparison with other miners**.
-
-The numbers describe the original release packages; earlier results are kept in the [benchmark documentation](docs/BENCHMARKS.md#retained-release-results). The newest setup and console work has not had a full benchmark campaign.
-Sources and method: [development status](docs/DEVELOPMENT-STATUS.md#hardware-and-performance), [benchmark methodology](docs/BENCHMARKS.md#measurement-protocol).
+`g/s` is completed graphs per second, counting current-job work only (drivers 621.01 Windows, 620.70.10 Linux; Linux averaged 342 W). These are separate sessions, not a head-to-head, and **TST makes no comparison with other miners**.
+Results describe the original release packages; the newest setup and console work has not had a full benchmark campaign. Method: [development status](docs/DEVELOPMENT-STATUS.md#hardware-and-performance), [benchmark methodology](docs/BENCHMARKS.md#measurement-protocol).
 
 ## Hardware
 
@@ -141,9 +121,7 @@ Sources and method: [development status](docs/DEVELOPMENT-STATUS.md#hardware-and
 | Other GeForce RTX 30, 40 and 50 cards | Built for; not yet verified on hardware | Standalone solver benchmarks passed on several models ([results](docs/BENCHMARKS.md)); live mining not yet verified |
 | AMD and other vendors, mixed-vendor and multi-GPU rigs | Not supported | Not supported |
 
-Detecting a card is not a support claim; the miner reports what it finds and no more.
-On Windows, the setup wizard and MicroPool mining have been played through natively on the reference RTX 3080. That was a playtest, not a new qualification.
-Memory needs, drivers and how a card is admitted: [Hardware guide](docs/HARDWARE.md).
+Detecting a card is not a support claim. On Windows, setup and MicroPool mining have been played through natively on the reference RTX 3080, a playtest rather than a new qualification. Memory, drivers and admission: [Hardware guide](docs/HARDWARE.md).
 
 ## Documentation
 
@@ -165,16 +143,12 @@ Contributors, auditors and anyone checking the evidence: [all documentation](doc
   <a href="https://github.com/TheSummerTriangle/tst-swap-micropool"><img src="docs/assets/showcase/wordmark-micropool.svg" alt="TST Swap MicroPool" width="320"></a>
 </p>
 
-[TST Swap MicroPool](https://github.com/TheSummerTriangle/tst-swap-micropool) is the companion personal pool for this miner:
-native C++ for Linux and Windows, zero developer fee, a durable block ledger and the same Mocha console. It takes work from your own Swap node,
-so you mine solo with no public pool in between.
+[TST Swap MicroPool](https://github.com/TheSummerTriangle/tst-swap-micropool) is the companion personal pool: native C++ for Linux and Windows, zero developer fee,
+a durable block ledger and the same Mocha console. It takes work from your own Swap node, so you mine solo with no public pool in between.
 
-> **Early Access.** Version 0.1.0 is an unsigned preview and not yet production-ready. It can mine mainnet and submit the blocks you find
-> to your own node, both as explicit opt-ins. Its mining protocol is plain TCP: keep it on a network you control.
+> **Early Access.** MicroPool 0.1.0 is an unsigned preview. Its mining protocol is plain TCP: keep it on a network you control.
 
-Start with its [README](https://github.com/TheSummerTriangle/tst-swap-micropool#download) and the
-[mainnet deployment guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/MAINNET-DEPLOYMENT.md).
-How the two connect: [MicroPool guide](docs/MICROPOOL.md).
+[MicroPool download](https://github.com/TheSummerTriangle/tst-swap-micropool#download) · [Mainnet deployment guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/MAINNET-DEPLOYMENT.md) · [How the two connect](docs/MICROPOOL.md)
 
 ## Support
 

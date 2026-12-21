@@ -5,8 +5,7 @@ TST Swap Miner is a folder you extract. There is no installer, no service and no
 Your settings live in your user profile, outside the folder.
 
 > [!NOTE]
-> The first Early Access release is published. These steps apply to the published package; to build
-> from source instead, see [Build and verify](BUILD-RELEASE.md).
+> The first Early Access release is published and unsigned. To build from source instead, see [Build and verify](BUILD-RELEASE.md).
 
 **On this page:** [Requirements](#requirements) · [Download](#download) · [Verify the download](#verify-the-download) ·
 [Extract](#extract) · [Update](#update) · [Remove](#remove)
@@ -26,20 +25,16 @@ Your settings live in your user profile, outside the folder.
 
 ## Download
 
-Get the package for your system from [Releases](https://github.com/TheSummerTriangle/tst-swap-miner/releases):
-
 | System | Package |
 |---|---|
-| Linux x86_64 | `tst-swap-miner-linux-x86_64.tar.zst` |
-| Windows x64 | `tst-swap-miner-win64.zip` |
+| Linux x86_64 | **[tst-swap-miner-linux-x86_64.tar.zst](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst)** |
+| Windows x64 | **[tst-swap-miner-win64.zip](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip)** |
 
-Names follow the [distribution contract](DISTRIBUTION.md) and may change before the first release.
-The release also publishes the corresponding source archive, `SHA256SUMS` and a single provenance ZIP
-containing the build receipt, source manifest, verification reports and qualification disclosures.
+All files, including `SHA256SUMS`, the provenance ZIP and the corresponding source, are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access).
 
 ## Verify the download
 
-Compare the SHA-256 of the file you downloaded with the value on the release page. If they differ, delete the file and download it again.
+Compare the SHA-256 of your download with [`SHA256SUMS`](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/SHA256SUMS) on the release page. If they differ, delete the file and download it again.
 
 ```sh
 sha256sum tst-swap-miner-linux-x86_64.tar.zst
@@ -49,8 +44,7 @@ sha256sum tst-swap-miner-linux-x86_64.tar.zst
 Get-FileHash .\tst-swap-miner-win64.zip -Algorithm SHA256
 ```
 
-Inside the package, `SHA256SUMS` and `manifest.json` cover every file. Release signing is designed but not yet in use ([details](RELEASE-SIGNING.md)),
-so Windows may warn about an unknown publisher.
+Packages are unsigned ([why](RELEASE-SIGNING.md)), so Windows may warn about an unknown publisher.
 
 ## Extract
 
