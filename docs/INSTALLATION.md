@@ -4,15 +4,10 @@
 TST Swap Miner is a folder you extract. There is no installer, no service and nothing to configure system-wide.
 Your settings live in your user profile, outside the folder.
 
-**On this page:** [Download](#download) · [Requirements](#requirements) · [Verify the download](#verify-the-download) ·
-[Extract](#extract) · [Update](#update) · [Remove](#remove)
-
 ## Download
 
-| System | Package |
-|---|---|
-| Linux x86_64 | **[tst-swap-miner-linux-x86_64.tar.zst](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst)** |
-| Windows x64 | **[tst-swap-miner-win64.zip](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip)** |
+- **[Linux x86_64: tst-swap-miner-linux-x86_64.tar.zst](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-linux-x86_64.tar.zst)**
+- **[Windows x64: tst-swap-miner-win64.zip](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access/tst-swap-miner-win64.zip)**
 
 All files, including `SHA256SUMS`, the provenance ZIP and the corresponding source, are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access).
 
