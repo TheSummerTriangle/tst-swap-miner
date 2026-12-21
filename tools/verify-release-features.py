@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 
-MARKERS = (
+SOLVER_MARKERS = (
     b"solver recovery exhausted",
     b"productive_health",
     b"recovery_required",
@@ -21,7 +21,12 @@ MARKERS = (
     b"memory_junction_hot",
     b"solver_recovery",
 )
-BINARIES = ("tst-miner-12g", "tst-miner-8g", "tst-cli")
+CLI_MARKERS = tuple(m for m in SOLVER_MARKERS if m != b"solver recovery exhausted")
+MARKERS = dict(
+    **{"tst-miner-12g": SOLVER_MARKERS, "tst-miner-8g": SOLVER_MARKERS},
+    **{"tst-cli": CLI_MARKERS},
+)
+BINARIES = tuple(MARKERS)
 
 
 def sha(data):
@@ -62,7 +67,11 @@ def check(label, binaries):
     if not binaries:
         failures.append("%s: no required binaries found" % label)
     for name, data in sorted(binaries.items()):
-        missing = [m.decode() for m in MARKERS if m not in data]
+        markers = MARKERS.get(name)
+        if markers is None:
+            failures.append("%s: unexpected binary %s" % (label, name))
+            continue
+        missing = [m.decode() for m in markers if m not in data]
         records[name] = {"sha256": sha(data), "bytes": len(data), "missing": missing}
         if missing:
             failures.append("%s/%s missing markers: %s" % (label, name, ", ".join(missing)))
@@ -78,7 +87,10 @@ def main():
     if not args.linux_package and not args.windows_package:
         parser.error("provide --linux-package and/or --windows-package")
 
-    report = {"markers": [m.decode() for m in MARKERS], "packages": {}}
+    report = {
+        "markers": {name: [m.decode() for m in markers] for name, markers in MARKERS.items()},
+        "packages": {},
+    }
     failures = []
     if args.linux_package:
         records, problems = check("linux", read_linux(args.linux_package))

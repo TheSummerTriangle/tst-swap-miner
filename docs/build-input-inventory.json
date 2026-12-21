@@ -641,8 +641,8 @@
         },
         {
           "path": "tools/verify-release-features.py",
-          "sha256": "b3bd7147b8eeae3ada9d6bb33f15d56eeaa58309052b156646974e51c0916e40",
-          "bytes": 3412,
+          "sha256": "66b4ec8c4b1c1b972ad88f0d955150cfdbbbfc7c999ef3d296062346871002eb",
+          "bytes": 3821,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/verify-release-features.py"
         }
