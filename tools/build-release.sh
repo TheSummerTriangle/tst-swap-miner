@@ -125,6 +125,11 @@ podman run --rm \
     --output /build/dist/tst-swap-miner-linux-x86_64.tar.zst \
     >"$WORK/package.log" 2>&1 || { cat "$WORK/package.log" >&2; exit 1; }
 
+echo "[4b/6] verifying recovery and VRAM feature markers in packaged binaries"
+python3 "$ROOT/tools/verify-release-features.py" \
+  --linux-package "$DIST/tst-swap-miner-linux-x86_64.tar.zst" \
+  --json "$DIST/feature-marker-verification.json" >/dev/null
+
 echo "[5/6] verifying qualified CUDA image identities"
 podman run --rm \
   -v "$ROOT:/build/ws:ro" \

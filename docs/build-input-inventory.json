@@ -151,15 +151,15 @@
         },
         {
           "path": "research/x10.17-relay/cuda/ship_package.py",
-          "sha256": "3e999b37deca438d351a84737bc17755542620f9e0a3fb57c3a832129511b871",
-          "bytes": 23557,
+          "sha256": "d4f05c132ca8a11e85af058122dc6d06c55d3daf9e25664f7d6146e89e847ae5",
+          "bytes": 24251,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/ship_package.py"
         },
         {
           "path": "research/x10.17-relay/cuda/ship_package_linux.py",
-          "sha256": "f506238c0a3b211967e80a8b5c9e8350bb0a05d275acbf309217e851d08ea546",
-          "bytes": 21186,
+          "sha256": "1f422e24c8b400d57231d72c3160cc79f7ca3f723fff3a6ca90726ed97d79481",
+          "bytes": 21880,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/ship_package_linux.py"
         },
@@ -193,15 +193,15 @@
         },
         {
           "path": "tools/build-release.sh",
-          "sha256": "cddd34164fb6cdec223cb1155e6202379cd8a278d508a5d5ba07e23b990abb44",
-          "bytes": 10149,
+          "sha256": "9e61dd0f403bf7effe6254148f74dc1934b7ee071c217b8247d2bf019dfcfe8d",
+          "bytes": 10405,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/build-release.sh"
         },
         {
           "path": "tools/build-release.ps1",
-          "sha256": "4147477b6db94e139ff6fd24e3c9304512a4151724df8680d46c641e38493afc",
-          "bytes": 8108,
+          "sha256": "bf29a93e874afe7504ebadb4d4acda1cbfe546a2f7acfd627618a4488b2bf2bf",
+          "bytes": 8499,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/build-release.ps1"
         },
@@ -536,8 +536,8 @@
         },
         {
           "path": "README.md",
-          "sha256": "23f9251d6a8dfc5083a26eb9fd861ee5599859c67bab2bbe280c09da5c7cb679",
-          "bytes": 8053,
+          "sha256": "c9a878573868835741760c454f2b42e0ec621c192c4edf15d02a9ef35a10896d",
+          "bytes": 8255,
           "license": "GPL-3.0-or-later",
           "repo_path": "README.md"
         },
@@ -638,6 +638,13 @@
           "bytes": 5828,
           "license": "GPL-3.0-or-later",
           "repo_path": "include/tst/productive_health.hpp"
+        },
+        {
+          "path": "tools/verify-release-features.py",
+          "sha256": "b3bd7147b8eeae3ada9d6bb33f15d56eeaa58309052b156646974e51c0916e40",
+          "bytes": 3412,
+          "license": "GPL-3.0-or-later",
+          "repo_path": "tools/verify-release-features.py"
         }
       ],
       "license": "GPL-3.0-or-later (with Tromp-derived GPL-2.0-or-later portions noted per file)",

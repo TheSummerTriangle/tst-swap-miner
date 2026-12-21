@@ -249,6 +249,7 @@ Optional local features (no external service required):
   --monitor-port PORT       loopback-only Observatory dashboard and read-only API
   --persist-stats           bounded local session/lifetime statistics
   --guardian-dir PATH ...   opt-in thermal/watchdog protection and pause control
+  --guardian-memory-junction-c N  VRAM protection limit (automatic 95 C default)
   --telemetry-json          legacy stderr telemetry snapshots
   --check-advanced-thermal  optional Aurel library/capability report
   --install-advanced-thermal  explicit Linux private install from the official
@@ -257,6 +258,16 @@ Optional local features (no external service required):
   --advanced-thermal-run-fallback  explicit separate consent for larger official
                             .run fallback when the lightweight package is unavailable
   --remove-advanced-thermal remove private application-owned thermal library
+
+Guardian protection and recovery:
+  Guardian pauses or stops mining at configured thermal limits. When reliable
+  qualified memory-junction telemetry is detected, automatic VRAM protection
+  arms at 95 C by default (configure with --guardian-memory-junction-c N).
+  Sustained abnormal graphrate or persistent solver retries trigger bounded
+  automatic solver reinitialization with fresh worker/CUDA context and
+  exponential cooldowns; cumulative statistics and diagnostics are preserved.
+  Exhausted recovery stops safely with solver_recovery_failed. Guardian thermal
+  pauses and stops always take precedence.
 
 Independence:
   No local Swap node, MicroPool, TST GPU coordinator, lease, research

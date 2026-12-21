@@ -117,6 +117,12 @@ try {
   & $Py.Source @pkgArgs
   if ($LASTEXITCODE) { throw "Windows packaging failed" }
 
+  Write-Host "[4b/5] verifying recovery and VRAM feature markers in packaged Windows binaries"
+  & $Py.Source (Join-Path $Root "tools\verify-release-features.py") `
+    --windows-package (Join-Path $Dist "tst-swap-miner-win64.zip") `
+    --json (Join-Path $Dist "feature-marker-verification-windows.json")
+  if ($LASTEXITCODE) { throw "Windows package feature marker verification failed" }
+
   Write-Host "[5/5] writing corresponding-source archive and checksums"
   if ($ArchiveRoot) {
     if (Test-Path (Join-Path $ArchiveRoot "tst-miner-corresponding-source.tar.zst")) {
