@@ -15,6 +15,7 @@ struct PanelContext {
     unsigned cpu_workers = 0;
     std::string memory_layout = "auto";
     bool guardian_enabled = false;
+    std::string guardian_directory;
     std::array<unsigned, 3> guardian_limits{};   // configured Guardian core/hotspot/memory limits (C); 0 = unset
     bool watchdog_enabled = true;
     bool interactive = false;
