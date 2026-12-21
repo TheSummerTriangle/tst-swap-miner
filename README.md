@@ -89,7 +89,7 @@ Ten GPUs at stock settings, every graph checked against a golden reference. Nine
 
 | Package | Graph rate | Accepted / rejected | Duration |
 |---|---:|---:|---:|
-| Windows x64 (final coin-layer build) | 15.52 g/s | 282 / 0 | 600 s |
+| Windows x64 | 15.52 g/s | 282 / 0 | 600 s |
 | Linux x86_64 | 15.44 g/s | 145 / 0 | 600 s |
 
 `g/s` is completed graphs per second, counting current-job work only (drivers 621.01 Windows, 620.70.10 Linux; Linux averaged 342 W).
