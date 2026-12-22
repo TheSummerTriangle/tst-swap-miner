@@ -15,6 +15,15 @@ struct Device {
     std::string uuid;
     std::string guardian_state;
     std::string guardian_reason;
+    // Per-device VRAM protection status for multi-GPU/Constellation reporting.
+    // Empty state means the device does not carry a per-device status and the
+    // global Guardian status is authoritative.
+    std::string vram_protection_state;
+    std::string vram_protection_mode;
+    unsigned vram_protection_limit_c = 0;
+    std::string vram_protection_sensor;
+    std::string vram_protection_qualification;
+    std::string vram_protection_reason;
     std::uint32_t attempt = 0;
 
     bool operator==(const Device&) const = default;

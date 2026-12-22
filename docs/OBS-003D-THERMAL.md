@@ -7,10 +7,11 @@ existing `BoardMonitor` polling loop and Observatory telemetry path; it does not
 start a second monitoring subsystem, daemon, service, kernel module or compute
 context, and it never changes clocks, voltage, fans or power limits.
 
-**Status:** optional and disabled by default for standalone display. Reliable,
-physically qualified memory-junction telemetry may be used automatically by
-Guardian for VRAM protection even when the optional display toggle is off;
-hotspot and unqualified readings remain display-only.
+**Status:** optional and disabled by default for standalone display. Only
+physically qualified memory-junction telemetry from an established
+device/driver pairing (exact qualification, authoritative display semantics)
+may arm Guardian's automatic VRAM protection; hotspot, display-only,
+unavailable and unqualified-driver readings never become safety-authoritative.
 
 ## Enabling and disabling
 
@@ -97,11 +98,21 @@ a loaded library is not proof of sensor support. See
 - Linux community `nvidia_rs` / `nvdriver` does not expose genuine hotspot or
   memory junction through NVAPI; it is rejected as unsupported and emulated
   channels are never read as real sensors.
+- **WSL2** is classified separately from native Linux (`driver_stack: "wsl2"`,
+  `driver_compatibility: "unsupported_wsl2"`). WSL2 uses the Windows WDDM
+  driver passthrough; native Linux NVAPI libraries and device nodes are not
+  available to the Linux process, so advanced thermal telemetry reports
+  `wsl2_wddm_not_native_linux` without probing or installing a Linux library.
+  WSL2 remains a diagnostic platform and is not promoted to native Linux
+  qualification.
 - Transient query failures return explicit unavailable metadata and recover on
   a later sample. Persistent failures use bounded backoff; invalidated handles
   trigger a bounded re-enumeration by PCI identity.
-- All alternative readings carry `display_only: true` and explicit provenance
-  (`nvapi:GetThermalSensors[chN]`).
+- Hotspot, unavailable, invalid, stale and unqualified-driver readings carry
+  `display_only: true`. A memory-junction reading is authoritative
+  (`display_only: false`) only when the exact qualified mapping, exact
+  qualified device/driver pairing and valid freshness are all present; it still
+  carries explicit provenance (`nvapi:GetThermalSensors[chN]`).
 
 ## Provider precedence and measurement semantics
 
@@ -119,14 +130,17 @@ a loaded library is not proof of sensor support. See
 
 ## Guardian VRAM protection
 
-Reliable, physically qualified memory-junction telemetry may arm Guardian's
-automatic VRAM protection (conservative 95 °C default, configurable 30–120 °C)
-when Guardian is active. Hotspot and unqualified or unsupported readings remain
-explicitly marked `display_only` and do not alter Guardian limits. Missing,
-unsupported or stale junction telemetry is reported explicitly; an explicit or
-previously armed junction limit pauses and then stops safely if readings remain
-unavailable for five seconds. Guardian limits, hysteresis, cooling and thermal
-pause/stop precedence are shared with the existing NVML sensor path.
+Only authoritative memory-junction telemetry from the exact qualified
+device/driver pairing may arm Guardian's automatic VRAM protection
+(conservative 95 °C default, configurable 30–120 °C) when Guardian is active.
+Hotspot, unqualified-driver, display-only, unsupported and unavailable readings
+never arm or alter Guardian limits. Missing, unsupported or stale junction
+telemetry is reported explicitly; an explicit or previously armed junction
+limit pauses and then stops safely if readings remain unavailable for five
+seconds. VRAM protection status reports its actual state (`armed`, `cooling`,
+`unsupported`, `unavailable`, `stale`, `fault` or `disabled`), never an
+indefinite `checking` placeholder. Guardian limits, hysteresis, cooling and
+thermal pause/stop precedence are shared with the existing NVML sensor path.
 
 ## Observatory API additions
 

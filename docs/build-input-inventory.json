@@ -95,8 +95,8 @@
         },
         {
           "path": "src/cli/session.cpp",
-          "sha256": "a5c23ba5f3261ef7615d8000d07e5066ae91056226c39534e735596e12cc7412",
-          "bytes": 118317,
+          "sha256": "34c7ffbeb0054f4ae7aa9c227f7e41551736974746f06ad1f0128ba430bfd092",
+          "bytes": 118332,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/session.cpp"
         },
@@ -333,50 +333,50 @@
         },
         {
           "path": "src/cli/pool_telemetry.cpp",
-          "sha256": "a5e05287ef0b54a8ff052e50e7cc84bfa3a9f5d0a84768e93832eaf02bc894b3",
-          "bytes": 96740,
+          "sha256": "6138c5c8d3856d6ef2f3c0adb6c007bed12fee611ba1381be2481746b22e62b4",
+          "bytes": 97556,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/pool_telemetry.cpp"
         },
         {
           "path": "src/cli/pool_telemetry.hpp",
-          "sha256": "0260d32a5855ccc47ce3b843074abbebdcea0011e123c6e5a66a6aa0827d4242",
-          "bytes": 7431,
+          "sha256": "3fe3943fa2bca821864601d58aa83cf0af0cd58bf323f40b36cf3ebb698cc6cb",
+          "bytes": 7519,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/pool_telemetry.hpp"
         },
         {
           "path": "src/cli/observatory.cpp",
-          "sha256": "8fabd169c61a4f58b46b6bee11ae82a5829714133e4f1484afd4edc205ce0054",
-          "bytes": 90746,
+          "sha256": "8aee2be4737b7752e5860a0f9389e7d7b182203c1ffd0af40367a922b3479e49",
+          "bytes": 94665,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/observatory.cpp"
         },
         {
           "path": "src/cli/console_panels.cpp",
-          "sha256": "fab76f5c8c9cf645f51bf0ca6cbc7497c8d215544ddf5940389277faa2ec94b8",
-          "bytes": 70712,
+          "sha256": "ebaa4d39896317429baafceea2b26b796528512f02ef553772a36e95b5fb828d",
+          "bytes": 71002,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/console_panels.cpp"
         },
         {
           "path": "src/cli/diagnostics.cpp",
-          "sha256": "ef93cce64f8b7627c6909c86ceca623ae29b844903437465ef48d6cce5c1da3b",
-          "bytes": 52445,
+          "sha256": "ee3edb7aaf257182984c8d6925176b386578b5dfdd49a6f042a325019de6ac08",
+          "bytes": 52677,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/diagnostics.cpp"
         },
         {
           "path": "src/cli/aurel_thermal.cpp",
-          "sha256": "c4fb34c7b63f8cd7145a7a395831e8a6b625af469160e391397fd1b81e1188c7",
-          "bytes": 43208,
+          "sha256": "8ce528ee881110a68cfad8843941ea9d3533a9be5d4bdf5bd7cf7fab1e59b7be",
+          "bytes": 46584,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/aurel_thermal.cpp"
         },
         {
           "path": "src/cli/aurel_thermal.hpp",
-          "sha256": "1d4b7c40205e2aefc188a9f4bd67199aa3c16c2dcedf6c3d6053b9156f6767f4",
-          "bytes": 2899,
+          "sha256": "000340648948fceaa5cd8fcb7baa8b957f144820ee5eb510e79207586da0b687",
+          "bytes": 3803,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/aurel_thermal.hpp"
         },
@@ -417,8 +417,8 @@
         },
         {
           "path": "src/cli/constellation_session.cpp",
-          "sha256": "183711b2bf85ed870123096636d7205f09f0e42e616a7f990e169ba1f6ff1d88",
-          "bytes": 52978,
+          "sha256": "5aa28f0406b9be189d9f5f18c99f04c16752f024b45c21580b4889ab1c0332c9",
+          "bytes": 56447,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/constellation_session.cpp"
         },
@@ -466,8 +466,8 @@
         },
         {
           "path": "tests/check_constellation_session.py",
-          "sha256": "1193e7b763b368cd20def2dccec396633f2018e720380cb4e7a4a2ece1112ef7",
-          "bytes": 34944,
+          "sha256": "1636cb1df2629fc8566df91c48b01c3075f9648f2a5e43a72b07f9419353e818",
+          "bytes": 38829,
           "license": "GPL-3.0-or-later",
           "repo_path": "tests/check_constellation_session.py"
         },
@@ -613,8 +613,8 @@
         },
         {
           "path": "src/cli/aurel_installer.cpp",
-          "sha256": "7db856b45d85068962fd930a3fb5ab8ba83db9f450b8a9e83574d2c029de5527",
-          "bytes": 282990,
+          "sha256": "fb931acda607feed8e1311fd7319086c72495962cb019f26bf292dab3611a733",
+          "bytes": 284322,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/aurel_installer.cpp"
         },

@@ -23,6 +23,8 @@ struct Options {
     unsigned memory_junction_c = 0;
     unsigned hysteresis = 5;
     unsigned minimum_gps = 0;
+    // Optional driver-stack override for tests/integration; empty auto-detects.
+    std::string driver_stack;
     std::optional<unsigned> graph_limit, share_limit;
     bool thermal() const;
     bool memory_junction_auto() const { return memory_junction_c == 0; }
@@ -30,7 +32,8 @@ struct Options {
 };
 
 struct VramProtectionStatus {
-    std::string state = "checking";  // checking, armed, unsupported, unavailable, stale
+    // checking, armed, cooling, unsupported, unavailable, stale, fault, disabled
+    std::string state = "checking";
     std::string mode = "auto";       // auto or configured
     unsigned limit_c = 0;
     std::string sensor;
@@ -47,6 +50,7 @@ private:
     Options options_;
     bool cooling_ = false;
     bool junction_armed_ = false;
+    bool junction_cooling_ = false;
     std::optional<Clock::time_point> missing_since_, cool_since_;
     VramProtectionStatus vram_;
 };

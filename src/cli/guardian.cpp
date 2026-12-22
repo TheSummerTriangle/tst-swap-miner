@@ -41,9 +41,28 @@ JunctionReading evaluate_memory_junction(const console::BoardSample& sample, boo
     JunctionReading result;
     const auto& sensor = sample.memory_junction_sensor;
     if (sample.sampled_at == Clock::time_point{}) return result;
-    if (sample.device_lost) {
+    if (sample.device_lost || sample.availability == "device_lost") {
+        result.state = "fault";
+        result.reason = "gpu_lost";
+        return result;
+    }
+    if (sample.availability == "runtime_unavailable" ||
+        sample.availability == "runtime_unsupported" ||
+        sample.availability == "temporarily_unavailable") {
         result.state = "unavailable";
-        result.reason = "device_lost";
+        result.reason = sample.availability;
+        return result;
+    }
+    if (sample.availability == "unsupported_device") {
+        result.state = "unsupported";
+        result.reason = sample.availability;
+        return result;
+    }
+    if (sample.advanced_thermal.state == "driver_error" ||
+        sensor.reason == "thermal_sensors_persistently_failed" ||
+        sensor.reason == "provider_backoff") {
+        result.state = "fault";
+        result.reason = sensor.reason.empty() ? "driver_error" : sensor.reason;
         return result;
     }
     if (!fresh || sample.telemetry_stale || sensor.validity == "stale" ||
@@ -63,10 +82,26 @@ JunctionReading evaluate_memory_junction(const console::BoardSample& sample, boo
         result.reason = sensor.reason.empty() ? "memory_junction_unavailable" : sensor.reason;
         return result;
     }
-    if (!sensor.qualification.starts_with("reference_physically_correlated")) {
+    if (sensor.qualification != "reference_physically_correlated") {
         result.state = "unsupported";
         result.reason = sensor.qualification.empty() ? "memory_junction_unqualified"
                                                      : sensor.qualification;
+        return result;
+    }
+    if (sensor.display_only) {
+        result.state = "unsupported";
+        result.reason = "memory_junction_display_only";
+        return result;
+    }
+    if (sample.advanced_thermal.enabled &&
+        (sample.advanced_thermal.state != "available" ||
+         sample.advanced_thermal.qualification != "reference_physically_correlated" ||
+         !aurel::is_qualified_driver_compatibility(
+             sample.advanced_thermal.driver_compatibility))) {
+        result.state = "unsupported";
+        result.reason = sample.advanced_thermal.driver_compatibility.empty()
+            ? "memory_junction_unqualified_driver"
+            : sample.advanced_thermal.driver_compatibility;
         return result;
     }
     if (!sample.memory_junction_c || !std::isfinite(*sample.memory_junction_c) ||
@@ -212,10 +247,28 @@ void Snapshot::add(const Snapshot& other) {
 ThermalGate::ThermalGate(Options options) : options_(std::move(options)) {}
 
 supervisor::Gate ThermalGate::check(const console::BoardSample& sample, Clock::time_point now) {
-    if (sample.device_lost) return {Action::stop, "gpu_lost"};
+    const bool auto_mode = options_.memory_junction_auto();
+    if (sample.sampled_at == Clock::time_point{} && options_.pci.empty()) {
+        vram_ = {};
+        vram_.mode = auto_mode ? "auto" : "configured";
+        vram_.state = "disabled";
+        vram_.reason = "pci_not_configured";
+        return {};
+    }
+    if (sample.device_lost) {
+        vram_ = {};
+        vram_.mode = auto_mode ? "auto" : "configured";
+        vram_.limit_c = !auto_mode ? options_.memory_junction_c :
+            (junction_armed_ ? default_memory_junction_c : 0u);
+        vram_.sensor = sample.memory_junction_sensor.source.empty()
+            ? "aurel_thermal" : sample.memory_junction_sensor.source;
+        vram_.qualification = sample.memory_junction_sensor.qualification;
+        vram_.state = "fault";
+        vram_.reason = "gpu_lost";
+        return {Action::stop, "gpu_lost"};
+    }
     const auto fresh = sample.sampled_at != Clock::time_point{} && now - sample.sampled_at <= 3s;
     const auto junction = evaluate_memory_junction(sample, fresh);
-    const bool auto_mode = options_.memory_junction_auto();
     if (auto_mode && junction.reliable) junction_armed_ = true;
     const bool junction_required = !auto_mode || junction_armed_;
     const unsigned junction_limit = !auto_mode ? options_.memory_junction_c :
@@ -227,11 +280,13 @@ supervisor::Gate ThermalGate::check(const console::BoardSample& sample, Clock::t
         ? "aurel_thermal" : sample.memory_junction_sensor.source;
     vram_.qualification = sample.memory_junction_sensor.qualification;
     if (junction.reliable) {
-        vram_.state = "armed";
-        vram_.reason = auto_mode ? "auto_armed" : "configured_armed";
-    } else if (junction_required) {
-        vram_.state = junction.state;
-        vram_.reason = junction.reason;
+        if (junction_cooling_) {
+            vram_.state = "cooling";
+            vram_.reason = "memory_junction_cooling";
+        } else {
+            vram_.state = "armed";
+            vram_.reason = auto_mode ? "auto_armed" : "configured_armed";
+        }
     } else {
         vram_.state = junction.state;
         vram_.reason = junction.reason;
@@ -290,14 +345,32 @@ supervisor::Gate ThermalGate::check(const console::BoardSample& sample, Clock::t
     if (!hot.empty()) {
         cooling_ = true;
         cool_since_.reset();
+        if (hot == "memory_junction_hot") {
+            junction_cooling_ = true;
+            vram_.state = "cooling";
+            vram_.reason = "memory_junction_hot";
+        }
         return {Action::pause, hot};
     }
     if (cooling_) {
         if (!below_resume) cool_since_.reset();
         else if (!cool_since_) cool_since_ = sample.sampled_at;
-        if (!cool_since_ || sample.sampled_at - *cool_since_ < 3s) return {Action::pause, "cooling"};
+        if (!cool_since_ || sample.sampled_at - *cool_since_ < 3s) {
+            if (junction_cooling_ && junction.reliable) {
+                vram_.state = "cooling";
+                vram_.reason = "cooling";
+            }
+            return {Action::pause, "cooling"};
+        }
         cooling_ = false;
         cool_since_.reset();
+        if (junction_cooling_) {
+            junction_cooling_ = false;
+            if (junction.reliable) {
+                vram_.state = "armed";
+                vram_.reason = auto_mode ? "auto_armed" : "configured_armed";
+            }
+        }
     }
     return {};
 }
@@ -360,7 +433,8 @@ struct Guardian::Impl {
     Impl(const Options& cfg, std::filesystem::path path, std::function<void(std::string_view)> out)
         : options(cfg), journal(cfg.directory), report(std::move(path)), output(std::move(out)), thermal(cfg) {
         if (!options.pci.empty()) monitor = std::make_unique<console::BoardMonitor>(
-            canonical_pci(options.pci), true, std::chrono::seconds(1), true);
+            canonical_pci(options.pci), true, std::chrono::seconds(1), true,
+            options.driver_stack);
     }
 
     void emit(const std::string& event, bool console = true) {

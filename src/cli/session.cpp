@@ -348,7 +348,7 @@ void print_advanced_thermal_status(const tst::aurel::installer::Status& status) 
                   << "  ·  transport " << status.network.transport_bytes() << " bytes"
                   << "  ·  " << (status.network.complete ? "complete" : "incomplete (observed lower bound)") << "\n";
     }
-    std::cout << "  Read-only; reliable memory junction telemetry may arm automatic Guardian VRAM protection.\n";
+    std::cout << "  Read-only; authoritative qualified memory junction telemetry may arm automatic Guardian VRAM protection.\n";
 }
 
 int run_advanced_thermal_command(const EarlyCli& early, int argc, char** argv) {

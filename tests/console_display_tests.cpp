@@ -1384,6 +1384,41 @@ int main(int argc, char** argv) {
                   auto_vram.find("95") != std::string::npos &&
                   auto_vram.find("(auto)") != std::string::npos,
                   "GPU panel omitted automatic VRAM guard status");
+            const std::string multi_vram = R"({
+              "schema_version":1,
+              "session":{"state":"running","uptime_seconds":12,"worker_active":true,"worker_fresh":true,
+                "aggregate":{"useful_graphs_per_second":32.0,"solver_graphs_per_second":32.0,
+                  "accepted":2,"rejected":0,"stale":0,"lost":0,"submissions":2}},
+              "watchdog":{"enabled":true,"restarts":0,"hangs":0},
+              "guardian":{"state":"armed","reason":"thermal_ok","performance_degraded":false,
+                "vram_protection":{"state":"fault","mode":"auto","limit_c":95,
+                  "sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"gpu_lost"}},
+              "worker":{"devices":[
+                {"id":"cuda:GPU-A","name":"NVIDIA GeForce RTX 3080","architecture":"sm_86","layout":"12G",
+                 "engine":"sch1-64k","state":"active","availability":"available","pci":"0000:01:00.0",
+                 "uuid":"GPU-A","guardian_state":"armed","core_temperature_c":55,
+                 "memory_junction_temperature_c":95,
+                 "vram_protection":{"state":"cooling","mode":"auto","limit_c":95,
+                   "sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"memory_junction_hot"}},
+                {"id":"cuda:GPU-B","name":"NVIDIA GeForce RTX 3080","architecture":"sm_86","layout":"12G",
+                 "engine":"sch1-64k","state":"active","availability":"available","pci":"0000:02:00.0",
+                 "uuid":"GPU-B","guardian_state":"armed",
+                 "vram_protection":{"state":"fault","mode":"auto","limit_c":95,
+                   "sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"gpu_lost"}}
+              ]}
+            })";
+            const auto multi_vram_panel = flatten_colored(
+                render_panel('G', multi_vram, panel_context, options()), false);
+            check(multi_vram_panel.find("GPU 0") != std::string::npos &&
+                  multi_vram_panel.find("GPU 1") != std::string::npos &&
+                  multi_vram_panel.find("Cooling (memory_junction_hot)") != std::string::npos &&
+                  multi_vram_panel.find("Fault (gpu_lost)") != std::string::npos,
+                  "GPU panel did not keep per-device VRAM protection attribution");
+            const auto multi_vram_network = flatten_colored(
+                render_panel('N', multi_vram, panel_context, options()), false);
+            check(multi_vram_network.find("VRAM guard") != std::string::npos &&
+                  multi_vram_network.find("fault") != std::string::npos,
+                  "network panel did not reflect aggregate VRAM protection state");
             panel_context.guardian_limits = {80, 0, 95};
             const auto protected_memory = flatten_colored(render_panel('G', preview_envelope(1, "owner"), panel_context, options()), false);
             check(protected_memory.find("Memory temp") != std::string::npos &&

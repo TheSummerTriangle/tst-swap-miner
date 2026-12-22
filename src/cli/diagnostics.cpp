@@ -268,6 +268,8 @@ std::string advanced_reason_text(std::string_view reason) {
     if (reason == "nvapi_initialize_failed") return "NVIDIA thermal interface initialization failed";
     if (reason == "community_driver_has_no_genuine_advanced_thermal")
         return "Community NVIDIA driver does not expose genuine hotspot or memory junction";
+    if (reason == "wsl2_wddm_not_native_linux")
+        return "WSL2 uses the Windows WDDM driver; native Linux NVAPI thermal telemetry is unavailable";
     if (reason == "no_qualified_mapping_for_device")
         return "Device is not physically qualified for reference channel mappings";
     if (reason == "no_qualified_mapping_for_architecture")
@@ -289,6 +291,7 @@ std::string driver_stack_text(const std::string& stack, const std::string& versi
     if (stack == "conventional_nvidia") text = "NVIDIA conventional Linux";
     else if (stack == "community_nvdriver") text = "NVIDIA community (nvidia_rs)";
     else if (stack == "nvidia_windows") text = "NVIDIA Windows";
+    else if (stack == "wsl2") text = "WSL2 (Windows WDDM driver passthrough)";
     else text = "NVIDIA driver stack unknown";
     if (!version.empty()) text += " " + version;
     return text;

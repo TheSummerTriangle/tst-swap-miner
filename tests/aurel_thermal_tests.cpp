@@ -2,6 +2,7 @@
 // Isolated native Aurel provider, BoardMonitor integration and Guardian
 // isolation tests. Uses independent fake NVAPI/NVML shared libraries.
 #include "aurel_thermal.hpp"
+#include "aurel_installer.hpp"
 #include "console_panels.hpp"
 #include "guardian.hpp"
 #include "nvapi_abi.hpp"
@@ -130,6 +131,7 @@ struct FakeNvmlControl {
     void (*set_field_failure)(unsigned, int) = nullptr;
     void (*set_margin_supported)(int) = nullptr;
     void (*set_architecture)(unsigned) = nullptr;
+    void (*set_driver_version)(const char*) = nullptr;
 
     template <class Fn>
     Fn sym(const char* name) const {
@@ -161,12 +163,13 @@ struct FakeNvmlControl {
         set_margin_supported =
             sym<decltype(set_margin_supported)>("tst_fake_nvml_set_margin_supported");
         set_architecture = sym<decltype(set_architecture)>("tst_fake_nvml_set_architecture");
+        set_driver_version = sym<decltype(set_driver_version)>("tst_fake_nvml_set_driver_version");
         check(reset && set_core_temp && set_power_mw && set_power_usage_supported &&
                   set_power_fields_supported && set_energy_supported &&
                   set_energy_field_supported && set_temperature_v_supported &&
                   set_legacy_temperature_supported && set_thermal_settings_supported &&
                   set_field_values_supported && set_field_failure && set_margin_supported &&
-                  set_architecture,
+                  set_architecture && set_driver_version,
               "fake NVML control symbols missing");
     }
 };
@@ -331,8 +334,8 @@ void provider_happy_path_and_guards(const std::string& fake_path, FakeNvapiContr
               "qualified reference mapping label");
         check(state.driver_compatibility == "qualified_linux_conventional_620.70.10",
               "qualified driver pairing");
-        check(state.hotspot.display_only && state.memory_junction.display_only,
-              "provider readings display-only");
+        check(state.hotspot.display_only && !state.memory_junction.display_only,
+              "qualified memory junction is authoritative; hotspot stays display-only");
         const auto calls_after_init = fake.sensor_calls();
         check(calls_after_init == 12, "mask discovery plus one query call count");
         provider.poll(start + std::chrono::seconds(1));
@@ -396,6 +399,8 @@ void provider_happy_path_and_guards(const std::string& fake_path, FakeNvapiContr
         check(state.hotspot.qualification ==
                   "reference_physically_correlated_unqualified_driver",
               "sensor driver qualification label");
+        check(state.memory_junction.display_only,
+              "unqualified driver memory junction remains display-only");
     }
 }
 
@@ -638,6 +643,73 @@ void provider_runtime_failures_and_recovery(const std::string& fake_path,
     }
 }
 
+void wsl2_driver_stack_detection(const std::string& fake_path, FakeNvapiControl& fake) {
+    using namespace tst::aurel;
+    check(classify_driver_stack("6.18.58.1-microsoft-standard-WSL2",
+                                "Linux version 6.18.58.1-microsoft-standard-WSL2 (root@host)",
+                                false, false, false, "") == "wsl2",
+          "WSL2 kernel release classified as wsl2");
+    check(classify_driver_stack("custom-release",
+                                "Linux version 5.15.0-microsoft-standard-WSL2",
+                                false, false, false, "") == "wsl2",
+          "WSL2 kernel version marker classified as wsl2");
+    check(classify_driver_stack("6.18.58.1-microsoft-standard-WSL2", "", true, false, true,
+                                "nvdriver") == "wsl2",
+          "WSL2 classification takes precedence over stale module markers");
+    check(classify_driver_stack("6.8.0-151-generic",
+                                "Linux version 6.8.0-151-generic (buildd@host)",
+                                false, true, true,
+                                "NVRM version: NVIDIA UNIX x86_64 Kernel Module 620.70.10") ==
+              "conventional_nvidia",
+          "native conventional Linux classified accurately");
+    check(classify_driver_stack("6.8.0-151-generic", "", false, false, true,
+                                "nvdriver clean-room 620.70.10") == "community_nvdriver",
+          "community nvdriver classified accurately");
+    check(classify_driver_stack("6.8.0-151-generic", "", false, false, false, "") == "unknown",
+          "unknown driver stack classified accurately");
+
+    set_env("TST_NVAPI_LIBRARY", fake_path);
+    fake.reset();
+    {
+        AurelThermalProvider provider(options_for("0000:0a:00.0", "wsl2", "610.88"));
+        provider.poll(std::chrono::steady_clock::now());
+        const auto state = provider.telemetry();
+        check(state.state == "unsupported" &&
+              state.reason == "wsl2_wddm_not_native_linux" &&
+              state.driver_stack == "wsl2" &&
+              state.driver_compatibility == "unsupported_wsl2",
+              "WSL2 reports explicit limitation instead of unknown/driver error");
+        check(!state.library_available && fake.init_calls() == 0 && fake.sensor_calls() == 0,
+              "WSL2 does not load or probe native Linux NVAPI");
+        check(!state.memory_junction.valid &&
+              state.memory_junction.validity == "unsupported" &&
+              state.memory_junction.display_only,
+              "WSL2 memory junction remains unsupported/display-only");
+    }
+#ifndef _WIN32
+    {
+        installer::Context context;
+        context.linux_supported = true;
+        context.driver_available = true;
+        context.gpu_available = true;
+        context.architecture = "x86_64";
+        context.driver_version = "610.88";
+        context.driver_stack = "wsl2";
+        context.gpu_name = "NVIDIA GeForce RTX 3080";
+        context.pci = "0000:0a:00.0";
+        const auto status = installer::check_status(context, {}, false, false);
+        check(status.state == "unsupported_platform" &&
+              status.reason == "unsupported_wsl2" &&
+              status.package_status == "unavailable" &&
+              status.probe_state == "unsupported",
+              "WSL2 installer status reports native Linux limitation");
+        const auto resolution = installer::resolve_standalone_package(context, {}, {});
+        check(resolution.state == "unavailable" && resolution.reason == "unsupported_wsl2",
+              "WSL2 package resolution fails closed without network");
+    }
+#endif
+}
+
 void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& fake,
                                FakeNvmlControl& nvml) {
     using namespace tst::console;
@@ -646,6 +718,7 @@ void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& f
     fake.reset();
     fake.set_gpu_bus(0, 0x01);
     nvml.reset();
+    nvml.set_driver_version("620.70.10");
     nvml.set_core_temp(30);
     nvml.set_power_mw(340000);
     nvml.set_temperature_v_supported(0);
@@ -654,9 +727,18 @@ void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& f
     nvml.set_field_failure(82, 3);
     fake.set_gpu_bus(0, 0x01);
     const auto coverage = probe_guardian_thermal("0000:01:00.0");
-    check(coverage.core && !coverage.hotspot && !coverage.memory && coverage.memory_junction,
+    check(coverage.core && !coverage.hotspot && !coverage.memory &&
+              !coverage.memory_junction &&
+              coverage.memory_junction_reason ==
+                  "reference_physically_correlated_unqualified_driver",
+          "Guardian setup probe rejects unqualified memory-junction coverage");
+    check(fake.init_calls() > 0, "Guardian setup probe checks memory junction telemetry");
+    const auto qualified_coverage =
+        probe_guardian_thermal("0000:01:00.0", "conventional_nvidia");
+    check(qualified_coverage.core && !qualified_coverage.hotspot &&
+              !qualified_coverage.memory && qualified_coverage.memory_junction &&
+              qualified_coverage.memory_junction_reason == "reference_physically_correlated",
           "Guardian setup probe reports qualified memory-junction coverage");
-    check(fake.init_calls() > 0, "Guardian setup probe checks reliable memory junction telemetry");
     {
         BoardMonitor monitor("0000:01:00.0", false, std::chrono::milliseconds(30), true);
         const auto sample = wait_sample(monitor);
@@ -742,24 +824,14 @@ void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& f
         BoardMonitor monitor("0000:01:00.0", true, std::chrono::milliseconds(30), true);
         const auto sample = wait_sample(monitor);
         check(sample.advanced_thermal.enabled && sample.advanced_thermal.state == "available",
-              "thermal-only Guardian monitor enables reliable memory junction provider");
-        check(fake.init_calls() > 0, "Guardian thermal-only monitor loads NVAPI for VRAM protection");
+              "thermal-only monitor exposes memory junction as display-only for unqualified driver");
+        check(fake.init_calls() > 0, "thermal-only monitor loads NVAPI for display-only telemetry");
+        check(sample.memory_junction_sensor.display_only,
+              "unqualified driver monitor keeps memory junction display-only");
         check(sample.hotspot_c && std::abs(*sample.hotspot_c - 72.0) < 1e-9,
               "Guardian monitor hotspot remains NVML-only");
         check(sample.memory_junction_c && std::abs(*sample.memory_junction_c - 36.0) < 1e-9,
-              "Guardian thermal-only monitor retains separate VRAM junction telemetry");
-    }
-    fake.reset();
-    fake.set_gpu_bus(0, 0x01);
-    fake.set_raw(9, 24320); // 95 C memory junction
-    nvml.reset();
-    nvml.set_core_temp(30);
-    nvml.set_power_mw(340000);
-    {
-        BoardMonitor monitor("0000:01:00.0", true, std::chrono::milliseconds(30), true);
-        const auto sample = wait_sample(monitor);
-        check(sample.memory_junction_c && std::abs(*sample.memory_junction_c - 95.0) < 1e-9,
-              "Guardian monitor hot junction reading");
+              "thermal-only monitor retains separate VRAM junction telemetry");
         tst::guardian::Options config;
         config.directory = "test";
         config.pci = "0000:01:00.0";
@@ -767,12 +839,43 @@ void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& f
         config.validate();
         tst::guardian::ThermalGate gate(config);
         const auto decision = gate.check(sample, std::chrono::steady_clock::now());
+        check(decision.action == tst::supervisor::Action::run &&
+              gate.vram_protection().state == "unsupported",
+              "unqualified monitor sample armed automatic VRAM protection");
+    }
+    fake.reset();
+    fake.set_gpu_bus(0, 0x01);
+    fake.set_raw(9, 24320); // 95 C memory junction
+    nvml.reset();
+    nvml.set_driver_version("620.70.10");
+    nvml.set_core_temp(30);
+    nvml.set_power_mw(340000);
+    {
+        BoardMonitor monitor("0000:01:00.0", true, std::chrono::milliseconds(30), true,
+                             "conventional_nvidia");
+        const auto sample = wait_sample(monitor);
+        check(sample.memory_junction_c && std::abs(*sample.memory_junction_c - 95.0) < 1e-9,
+              "qualified monitor hot junction reading");
+        check(!sample.memory_junction_sensor.display_only &&
+              sample.memory_junction_sensor.qualification ==
+                  "reference_physically_correlated" &&
+              sample.advanced_thermal.driver_compatibility ==
+                  "qualified_linux_conventional_620.70.10",
+              "qualified RTX 3080 junction is authoritative");
+        tst::guardian::Options config;
+        config.directory = "test";
+        config.pci = "0000:01:00.0";
+        config.driver_stack = "conventional_nvidia";
+        config.limits = {80, 0, 0};
+        config.validate();
+        tst::guardian::ThermalGate gate(config);
+        const auto decision = gate.check(sample, std::chrono::steady_clock::now());
         check(decision.action == tst::supervisor::Action::pause &&
               decision.reason == "memory_junction_hot",
-              "automatic VRAM protection did not pause on hot memory junction");
-        check(gate.vram_protection().state == "armed" &&
+              "automatic VRAM protection did not pause on hot qualified memory junction");
+        check(gate.vram_protection().state == "cooling" &&
               gate.vram_protection().limit_c == 95,
-              "automatic VRAM protection status after real monitor sample");
+              "automatic VRAM protection status after qualified monitor sample");
     }
     {
         const auto root = std::filesystem::path("/tmp") /
@@ -781,6 +884,7 @@ void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& f
         tst::guardian::Options config;
         config.directory = root;
         config.pci = "0000:01:00.0";
+        config.driver_stack = "conventional_nvidia";
         config.validate();
         std::vector<std::string> events;
         tst::guardian::Guardian guardian(config, root / "snapshot",
@@ -794,11 +898,12 @@ void board_monitor_integration(const std::string& fake_path, FakeNvapiControl& f
                 gate.reason == "memory_junction_hot") announced = true;
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
-        check(announced, "Guardian did not pause on hot physical-model junction telemetry");
+        check(announced, "Guardian did not pause on hot qualified physical-model junction telemetry");
         check(std::any_of(events.begin(), events.end(), [](const auto& event) {
             return event.find("\"event\":\"guardian\"") != std::string::npos &&
                    event.find("\"action\":\"vram_protection\"") != std::string::npos &&
-                   event.find("\"state\":\"armed\"") != std::string::npos &&
+                   (event.find("\"state\":\"armed\"") != std::string::npos ||
+                    event.find("\"state\":\"cooling\"") != std::string::npos) &&
                    event.find("\"limit_c\":95") != std::string::npos;
         }), "Guardian did not emit automatic VRAM protection status");
         tst::supervisor::Outcome outcome;
@@ -1027,7 +1132,7 @@ void api_and_panel_convergence() {
     device.board.memory_junction_sensor.source = "nvapi:GetThermalSensors[ch9]";
     device.board.memory_junction_sensor.validity = "valid";
     device.board.memory_junction_sensor.qualification = "reference_physically_correlated";
-    device.board.memory_junction_sensor.display_only = true;
+    device.board.memory_junction_sensor.display_only = false;
     device.board.advanced_thermal.enabled = true;
     device.board.advanced_thermal.state = "available";
     device.board.advanced_thermal.library_source = "system";
@@ -1075,8 +1180,8 @@ void api_and_panel_convergence() {
               std::string(yyjson_get_str(yyjson_obj_get(junction, "source"))) ==
                   "nvapi:GetThermalSensors[ch9]",
           "API memory junction sensor source");
-    check(yyjson_get_bool(yyjson_obj_get(junction, "display_only")) == 1,
-          "API display_only flag");
+    check(yyjson_get_bool(yyjson_obj_get(junction, "display_only")) == 0,
+          "API qualified memory junction is not display-only");
     auto* hotspot = yyjson_obj_get(sensors, "hotspot_temperature");
     check(yyjson_get_bool(yyjson_obj_get(hotspot, "display_only")) == 1,
           "API hotspot display_only flag");
@@ -1161,6 +1266,7 @@ int main(int argc, char** argv) {
         provider_happy_path_and_guards(nvapi_path.string(), fake);
         provider_capability_and_identity(nvapi_path.string(), fake);
         provider_runtime_failures_and_recovery(nvapi_path.string(), fake);
+        wsl2_driver_stack_detection(nvapi_path.string(), fake);
         board_monitor_integration(nvapi_path.string(), fake, nvml);
         guardian_isolation();
         api_and_panel_convergence();

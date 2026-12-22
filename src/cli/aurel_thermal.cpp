@@ -555,27 +555,80 @@ SystemLibraryInspection inspect_system_library() {
 #endif
 }
 
+namespace {
+std::string ascii_lower(std::string_view text) {
+    std::string out(text);
+    for (auto& character : out)
+        if (character >= 'A' && character <= 'Z')
+            character = static_cast<char>(character - 'A' + 'a');
+    return out;
+}
+
+bool looks_like_wsl(std::string_view kernel_release, std::string_view kernel_version) {
+    const auto release = ascii_lower(kernel_release);
+    const auto version = ascii_lower(kernel_version);
+    const auto wsl_marker = [](const std::string& text) {
+        return text.find("microsoft-standard-wsl") != std::string::npos ||
+            text.find("wsl2") != std::string::npos ||
+            (text.find("microsoft") != std::string::npos &&
+             text.find("linux") != std::string::npos);
+    };
+    return wsl_marker(release) || wsl_marker(version);
+}
+
+std::string read_first_line(const char* path) {
+    std::ifstream file(path);
+    if (!file) return {};
+    std::string line;
+    std::getline(file, line);
+    return line;
+}
+}
+
+std::string classify_driver_stack(std::string_view kernel_release,
+                                  std::string_view kernel_version,
+                                  bool has_nvidia_rs_module,
+                                  bool has_nvidia_module,
+                                  bool has_proc_driver_version,
+                                  std::string_view proc_driver_version) {
+    if (looks_like_wsl(kernel_release, kernel_version))
+        return "wsl2";
+    if (has_nvidia_rs_module ||
+        proc_driver_version.find("nvdriver") != std::string_view::npos ||
+        proc_driver_version.find("clean-room") != std::string_view::npos)
+        return "community_nvdriver";
+    if (has_proc_driver_version &&
+        proc_driver_version.find("NVIDIA") != std::string_view::npos)
+        return "conventional_nvidia";
+    if (has_nvidia_module)
+        return "conventional_nvidia";
+    return "unknown";
+}
+
 std::string detect_driver_stack() {
 #ifdef _WIN32
     return "nvidia_windows";
 #else
     std::error_code ec;
-    if (std::filesystem::is_directory("/sys/module/nvidia_rs", ec) && !ec)
-        return "community_nvdriver";
-    std::ifstream version("/proc/driver/nvidia/version");
-    if (version) {
-        std::string line;
-        std::getline(version, line);
-        if (line.find("nvdriver") != std::string::npos ||
-            line.find("clean-room") != std::string::npos)
-            return "community_nvdriver";
-        if (line.find("NVIDIA") != std::string::npos)
-            return "conventional_nvidia";
-    }
-    if (std::filesystem::is_directory("/sys/module/nvidia", ec) && !ec)
-        return "conventional_nvidia";
-    return "unknown";
+    const bool nvidia_rs = std::filesystem::is_directory("/sys/module/nvidia_rs", ec) && !ec;
+    const bool nvidia = std::filesystem::is_directory("/sys/module/nvidia", ec) && !ec;
+    const std::string proc_version = read_first_line("/proc/driver/nvidia/version");
+    return classify_driver_stack(read_first_line("/proc/sys/kernel/osrelease"),
+                                 read_first_line("/proc/version"),
+                                 nvidia_rs, nvidia, !proc_version.empty(), proc_version);
 #endif
+}
+
+bool is_qualified_driver_compatibility(std::string_view driver_compatibility) noexcept {
+    return driver_compatibility == "qualified_linux_conventional_620.70.10" ||
+        driver_compatibility == "qualified_windows_nvidia_621.01";
+}
+
+bool is_authoritative_memory_junction(const SensorTelemetry& sensor,
+                                      std::string_view driver_compatibility) noexcept {
+    return sensor.valid && sensor.validity == "valid" && !sensor.display_only &&
+        sensor.qualification == "reference_physically_correlated" &&
+        is_qualified_driver_compatibility(driver_compatibility);
 }
 
 bool decode_temperature_raw(std::int32_t raw, double& celsius) noexcept {
@@ -657,6 +710,13 @@ struct AurelThermalProvider::Impl {
     void poll_locked(std::chrono::steady_clock::time_point now) {
         if (!options_.enabled || permanent_) return;
         if (now < next_retry_) return;
+        if (telemetry_.driver_stack == "wsl2") {
+            telemetry_.driver_compatibility = "unsupported_wsl2";
+            telemetry_.qualification = "unavailable";
+            schedule_failure(now, "unsupported", "wsl2_wddm_not_native_linux",
+                             "unsupported", true);
+            return;
+        }
         if (!ensure_initialized(now)) return;
         if (!matched_) {
             if (!enumerate_and_match(now)) return;
@@ -763,6 +823,13 @@ struct AurelThermalProvider::Impl {
         matched_ = true;
         telemetry_.driver_stack = options_.driver_stack.empty()
             ? detect_driver_stack() : options_.driver_stack;
+        if (telemetry_.driver_stack == "wsl2") {
+            telemetry_.driver_compatibility = "unsupported_wsl2";
+            telemetry_.qualification = "unavailable";
+            schedule_failure(now, "unsupported", "wsl2_wddm_not_native_linux",
+                             "unsupported", true);
+            return false;
+        }
         if (telemetry_.driver_stack == "community_nvdriver") {
             telemetry_.driver_compatibility = "unsupported_community_driver";
             telemetry_.qualification = "unavailable";
@@ -933,7 +1000,10 @@ struct AurelThermalProvider::Impl {
         sensor.latency_us = latency_us;
         sensor.return_code = static_cast<int>(status);
         sensor.has_return_code = true;
-        sensor.display_only = true;
+        const bool authoritative = channel == nvapi::kMemoryJunctionChannel &&
+            qualification_ == "reference_physically_correlated" &&
+            is_qualified_driver_compatibility(telemetry_.driver_compatibility);
+        sensor.display_only = !authoritative;
     }
 
     void query_thermal(std::chrono::steady_clock::time_point now, bool allow_reinit) {
@@ -1011,6 +1081,8 @@ struct AurelThermalProvider::Impl {
     }
 
     std::string driver_compatibility_text() const {
+        if (telemetry_.driver_stack == "wsl2")
+            return "unsupported_wsl2";
         if (telemetry_.driver_stack == "community_nvdriver")
             return "unsupported_community_driver";
         return "unqualified_driver";

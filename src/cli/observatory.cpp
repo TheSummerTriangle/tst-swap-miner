@@ -677,6 +677,15 @@ std::string json(const Snapshot& s) {
         out.string(item, "availability", b.availability);
         out.string(item, "guardian_state", device.guardian_state);
         out.string(item, "guardian_reason", device.guardian_reason);
+        if (!id.vram_protection_state.empty()) {
+            auto* vram = out.object(item, "vram_protection");
+            out.string(vram, "state", id.vram_protection_state);
+            out.string(vram, "mode", id.vram_protection_mode);
+            out.count(vram, "limit_c", id.vram_protection_limit_c);
+            out.string(vram, "sensor", id.vram_protection_sensor);
+            out.string(vram, "qualification", id.vram_protection_qualification);
+            out.string(vram, "reason", id.vram_protection_reason);
+        }
         yyjson_mut_obj_add_sint(out.doc.get(), item, "sampled_unix_ms", device.sampled_unix_ms);
         out.number(item, "power_watts", b.watts);
         out.number(item, "power_usage_w", b.power_usage_w);
@@ -1336,14 +1345,23 @@ void write_snapshot(const std::filesystem::path& path, std::string_view json) no
 }
 
 struct Store::Impl {
+    struct VramDeviceStatus {
+        std::string device_id, pci, uuid;
+        std::string state = "checking", mode = "auto";
+        unsigned limit_c = 0;
+        std::string sensor, qualification, reason;
+    };
     explicit Impl(bool watchdog, bool guardian) {
         state.watchdog_enabled = watchdog;
         active = !watchdog;
         state.guardian_state = guardian ? "armed" : "disabled";
+        state.vram_state = guardian ? "checking" : "disabled";
+        state.vram_reason = guardian ? "waiting_for_telemetry" : "guardian_disabled";
     }
     const Clock::time_point start = Clock::now();
     mutable std::mutex mutex;
     Runtime state;
+    std::map<std::string, VramDeviceStatus> vram_devices;
     std::string last;
     std::string node;
     std::string metadata;
@@ -1401,13 +1419,62 @@ void Store::event(std::string_view frame) {
     if (event == "watchdog" && action == "recovery_failed") status.state = "stopped";
     if (event != "guardian") return;
     if (action == "vram_protection") {
-        status.vram_state = std::string(field(root, "state"));
-        status.vram_mode = std::string(field(root, "mode"));
-        status.vram_sensor = std::string(field(root, "sensor"));
-        status.vram_qualification = std::string(field(root, "qualification"));
-        status.vram_reason = std::string(field(root, "reason"));
+        const auto device_id = std::string(field(root, "device_id"));
+        const auto state_text = std::string(field(root, "state"));
+        const auto mode_text = std::string(field(root, "mode"));
+        const auto sensor_text = std::string(field(root, "sensor"));
+        const auto qualification_text = std::string(field(root, "qualification"));
+        const auto reason_text = std::string(field(root, "reason"));
         auto* limit = yyjson_obj_get(root, "limit_c");
-        if (yyjson_is_uint(limit)) status.vram_limit_c = static_cast<unsigned>(yyjson_get_uint(limit));
+        const unsigned limit_value = yyjson_is_uint(limit)
+            ? static_cast<unsigned>(yyjson_get_uint(limit)) : 0u;
+        if (device_id.empty()) {
+            status.vram_state = state_text;
+            status.vram_mode = mode_text;
+            status.vram_sensor = sensor_text;
+            status.vram_qualification = qualification_text;
+            status.vram_reason = reason_text;
+            status.vram_limit_c = limit_value;
+            return;
+        }
+        auto& entry = impl_->vram_devices[device_id];
+        entry.device_id = device_id;
+        entry.pci = std::string(field(root, "pci"));
+        entry.uuid = std::string(field(root, "uuid"));
+        entry.state = state_text;
+        entry.mode = mode_text;
+        entry.limit_c = limit_value;
+        entry.sensor = sensor_text;
+        entry.qualification = qualification_text;
+        entry.reason = reason_text;
+        const auto rank = [](std::string_view state) {
+            if (state == "fault") return 7;
+            if (state == "unavailable") return 6;
+            if (state == "stale") return 5;
+            if (state == "unsupported") return 4;
+            if (state == "disabled") return 3;
+            if (state == "cooling") return 2;
+            if (state == "armed") return 1;
+            return 0;
+        };
+        const Impl::VramDeviceStatus* selected = nullptr;
+        int selected_rank = -1;
+        for (const auto& [id, value] : impl_->vram_devices) {
+            (void)id;
+            const int value_rank = rank(value.state);
+            if (!selected || value_rank > selected_rank) {
+                selected = &value;
+                selected_rank = value_rank;
+            }
+        }
+        if (selected) {
+            status.vram_state = selected->state;
+            status.vram_mode = selected->mode;
+            status.vram_limit_c = selected->limit_c;
+            status.vram_sensor = selected->sensor;
+            status.vram_qualification = selected->qualification;
+            status.vram_reason = selected->reason;
+        }
         return;
     }
     if (action == "performance_degraded") status.performance_degraded = true;
@@ -1437,6 +1504,7 @@ std::string Store::response(const std::filesystem::path& worker_file) const {
     Totals totals;
     std::string frame, node_frame, metadata_frame;
     bool active;
+    std::map<std::string, Store::Impl::VramDeviceStatus> vram_devices;
     const auto latest = read_snapshot(worker_file);
     {
         std::lock_guard lock(impl_->mutex);
@@ -1446,6 +1514,7 @@ std::string Store::response(const std::filesystem::path& worker_file) const {
         metadata_frame = impl_->metadata;
         active = impl_->active;
         totals = impl_->previous;
+        vram_devices = impl_->vram_devices;
         if (active && !latest.empty()) frame = latest;
     }
     const auto worker = parse(frame);
@@ -1554,6 +1623,23 @@ std::string Store::response(const std::filesystem::path& worker_file) const {
     out.string(vram, "sensor", state.vram_sensor);
     out.string(vram, "qualification", state.vram_qualification);
     out.string(vram, "reason", state.vram_reason);
+    if (!vram_devices.empty()) {
+        auto* devices = yyjson_mut_obj_add_arr(out.doc.get(), vram, "devices");
+        for (const auto& [id, value] : vram_devices) {
+            (void)id;
+            auto* entry = yyjson_mut_obj(out.doc.get());
+            yyjson_mut_arr_append(devices, entry);
+            out.string(entry, "device_id", value.device_id);
+            out.string(entry, "pci", value.pci);
+            out.string(entry, "uuid", value.uuid);
+            out.string(entry, "state", value.state);
+            out.string(entry, "mode", value.mode);
+            out.count(entry, "limit_c", value.limit_c);
+            out.string(entry, "sensor", value.sensor);
+            out.string(entry, "qualification", value.qualification);
+            out.string(entry, "reason", value.reason);
+        }
+    }
     if (yyjson_is_obj(worker_root))
         yyjson_mut_obj_add_val(out.doc.get(), out.root, "worker", yyjson_val_mut_copy(out.doc.get(), worker_root));
     else yyjson_mut_obj_add_null(out.doc.get(), out.root, "worker");

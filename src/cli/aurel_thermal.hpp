@@ -5,8 +5,9 @@
 // nvapi64.dll; Linux uses the official libnvidia-api.so.1 through a trusted
 // absolute path. Values are read-only and capability-gated. The provider is
 // derived from the physically qualified OBS-003D/L1/L2/L3 research kit;
-// Guardian may use reliably qualified memory-junction telemetry for automatic
-// VRAM protection while hotspot and unqualified readings stay display-only.
+// Guardian may use qualified, authoritative memory-junction telemetry for
+// automatic VRAM protection. Hotspot and unqualified/unavailable readings stay
+// display-only.
 #pragma once
 
 #include <chrono>
@@ -14,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace tst::aurel {
 
@@ -70,8 +72,20 @@ struct SystemLibraryInspection {
 };
 
 bool decode_temperature_raw(std::int32_t raw, double& celsius) noexcept;
+// Pure driver-stack classification used by runtime detection and tests.
+// `kernel_release`/`kernel_version` come from /proc/sys/kernel/osrelease and
+// /proc/version; module/version inputs are the observed Linux driver surfaces.
+std::string classify_driver_stack(std::string_view kernel_release,
+                                  std::string_view kernel_version,
+                                  bool has_nvidia_rs_module,
+                                  bool has_nvidia_module,
+                                  bool has_proc_driver_version,
+                                  std::string_view proc_driver_version);
 std::string detect_driver_stack();
 SystemLibraryInspection inspect_system_library();
+bool is_qualified_driver_compatibility(std::string_view driver_compatibility) noexcept;
+bool is_authoritative_memory_junction(const SensorTelemetry& sensor,
+                                      std::string_view driver_compatibility) noexcept;
 
 class AurelThermalProvider {
 public:

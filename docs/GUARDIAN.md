@@ -14,16 +14,21 @@ and explicitly unsupervised workers retain their existing behavior.
   individual limit. The worker verifies the PCI address against the device it
   will use before it connects to the pool. Select thresholds appropriate to the
   board and sensor with the operator.
-- Automatic VRAM protection uses reliably qualified memory-junction telemetry
-  when it is detected and arms a conservative 95 °C default (`memory_junction_c:
-  0`). Configure a threshold with `--guardian-memory-junction-c N` or
-  `guardian.memory_junction_c` (30–120 °C, above hysteresis). Unsupported,
-  missing or stale telemetry is reported explicitly in the journal and console.
-  Before a limit is armed, unavailable automatic telemetry does not block
-  mining. An explicit limit or an armed automatic limit is fail-safe: missing or
-  stale junction telemetry pauses mining and ends the session after five
-  seconds. Cooling resumes only below the limit minus hysteresis for three
-  seconds.
+- Automatic VRAM protection arms only from authoritative memory-junction
+  telemetry from the exact qualified device/driver pairing, with a conservative
+  95 °C default (`memory_junction_c: 0`). Unqualified-driver, display-only,
+  unsupported and unavailable telemetry never arms or becomes
+  safety-authoritative. Configure a threshold with `--guardian-memory-junction-c
+  N` or `guardian.memory_junction_c` (30–120 °C, above hysteresis). Unsupported,
+  missing or stale telemetry is reported explicitly in the journal and console
+  with its actual state (`armed`, `cooling`, `unsupported`, `unavailable`,
+  `stale`, `fault` or `disabled`). Before a limit is armed, unavailable
+  automatic telemetry does not block mining. An explicit limit or an armed
+  automatic limit is fail-safe: missing or stale junction telemetry pauses
+  mining and ends the session after five seconds. Cooling resumes only below
+  the limit minus hysteresis for three seconds. Multi-GPU/Constellation status
+  is attributed independently per device by PCI/UUID in the journal, console
+  GPU panel and Observatory API.
 - A configured sensor that reaches its limit stops the worker. Recovery
   requires every configured sensor to be at or below its limit minus
   `--guardian-hysteresis-c` (default 5 °C) for at least three seconds. A

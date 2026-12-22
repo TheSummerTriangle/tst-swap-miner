@@ -128,7 +128,8 @@ class BoardMonitor {
 public:
     explicit BoardMonitor(const std::string& pci, bool thermal_only = false,
                           std::chrono::milliseconds interval = std::chrono::seconds(1),
-                          bool advanced_thermal = false);
+                          bool advanced_thermal = false,
+                          std::string driver_stack = {});
     ~BoardMonitor();
     BoardSample read() const;
     // Sets authoritative mining activity from the session/telemetry state.
@@ -186,7 +187,7 @@ struct GuardianThermalCoverage {
     bool any() const { return core || hotspot || memory || memory_junction; }
 };
 
-GuardianThermalCoverage probe_guardian_thermal(std::string pci);
+GuardianThermalCoverage probe_guardian_thermal(std::string pci, std::string driver_stack = {});
 std::string guardian_limit_text(unsigned limit, bool available);
 
 } // namespace tst::console

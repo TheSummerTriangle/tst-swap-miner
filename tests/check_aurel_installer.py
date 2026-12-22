@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory(prefix="tst-aurel-cli-") as temporary:
     for field in ("Advanced thermal telemetry (Aurel)", "System NVAPI library",
                   "Private installation:", "State:", "Probe:",
                   "Package resolution: unavailable (driver_identity_unavailable)",
-                  "reliable memory junction telemetry may arm automatic Guardian VRAM protection"):
+                  "authoritative qualified memory junction telemetry may arm automatic Guardian VRAM protection"):
         check(field in output, "check report missing " + field)
     check(str(root) not in output and str(home) not in output,
           "check report leaked an absolute user directory path")

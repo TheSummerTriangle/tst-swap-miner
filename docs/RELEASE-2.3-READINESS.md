@@ -53,6 +53,13 @@ Updated 2026-12-14. Release preparation only; not a public announcement or tag.
   inventory in the same change.
 - [ ] Review/merge the dependency PRs and this integration branch in the decided
   order; do not self-merge.
+- [ ] Include **both** mandatory corrections in the next public release source
+  before rebuilding packages: MINER-REL-004R1 (draft PR #9: epoch telemetry and
+  candidate rejection hardening) and MINER-THERMAL-001R1 (qualified VRAM
+  protection authority, Constellation VRAM protection reporting and WSL2
+  driver-stack detection). Rebase/merge both onto the release base as required,
+  rebuild packages, and regenerate release provenance/source archives from the
+  merged commit.
 
 ## Historical and provenance items retained
 

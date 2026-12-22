@@ -6,7 +6,7 @@ pauses or stops mining when a limit you can see is reached. Setup offers it when
 
 ## What Guardian does
 
-- Reads core, hotspot, memory and, when a reliable qualified reading is detected, VRAM memory-junction temperatures.
+- Reads core, hotspot, memory and, when an authoritative qualified reading is detected, VRAM memory-junction temperatures.
 - **Pauses mining at a limit.** Mining resumes on its own once every sensor has cooled below its limit by a margin (5 °C by default) for at least three seconds.
 - **Refuses to mine blind.** If a sensor it relies on goes missing or stale, mining pauses, and the session ends if readings stay unavailable for five seconds.
 - **Ends the session if the driver reports the GPU lost.** It does not try to recover hardware.
@@ -29,7 +29,7 @@ When setup turns Guardian on for a new profile, it uses these limits, and only f
 | Memory | 95 °C |
 | VRAM memory junction (auto) | 95 °C |
 
-The VRAM memory-junction limit arms automatically when reliable qualified telemetry is detected; an explicit threshold can be configured with `guardian.memory_junction_c` or `--guardian-memory-junction-c`. Unsupported or missing automatic telemetry is reported explicitly and does not block mining until a limit has been armed; stale telemetry after arming or with an explicit limit pauses and then stops safely.
+The VRAM memory-junction limit arms automatically only from authoritative telemetry on the exact qualified device/driver pairing; an explicit threshold can be configured with `guardian.memory_junction_c` or `--guardian-memory-junction-c`. Unqualified, display-only, unsupported or missing automatic telemetry is reported explicitly and never arms protection or blocks mining; stale telemetry after arming or with an explicit limit pauses and then stops safely. Status distinguishes armed, cooling, unsupported, unavailable, stale, fault and disabled conditions.
 
 Screen 2 of setup shows the limits that will apply before you start. To change them, choose **Customize settings** in setup,
 or see the [Guardian reference](GUARDIAN.md) for the command-line options.
@@ -51,7 +51,7 @@ Press `P` to pause and `R` to resume. `R` never overrides a thermal, cooling or 
 ## Extra temperature readings (optional)
 
 Some NVIDIA GPUs expose hotspot and memory-junction temperatures only through a separate NVIDIA library (NVAPI). TST Swap Miner can show them in the console
-if you choose to install it. This is called **Aurel**. Display of optional readings is off unless you enable it, and installation always asks before downloading anything. Guardian can use reliable, physically qualified VRAM junction telemetry for automatic VRAM protection even without the optional display toggle; hotspot and unqualified readings remain display-only. See [Aurel installer](AUREL-INSTALLER.md); `./tst-swap-miner --check-advanced-thermal` reports what is available without changing anything.
+if you choose to install it. This is called **Aurel**. Display of optional readings is off unless you enable it, and installation always asks before downloading anything. Guardian can use authoritative qualified VRAM junction telemetry for automatic VRAM protection even without the optional display toggle; hotspot, display-only and unqualified-driver readings never become safety-authoritative. See [Aurel installer](AUREL-INSTALLER.md); `./tst-swap-miner --check-advanced-thermal` reports what is available without changing anything.
 
 ## What has been tested
 
