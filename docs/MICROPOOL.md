@@ -68,7 +68,7 @@ and works with any node on your own machine, with or without a MicroPool. Detail
 
 ## Early Access limits
 
-TST Swap MicroPool 0.1.0 is an unsigned preview. Windows qualification, long-duration endurance, restart and power-loss testing are still open,
+TST Swap MicroPool 0.1.0 is an unsigned preview. A 24-hour live mainnet observation completed on 2026-12-22 with the deployed Early Access pool paired with a `MINER-REL-003` candidate miner; Windows qualification, seven-day endurance, restart and power-loss testing are still open,
 and its [release gates](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/RELEASE-GATES.md) list what is and is not qualified.
 Until those close, treat it as a preview you watch, not a service you leave unattended, and keep the original MicroPool available.
 

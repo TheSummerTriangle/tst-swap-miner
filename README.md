@@ -17,18 +17,18 @@
 
 ## Download
 
-**Early Access 2.3.0.** Needs an NVIDIA GPU and an official driver, R580 or newer. No CUDA toolkit.
+**Early Access 2.3.0 — Revision 3.** Needs an NVIDIA GPU and an official driver, R580 or newer. No CUDA toolkit.
 
-- **[Download for Linux](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-swap-miner-linux-x86_64.tar.zst)**: x86_64, glibc 2.35 or newer
-- **[Download for Windows](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-swap-miner-win64.zip)**: Windows x64
+- **[Download for Linux](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/tst-swap-miner-linux-x86_64.tar.zst)**: x86_64, glibc 2.35 or newer
+- **[Download for Windows](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/tst-swap-miner-win64.zip)**: Windows x64
 
-[Checksums](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/SHA256SUMS) ([how to verify](docs/INSTALLATION.md#verify-the-download)) ·
-[Provenance ZIP](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-swap-miner-provenance.zip) ·
-[Corresponding source](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-miner-corresponding-source.tar.zst) ·
-[Release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r2)
+[Checksums](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/SHA256SUMS) ([how to verify](docs/INSTALLATION.md#verify-the-download)) ·
+[Provenance ZIP](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/tst-swap-miner-provenance.zip) ·
+[Corresponding source](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/tst-miner-corresponding-source.tar.zst) ·
+[Release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r3)
 
 > [!IMPORTANT]
-> This Early Access release is published unsigned. Revision 2 restores bounded solver recovery and automatic VRAM protection that were missing from the original Early Access package. It is qualified only by ten-minute live sessions on one RTX 3080 12 GB; long endurance runs are not done yet. See the [release notes](docs/RELEASE-NOTES-2.3.md).
+> This Early Access release is published unsigned. Revision 3 adds epoch-telemetry hardening, stale-job-generation rejection and qualified VRAM authority reporting, retaining the bounded solver recovery and automatic VRAM protection from Revision 2. Ten-minute live sessions and a 24-hour live mainnet observation (on the MINER-REL-003 candidate build) have been run on one RTX 3080 12 GB; long-duration qualification of the final Revision 3 binaries and other cards remain open. See the [release notes](docs/RELEASE-NOTES-2.3.md).
 
 ## Quick start
 

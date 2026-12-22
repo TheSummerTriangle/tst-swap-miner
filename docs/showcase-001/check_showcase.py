@@ -142,12 +142,12 @@ required = [
     (r"(?i)not involved|no GPU, pool or wallet", "console image provenance"),
     (r"docs/INSTALLATION\.md", "installation link"), (r"docs/MICROPOOL\.md", "MicroPool link"),
     (r"(?i)tst-(swap-)?miner-win64\.zip", "Windows package name"), (r"(?i)tst-(swap-)?miner-linux-x86_64\.tar\.zst", "Linux package name"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-swap-miner-linux-x86_64.tar.zst"), "Linux direct download"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-swap-miner-win64.zip"), "Windows direct download"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/SHA256SUMS"), "checksum link"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-swap-miner-provenance.zip"), "provenance ZIP link"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r2/tst-miner-corresponding-source.tar.zst"), "corresponding source link"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r2"), "release page link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/tst-swap-miner-linux-x86_64.tar.zst"), "Linux direct download"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/tst-swap-miner-win64.zip"), "Windows direct download"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/SHA256SUMS"), "checksum link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/tst-swap-miner-provenance.zip"), "provenance ZIP link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r3/tst-miner-corresponding-source.tar.zst"), "corresponding source link"),
+    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r3"), "release page link"),
     (r"(?i)2\.3\.0-early-access", "Early Access version"),
 ]
 for pat, what in required:
