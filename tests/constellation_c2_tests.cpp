@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 TST Miner contributors
 #include "tst/constellation_c2.hpp"
+#include "constellation_session.hpp"
 #include "../src/cli/observatory.hpp"
 
 #include <algorithm>
@@ -2888,6 +2889,95 @@ void test_late_heartbeat_after_restart_c2(const std::string& mock_worker,
     rt.shutdown();
 }
 
+// AUDIT-002R1: deterministic coverage of the session's best-effort IPC drain
+// during a rapid burst of pool job transitions. Worker telemetry is queued in
+// the supervisor pipe (proven by the worker's sent-marker file, without
+// polling) before the burst; the drain must process it between the first and
+// second transition. Classification and stale-work safety are asserted first
+// and hold with or without the drain; only the ordering depends on it.
+void test_job_transition_drain_c2(const std::string& mock_worker,
+                                  const std::string& fixture_path,
+                                  const std::filesystem::path& tmp_dir) {
+    using tst::constellation::session::apply_job_transition;
+    const auto pre1 = load_fixture_pre_pow(fixture_path);
+    auto pre2 = pre1;
+    pre2[0] ^= 0x31;
+    auto pre3 = pre1;
+    pre3[0] ^= 0x32;
+    const auto marker = tmp_dir / "drain_sent_marker";
+    std::filesystem::remove(marker.string() + ".1");
+    auto d = make_template("gpu-drain", "0000:0b:00.0");
+    d.uuid = "GPU-drain";
+    RuntimeConfig cfg;
+    cfg.ownership.class_capacity = 4;
+    cfg.worker_executable = mock_worker;
+    cfg.worker_base_args = {"--mode", "queued-telemetry", "--proof-file", fixture_path,
+                            "--sent-marker-file", marker.string()};
+    cfg.verify_proofs = true;
+    cfg.state_path = tmp_dir / "job_transition_drain.state";
+    cfg.heartbeat_timeout_ms = 5000;
+    cfg.progress_timeout_ms = 5000;
+    RuntimeSupervisor rt(cfg);
+    std::vector<std::string> events;
+    int accepted = 0;
+    rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+    rt.on_accepted([&](const AcceptedProof&) { ++accepted; });
+    check(rt.admit_device(d) == AddStatus::added, "drain admit");
+    check(rt.start_epoch(pre_pow_header_hash(pre1), pre1) == BeginStatus::started, "drain epoch 1");
+    poll_until(rt, [&] {
+        const auto st = rt.worker_status("gpu-drain");
+        return st && st->handshake_complete;
+    });
+    // The epoch-1 heartbeat is now flushed into the pipe; never poll here.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!std::filesystem::exists(marker.string() + ".1") &&
+           std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    check(std::filesystem::exists(marker.string() + ".1"),
+          "drain worker did not queue epoch-1 telemetry");
+    check(!contains_event(events, "heartbeat_late_epoch_ignored:gpu-drain"),
+          "queued telemetry was consumed before the transition burst");
+
+    std::uint64_t last_generation = 1;
+    const auto drain = [&] { rt.poll_once(); };
+    const auto transition = [&](std::uint64_t generation, const std::vector<std::uint8_t>& pre) {
+        return apply_job_transition(generation, last_generation, [&] {
+            events.push_back("TEST:apply:" + std::to_string(generation));
+            check(rt.start_epoch(pre_pow_header_hash(pre), pre) == BeginStatus::started,
+                  "drain burst epoch rejected");
+        }, drain);
+    };
+    check(transition(2, pre2), "drain burst transition 2 not applied");
+    check(transition(3, pre3), "drain burst transition 3 not applied");
+    check(!transition(3, pre3) && last_generation == 3,
+          "unchanged job generation was re-applied");
+    poll_until(rt, [&] { return contains_event(events, "heartbeat_late_epoch_ignored:gpu-drain"); });
+
+    // Correctness: independent of the drain.
+    check(contains_event(events, "heartbeat_late_epoch_ignored:gpu-drain"),
+          "queued pre-transition telemetry was not classified as expected late telemetry");
+    check(!contains_event(events, "heartbeat_stale_rejected:gpu-drain"),
+          "queued pre-transition telemetry was misreported as a genuine failure");
+    check(accepted == 0, "drain burst accepted a candidate");
+    check(!contains_event(events, "worker_liveness_timeout") &&
+          !contains_event(events, "worker_progress_timeout"),
+          "drain burst triggered a watchdog timeout");
+    check(rt.running_workers() == 1, "drain burst lost the worker");
+
+    // Drain: the queued telemetry is handled between the two transitions.
+    const auto index_of = [&](std::string_view needle) {
+        for (std::size_t i = 0; i < events.size(); ++i)
+            if (events[i].find(needle) != std::string::npos) return static_cast<long>(i);
+        return -1L;
+    };
+    const auto apply2 = index_of("TEST:apply:2");
+    const auto apply3 = index_of("TEST:apply:3");
+    const auto late = index_of("heartbeat_late_epoch_ignored:gpu-drain");
+    check(apply2 >= 0 && late > apply2 && late < apply3,
+          "best-effort drain did not process queued telemetry between rapid job transitions");
+    rt.shutdown();
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc >= 2 && std::string_view(argv[1]) == "--crash-supervisor-helper") {
@@ -2931,6 +3021,7 @@ int main(int argc, char** argv) {
     test_heartbeat_and_progress_separation_c2(mock_worker, tmp_dir);
     test_late_epoch_and_rapid_transitions_c2(mock_worker, fixture, tmp_dir);
     test_late_heartbeat_after_restart_c2(mock_worker, fixture, tmp_dir);
+    test_job_transition_drain_c2(mock_worker, fixture, tmp_dir);
     test_stale_candidate_fields_before_verification_c2(mock_worker, fixture, tmp_dir);
     test_heartbeat_mismatch_and_late_progress_c2(mock_worker, tmp_dir);
     test_restart_restriction_lifecycle_c2(mock_worker, tmp_dir);

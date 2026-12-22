@@ -179,6 +179,10 @@ int main(int argc, char** argv) {
 
     std::string device_id, uuid, token, mode = "normal", proof_file, proof_file_two;
     std::string child_pid_file;
+    // queued-telemetry mode: after each assign's heartbeat is flushed to the
+    // supervisor pipe, create "<path>.<epoch>" so a test can know the message
+    // is queued without polling (and thereby consuming) the pipe.
+    std::string sent_marker_file;
     std::uint32_t attempt = 0;
     unsigned liveness_interval_ms = 0;
 
@@ -192,6 +196,7 @@ int main(int argc, char** argv) {
         else if (key == "--proof-file") proof_file = effective_argv[++i];
         else if (key == "--proof-file-two") proof_file_two = effective_argv[++i];
         else if (key == "--child-pid-file") child_pid_file = effective_argv[++i];
+        else if (key == "--sent-marker-file") sent_marker_file = effective_argv[++i];
         else if (key == "--liveness-interval-ms") liveness_interval_ms = static_cast<unsigned>(std::stoul(effective_argv[++i]));
     }
 
@@ -542,6 +547,24 @@ int main(int argc, char** argv) {
                 hb.next_nonce = msg.next_nonce;
                 hb.graphs_completed = 1;
                 send(hb);
+                continue;
+            }
+            if (mode == "queued-telemetry") {
+                IpcMessage hb;
+                hb.kind = IpcKind::heartbeat;
+                hb.device_id = device_id;
+                hb.worker_token = token;
+                hb.header_hash = msg.header_hash;
+                hb.epoch = msg.epoch;
+                hb.job_generation = msg.job_generation;
+                hb.attempt = msg.attempt;
+                hb.next_nonce = msg.next_nonce;
+                hb.graphs_completed = 1;
+                send(hb);
+                if (!sent_marker_file.empty()) {
+                    std::ofstream marker(sent_marker_file + "." + std::to_string(msg.epoch));
+                    marker << msg.epoch << '\n';
+                }
                 continue;
             }
             if (mode == "previous-epoch-candidate") {
