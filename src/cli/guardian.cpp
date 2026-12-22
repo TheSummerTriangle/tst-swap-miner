@@ -248,7 +248,10 @@ ThermalGate::ThermalGate(Options options) : options_(std::move(options)) {}
 
 supervisor::Gate ThermalGate::check(const console::BoardSample& sample, Clock::time_point now) {
     const bool auto_mode = options_.memory_junction_auto();
-    if (sample.sampled_at == Clock::time_point{} && options_.pci.empty()) {
+    // No monitored GPU and no configured limit: nothing to protect. Explicit
+    // limits always fall through to the fail-closed missing-sensor path.
+    if (sample.sampled_at == Clock::time_point{} && options_.pci.empty() &&
+        !options_.thermal()) {
         vram_ = {};
         vram_.mode = auto_mode ? "auto" : "configured";
         vram_.state = "disabled";

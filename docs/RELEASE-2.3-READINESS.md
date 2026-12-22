@@ -60,6 +60,12 @@ Updated 2026-12-14. Release preparation only; not a public announcement or tag.
   driver-stack detection). Rebase/merge both onto the release base as required,
   rebuild packages, and regenerate release provenance/source archives from the
   merged commit.
+- [ ] Packaging gate: `tools/verify-release-features.py` (run by
+  `tools/build-release.sh`/`.ps1`) requires each mandatory correction's markers
+  in `tst-cli`, `tst-miner-12g` and `tst-miner-8g` and fails naming any missing
+  correction or binary; `release-feature-markers` (CTest) guards the gate itself.
+  MINER-RELEASE-AUDIT-002 (2026-12-21) findings and closure are tracked on PRs
+  #9 and #10.
 
 ## Historical and provenance items retained
 

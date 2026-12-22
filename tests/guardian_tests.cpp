@@ -200,6 +200,64 @@ void vram_junction_protection() {
               fault_gate.vram_protection().reason == "gpu_lost",
               "device loss did not report VRAM protection fault");
     }
+    // AUDIT-002 T-4: once automatic protection has armed from qualified
+    // telemetry, a later downgrade to display-only or unqualified-driver
+    // telemetry must fail closed (pause, then stop), never silently disarm.
+    const auto downgrade_case = [&](const char* label, auto mutate) {
+        ThermalGate armed_gate(config);
+        auto sample = make_qualified(start);
+        sample.sampled_at = start + 20s;
+        check(armed_gate.check(sample, start + 20s).action == Action::run &&
+                  armed_gate.vram_protection().state == "armed",
+              "downgrade case did not arm from qualified telemetry");
+        mutate(sample);
+        sample.sampled_at = start + 21s;
+        const auto pause = armed_gate.check(sample, start + 21s);
+        check(pause.action == Action::pause && pause.reason == "memory_junction_unavailable",
+              label);
+        check(armed_gate.vram_protection().state == "unsupported" &&
+                  armed_gate.vram_protection().limit_c == 95,
+              "downgraded armed VRAM protection was not reported with its armed limit");
+        sample.sampled_at = start + 26s;
+        check(armed_gate.check(sample, start + 26s).action == Action::stop, label);
+    };
+    downgrade_case("armed protection did not fail closed on display-only downgrade",
+                   [](tst::console::BoardSample& sample) {
+                       sample.memory_junction_sensor.display_only = true;
+                   });
+    downgrade_case("armed protection did not fail closed on unqualified-driver downgrade",
+                   [](tst::console::BoardSample& sample) {
+                       sample.memory_junction_sensor.qualification =
+                           "reference_physically_correlated_unqualified_driver";
+                       sample.memory_junction_sensor.display_only = true;
+                       sample.advanced_thermal.driver_compatibility = "unqualified_driver";
+                       sample.advanced_thermal.qualification =
+                           "reference_physically_correlated_unqualified_driver";
+                   });
+    // Defence in depth: a gate constructed with thermal limits but without a
+    // PCI address (bypassing Options::validate) must never report "run" on an
+    // empty sample.
+    {
+        Options no_pci;
+        no_pci.directory = "test";
+        no_pci.limits = {80, 0, 0};
+        ThermalGate no_pci_gate(no_pci);
+        const auto empty = no_pci_gate.check(tst::console::BoardSample{}, start);
+        check(empty.action != Action::run,
+              "thermal limits without a PCI address failed open on an empty sample");
+        Options no_pci_junction;
+        no_pci_junction.directory = "test";
+        no_pci_junction.memory_junction_c = 90;
+        ThermalGate no_pci_junction_gate(no_pci_junction);
+        check(no_pci_junction_gate.check(tst::console::BoardSample{}, start).action != Action::run,
+              "explicit VRAM limit without a PCI address failed open on an empty sample");
+        Options unconfigured;
+        unconfigured.directory = "test";
+        ThermalGate unconfigured_gate(unconfigured);
+        check(unconfigured_gate.check(tst::console::BoardSample{}, start).action == Action::run &&
+                  unconfigured_gate.vram_protection().state == "disabled",
+              "Guardian without PCI or limits did not report VRAM protection disabled");
+    }
 }
 
 void fan_display_only() {

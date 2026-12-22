@@ -396,6 +396,19 @@ void vram_protection_reporting() {
               yyjson_get_uint(yyjson_obj_get(second, "limit_c")) == 95,
               "multi-device VRAM PCI/UUID attribution or state mismatch");
     }
+    // Mixed rig: active VRAM cooling on one GPU must not be hidden behind an
+    // unsupported GPU in the aggregate (AUDIT-002 T-1).
+    send("cuda:gpu-b", "0000:02:00.0", "GPU-B", "cooling", "auto", 95,
+         "nvapi:GetThermalSensors[ch9]", "reference_physically_correlated", "memory_junction_hot");
+    {
+        const auto [doc, vram] = parse_vram(store.response());
+        (void)doc;
+        check(vram &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "state"))) == "cooling" &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "reason"))) ==
+                      "memory_junction_hot",
+              "mixed-rig VRAM aggregate hid active cooling behind an unsupported device");
+    }
     send("cuda:gpu-a", "0000:01:00.0", "GPU-A", "cooling", "auto", 95,
          "nvapi:GetThermalSensors[ch9]", "reference_physically_correlated",
          "memory_junction_hot");

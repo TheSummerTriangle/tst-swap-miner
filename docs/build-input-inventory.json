@@ -18,8 +18,8 @@
       "files": [
         {
           "path": "CMakeLists.txt",
-          "sha256": "f16ed9fbc654d4e98600dd48947615f733ff116ec996b6107cd554e529a1e94b",
-          "bytes": 47858,
+          "sha256": "a9e744e61edd926cf9b25800b16e208d5dd59cafe5d7b1c4305b8eb37a572e3c",
+          "bytes": 48412,
           "license": "GPL-3.0-or-later",
           "repo_path": "CMakeLists.txt"
         },
@@ -347,8 +347,8 @@
         },
         {
           "path": "src/cli/observatory.cpp",
-          "sha256": "8aee2be4737b7752e5860a0f9389e7d7b182203c1ffd0af40367a922b3479e49",
-          "bytes": 94665,
+          "sha256": "ae6a29d530d70a205f30931d43d854d98db382648da4a6d37ce0cf29430d6868",
+          "bytes": 94818,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/observatory.cpp"
         },
@@ -368,15 +368,15 @@
         },
         {
           "path": "src/cli/aurel_thermal.cpp",
-          "sha256": "8ce528ee881110a68cfad8843941ea9d3533a9be5d4bdf5bd7cf7fab1e59b7be",
-          "bytes": 46584,
+          "sha256": "2308b4790e4005de7a2a7336990e890a181f7135b2b225ffa56611de44d14bd9",
+          "bytes": 47399,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/aurel_thermal.cpp"
         },
         {
           "path": "src/cli/aurel_thermal.hpp",
-          "sha256": "000340648948fceaa5cd8fcb7baa8b957f144820ee5eb510e79207586da0b687",
-          "bytes": 3803,
+          "sha256": "48285e30786a78567d6a03dfabf8e4e0857703811b1d3fb0737e5314e5f7342d",
+          "bytes": 3933,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/aurel_thermal.hpp"
         },
@@ -536,8 +536,8 @@
         },
         {
           "path": "README.md",
-          "sha256": "c9a878573868835741760c454f2b42e0ec621c192c4edf15d02a9ef35a10896d",
-          "bytes": 8255,
+          "sha256": "a1c45e9297ae2a8e878c529e9cc124ab0ea8b45ba6813d636f0da2a8d7f93e8d",
+          "bytes": 8235,
           "license": "GPL-3.0-or-later",
           "repo_path": "README.md"
         },
@@ -641,8 +641,8 @@
         },
         {
           "path": "tools/verify-release-features.py",
-          "sha256": "2a3fc679c2c92f0ae24fd582137f613e1b87fe2d98234118b02ae6a33d69d946",
-          "bytes": 3819,
+          "sha256": "15f70e7a05bb251271a1e2a2cf5bf76dde86b80b13d6d9a8b36c5d4909d2a5a2",
+          "bytes": 5254,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/verify-release-features.py"
         }
@@ -1295,8 +1295,8 @@
       "files": [
         {
           "path": "CMakeLists.txt",
-          "sha256": "f16ed9fbc654d4e98600dd48947615f733ff116ec996b6107cd554e529a1e94b",
-          "bytes": 47858,
+          "sha256": "a9e744e61edd926cf9b25800b16e208d5dd59cafe5d7b1c4305b8eb37a572e3c",
+          "bytes": 48412,
           "license": "GPL-3.0-or-later",
           "repo_path": "CMakeLists.txt"
         },

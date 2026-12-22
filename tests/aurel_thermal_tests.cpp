@@ -656,6 +656,24 @@ void wsl2_driver_stack_detection(const std::string& fake_path, FakeNvapiControl&
     check(classify_driver_stack("6.18.58.1-microsoft-standard-WSL2", "", true, false, true,
                                 "nvdriver") == "wsl2",
           "WSL2 classification takes precedence over stale module markers");
+    check(classify_driver_stack("4.4.0-19041-Microsoft",
+                                "Linux version 4.4.0-19041-Microsoft (Microsoft@Microsoft.com)",
+                                false, false, false, "") == "wsl2",
+          "WSL1 kernel release classified as WSL (not native Linux)");
+    check(classify_driver_stack("6.1.21-custom", "Linux version 6.1.21-custom (user@host)",
+                                false, false, false, "", true) == "wsl2",
+          "WSL interop registration classifies custom WSL kernels");
+    // A native kernel whose build string merely mentions Microsoft is not WSL.
+    check(classify_driver_stack("6.8.0-151-generic",
+                                "Linux version 6.8.0-151-generic (builder@microsoft.com) "
+                                "(gcc (Microsoft toolchain) 13.2.0)",
+                                false, true, true,
+                                "NVRM version: NVIDIA UNIX x86_64 Kernel Module 620.70.10") ==
+              "conventional_nvidia",
+          "native kernel mentioning Microsoft was misclassified as WSL");
+    check(classify_driver_stack("6.6.64.2-azure", "Linux version 6.6.64.2-azure (root@Microsoft)",
+                                false, true, false, "") == "conventional_nvidia",
+          "Microsoft-built native kernel was misclassified as WSL");
     check(classify_driver_stack("6.8.0-151-generic",
                                 "Linux version 6.8.0-151-generic (buildd@host)",
                                 false, true, true,

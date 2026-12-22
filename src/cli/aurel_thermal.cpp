@@ -564,16 +564,26 @@ std::string ascii_lower(std::string_view text) {
     return out;
 }
 
+// Matches only kernel identifiers that WSL itself ships: WSL2
+// "<ver>-microsoft-standard-WSL2" and WSL1 "<ver>-<build>-Microsoft". A native
+// kernel whose build string merely mentions Microsoft (builder address, vendor
+// text) is not WSL.
+bool wsl_kernel_marker(const std::string& text) {
+    if (text.find("microsoft-standard") != std::string::npos ||
+        text.find("wsl2") != std::string::npos)
+        return true;
+    for (auto pos = text.find("-microsoft"); pos != std::string::npos;
+         pos = text.find("-microsoft", pos + 1)) {
+        const auto end = pos + std::string_view("-microsoft").size();
+        if (end == text.size() || text[end] == ' ' || text[end] == '(' || text[end] == '#')
+            return true;
+    }
+    return false;
+}
+
 bool looks_like_wsl(std::string_view kernel_release, std::string_view kernel_version) {
-    const auto release = ascii_lower(kernel_release);
-    const auto version = ascii_lower(kernel_version);
-    const auto wsl_marker = [](const std::string& text) {
-        return text.find("microsoft-standard-wsl") != std::string::npos ||
-            text.find("wsl2") != std::string::npos ||
-            (text.find("microsoft") != std::string::npos &&
-             text.find("linux") != std::string::npos);
-    };
-    return wsl_marker(release) || wsl_marker(version);
+    return wsl_kernel_marker(ascii_lower(kernel_release)) ||
+        wsl_kernel_marker(ascii_lower(kernel_version));
 }
 
 std::string read_first_line(const char* path) {
@@ -590,8 +600,9 @@ std::string classify_driver_stack(std::string_view kernel_release,
                                   bool has_nvidia_rs_module,
                                   bool has_nvidia_module,
                                   bool has_proc_driver_version,
-                                  std::string_view proc_driver_version) {
-    if (looks_like_wsl(kernel_release, kernel_version))
+                                  std::string_view proc_driver_version,
+                                  bool has_wsl_interop) {
+    if (has_wsl_interop || looks_like_wsl(kernel_release, kernel_version))
         return "wsl2";
     if (has_nvidia_rs_module ||
         proc_driver_version.find("nvdriver") != std::string_view::npos ||
@@ -613,9 +624,14 @@ std::string detect_driver_stack() {
     const bool nvidia_rs = std::filesystem::is_directory("/sys/module/nvidia_rs", ec) && !ec;
     const bool nvidia = std::filesystem::is_directory("/sys/module/nvidia", ec) && !ec;
     const std::string proc_version = read_first_line("/proc/driver/nvidia/version");
+    // WSL registers its Windows interop handler here even with custom kernels.
+    const bool wsl_interop =
+        (std::filesystem::exists("/proc/sys/fs/binfmt_misc/WSLInterop", ec) && !ec) ||
+        (std::filesystem::exists("/proc/sys/fs/binfmt_misc/WSLInterop-late", ec) && !ec);
     return classify_driver_stack(read_first_line("/proc/sys/kernel/osrelease"),
                                  read_first_line("/proc/version"),
-                                 nvidia_rs, nvidia, !proc_version.empty(), proc_version);
+                                 nvidia_rs, nvidia, !proc_version.empty(), proc_version,
+                                 wsl_interop);
 #endif
 }
 

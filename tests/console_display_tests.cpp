@@ -1218,6 +1218,21 @@ int main(int argc, char** argv) {
         check(auto_armed_only.find("VRAM protection") == std::string::npos &&
               auto_armed_only.find("auto armed") == std::string::npos,
               "redundant initial VRAM auto-armed notification was not suppressed");
+        // Constellation: initial auto-armed suppression is per device, and every
+        // VRAM status line names the GPU it belongs to.
+        const auto per_device = capture([&] {
+            Display display(options(), Startup{}, true);
+            display.event(R"({"event":"guardian","action":"vram_protection","device_id":"cuda:GPU-a","pci":"0000:01:00.0","uuid":"GPU-a","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");
+            display.event(R"({"event":"guardian","action":"vram_protection","device_id":"cuda:GPU-b","pci":"0000:02:00.0","uuid":"GPU-b","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");
+            display.event(R"({"event":"guardian","action":"vram_protection","device_id":"cuda:GPU-b","pci":"0000:02:00.0","uuid":"GPU-b","state":"cooling","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"memory_junction_hot"})");
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        });
+        check(per_device.find("auto armed") == std::string::npos,
+              "initial per-device VRAM auto-armed notifications were not suppressed per device");
+        check(per_device.find("cooling") != std::string::npos &&
+              per_device.find("cuda:GPU-b") != std::string::npos &&
+              per_device.find("cuda:GPU-a") == std::string::npos,
+              "Constellation VRAM status line did not carry its device attribution");
         const auto recovery_events = capture([&] {
             Display display(options(), Startup{}, true);
             display.event(R"({"event":"guardian","action":"vram_protection","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");

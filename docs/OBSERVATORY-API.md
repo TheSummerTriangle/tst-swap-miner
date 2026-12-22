@@ -186,8 +186,9 @@ optional hardware fields when available (null/omitted when unsupported):
   (`state`, `mode`, `limit_c`, `sensor`, `qualification`, `reason`);
   `guardian.vram_protection.devices` also lists those statuses keyed by
   `device_id`, `pci` and `uuid`. The aggregate `guardian.vram_protection`
-  state is conservative across devices (fault/unavailable/stale/unsupported/
-  disabled/cooling/armed) and never remains an indefinite `checking` state.
+  state is conservative across devices (fault/unavailable/stale/cooling/
+  unsupported/disabled/armed, so active VRAM cooling on one GPU is never hidden
+  behind an unsupported GPU) and never remains an indefinite `checking` state.
 
 `worker.boards` adds matching aggregate power/energy breakdown fields.
 `session.aggregate` adds `energy_integrated_joules`,

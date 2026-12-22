@@ -74,13 +74,15 @@ struct SystemLibraryInspection {
 bool decode_temperature_raw(std::int32_t raw, double& celsius) noexcept;
 // Pure driver-stack classification used by runtime detection and tests.
 // `kernel_release`/`kernel_version` come from /proc/sys/kernel/osrelease and
-// /proc/version; module/version inputs are the observed Linux driver surfaces.
+// /proc/version; module/version inputs are the observed Linux driver surfaces;
+// `has_wsl_interop` reports the WSL binfmt interop registration.
 std::string classify_driver_stack(std::string_view kernel_release,
                                   std::string_view kernel_version,
                                   bool has_nvidia_rs_module,
                                   bool has_nvidia_module,
                                   bool has_proc_driver_version,
-                                  std::string_view proc_driver_version);
+                                  std::string_view proc_driver_version,
+                                  bool has_wsl_interop = false);
 std::string detect_driver_stack();
 SystemLibraryInspection inspect_system_library();
 bool is_qualified_driver_compatibility(std::string_view driver_compatibility) noexcept;

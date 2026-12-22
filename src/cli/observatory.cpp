@@ -1448,12 +1448,14 @@ void Store::event(std::string_view frame) {
         entry.qualification = qualification_text;
         entry.reason = reason_text;
         const auto rank = [](std::string_view state) {
+            // Lost protection first, then active VRAM cooling (an operator-
+            // visible pause), then coverage gaps, then healthy protection.
             if (state == "fault") return 7;
             if (state == "unavailable") return 6;
             if (state == "stale") return 5;
-            if (state == "unsupported") return 4;
-            if (state == "disabled") return 3;
-            if (state == "cooling") return 2;
+            if (state == "cooling") return 4;
+            if (state == "unsupported") return 3;
+            if (state == "disabled") return 2;
             if (state == "armed") return 1;
             return 0;
         };
