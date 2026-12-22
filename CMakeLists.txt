@@ -707,6 +707,15 @@ if(BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_distribution_adversarial.py)
     set_tests_properties(distribution-adversarial PROPERTIES TIMEOUT 45
         LABELS "portable;sentinel")
+    if(NOT WIN32)
+        # Packaged-binary verification of every mandatory reliability correction
+        # (synthetic tar.zst/zip packages around the CPU tst-cli; no CUDA build).
+        add_test(NAME release-feature-markers COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_release_features.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/tools/verify-release-features.py $<TARGET_FILE:tst-cli>)
+        set_tests_properties(release-feature-markers PROPERTIES TIMEOUT 120
+            LABELS "portable;sentinel")
+    endif()
 
     set(TST_PORTABLE_TESTS
         autotune-host consensus-differential authoritative-positive-fixtures

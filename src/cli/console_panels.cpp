@@ -590,22 +590,28 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
                 if (context.guardian_limits[limit])
                     bg.field(names[limit], fmt_temperature(std::optional<double>(context.guardian_limits[limit]),
                                                           context.unicode), green);
-            if (yyjson_is_obj(guardian)) {
-                if (auto* vram = object_field(guardian, "vram_protection"); vram) {
-                    const auto state = text_field(vram, "state");
-                    const auto mode = text_field(vram, "mode");
-                    const auto reason = text_field(vram, "reason");
-                    const auto limit = count_field(vram, "limit_c");
-                    if (state == "armed" && limit && *limit) {
-                        std::string value = fmt_temperature(std::optional<double>(*limit), context.unicode);
-                        if (mode == "auto") value += " (auto)";
-                        bg.field("Guard VRAM", value, green);
-                    } else if (state != "checking" && !state.empty()) {
-                        std::string value = state == "unsupported" ? "Unsupported" :
-                            state == "stale" ? "Stale" : state == "unavailable" ? "Unavailable" : state;
-                        if (!reason.empty()) value += " (" + reason + ")";
-                        bg.field("Guard VRAM", value, yellow);
-                    }
+            yyjson_val* vram = object_field(device, "vram_protection");
+            if (!vram && yyjson_is_obj(guardian))
+                vram = object_field(guardian, "vram_protection");
+            if (vram) {
+                const auto state = text_field(vram, "state");
+                const auto mode = text_field(vram, "mode");
+                const auto reason = text_field(vram, "reason");
+                const auto limit = count_field(vram, "limit_c");
+                if (state == "armed" && limit && *limit) {
+                    std::string value = fmt_temperature(std::optional<double>(*limit), context.unicode);
+                    if (mode == "auto") value += " (auto)";
+                    bg.field("Guard VRAM", value, green);
+                } else if (state != "checking" && !state.empty()) {
+                    std::string value = state == "unsupported" ? "Unsupported" :
+                        state == "stale" ? "Stale" :
+                        state == "unavailable" ? "Unavailable" :
+                        state == "cooling" ? "Cooling" :
+                        state == "fault" ? "Fault" :
+                        state == "disabled" ? "Disabled" : state;
+                    if (!reason.empty()) value += " (" + reason + ")";
+                    bg.field("Guard VRAM", value,
+                             state == "fault" ? red : state == "disabled" ? overlay : yellow);
                 }
             }
         }

@@ -335,11 +335,146 @@ void feed_model() {
           yyjson_get_uint(yyjson_obj_get(graph_counts, "discarded")) == 3,
           "aggregate graph count distinction missing");
 }
+
+void vram_protection_reporting() {
+    const auto parse_vram = [](const std::string& text) {
+        auto doc = parse(text);
+        auto* root = yyjson_doc_get_root(doc.get());
+        auto* guardian = yyjson_obj_get(root, "guardian");
+        auto* vram = yyjson_obj_get(guardian, "vram_protection");
+        return std::pair{Parsed(std::move(doc)), vram};
+    };
+    {
+        Store disabled(false, false);
+        const auto doc = parse(disabled.response());
+        auto* vram = yyjson_obj_get(yyjson_obj_get(yyjson_doc_get_root(doc.get()), "guardian"),
+                                    "vram_protection");
+        check(vram &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "state"))) == "disabled" &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "reason"))) ==
+                      "guardian_disabled",
+              "disabled Guardian does not report a stuck checking VRAM state");
+    }
+    Store store(false, true);
+    const auto send = [&](const char* device_id, const char* pci, const char* uuid,
+                          const char* state, const char* mode, unsigned limit,
+                          const char* sensor, const char* qualification, const char* reason) {
+        std::string frame = std::string("{\"event\":\"guardian\",\"action\":\"vram_protection\"");
+        frame += ",\"device_id\":\"" + std::string(device_id) + "\"";
+        frame += ",\"pci\":\"" + std::string(pci) + "\"";
+        frame += ",\"uuid\":\"" + std::string(uuid) + "\"";
+        frame += ",\"state\":\"" + std::string(state) + "\"";
+        frame += ",\"mode\":\"" + std::string(mode) + "\"";
+        frame += ",\"limit_c\":" + std::to_string(limit);
+        frame += ",\"sensor\":\"" + std::string(sensor) + "\"";
+        frame += ",\"qualification\":\"" + std::string(qualification) + "\"";
+        frame += ",\"reason\":\"" + std::string(reason) + "\"}";
+        store.event(frame);
+    };
+    send("cuda:gpu-a", "0000:01:00.0", "GPU-A", "unsupported", "auto", 0,
+         "aurel_thermal", "reference_physically_correlated_unqualified_driver",
+         "reference_physically_correlated_unqualified_driver");
+    send("cuda:gpu-b", "0000:02:00.0", "GPU-B", "armed", "auto", 95,
+         "nvapi:GetThermalSensors[ch9]", "reference_physically_correlated", "auto_armed");
+    {
+        const auto [doc, vram] = parse_vram(store.response());
+        (void)doc;
+        check(vram &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "state"))) == "unsupported" &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "reason"))) ==
+                      "reference_physically_correlated_unqualified_driver",
+              "multi-device VRAM aggregate did not conservatively report unsupported device");
+        auto* devices = yyjson_obj_get(vram, "devices");
+        check(devices && yyjson_arr_size(devices) == 2,
+              "multi-device VRAM attribution entries missing");
+        auto* first = yyjson_arr_get(devices, 0);
+        auto* second = yyjson_arr_get(devices, 1);
+        check(std::string_view(yyjson_get_str(yyjson_obj_get(first, "device_id"))) == "cuda:gpu-a" &&
+              std::string_view(yyjson_get_str(yyjson_obj_get(first, "pci"))) == "0000:01:00.0" &&
+              std::string_view(yyjson_get_str(yyjson_obj_get(first, "uuid"))) == "GPU-A" &&
+              std::string_view(yyjson_get_str(yyjson_obj_get(second, "state"))) == "armed" &&
+              yyjson_get_uint(yyjson_obj_get(second, "limit_c")) == 95,
+              "multi-device VRAM PCI/UUID attribution or state mismatch");
+    }
+    // Mixed rig: active VRAM cooling on one GPU must not be hidden behind an
+    // unsupported GPU in the aggregate (AUDIT-002 T-1).
+    send("cuda:gpu-b", "0000:02:00.0", "GPU-B", "cooling", "auto", 95,
+         "nvapi:GetThermalSensors[ch9]", "reference_physically_correlated", "memory_junction_hot");
+    {
+        const auto [doc, vram] = parse_vram(store.response());
+        (void)doc;
+        check(vram &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "state"))) == "cooling" &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "reason"))) ==
+                      "memory_junction_hot",
+              "mixed-rig VRAM aggregate hid active cooling behind an unsupported device");
+    }
+    send("cuda:gpu-a", "0000:01:00.0", "GPU-A", "cooling", "auto", 95,
+         "nvapi:GetThermalSensors[ch9]", "reference_physically_correlated",
+         "memory_junction_hot");
+    send("cuda:gpu-b", "0000:02:00.0", "GPU-B", "cooling", "auto", 95,
+         "nvapi:GetThermalSensors[ch9]", "reference_physically_correlated", "cooling");
+    {
+        const auto [doc, vram] = parse_vram(store.response());
+        (void)doc;
+        check(vram &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "state"))) == "cooling",
+              "multi-device VRAM aggregate did not report cooling");
+    }
+    send("cuda:gpu-a", "0000:01:00.0", "GPU-A", "fault", "auto", 95,
+         "nvapi:GetThermalSensors[ch9]", "reference_physically_correlated",
+         "thermal_sensors_persistently_failed");
+    {
+        const auto [doc, vram] = parse_vram(store.response());
+        (void)doc;
+        check(vram &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "state"))) == "fault" &&
+                  std::string_view(yyjson_get_str(yyjson_obj_get(vram, "reason"))) ==
+                      "thermal_sensors_persistently_failed",
+              "multi-device VRAM aggregate did not report fault");
+    }
+    // Single-GPU/global events keep working without a device_id.
+    Store single(false, true);
+    single.event(R"({"event":"guardian","action":"vram_protection","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");
+    const auto single_doc = parse(single.response());
+    auto* single_vram = yyjson_obj_get(
+        yyjson_obj_get(yyjson_doc_get_root(single_doc.get()), "guardian"),
+        "vram_protection");
+    check(single_vram &&
+              std::string_view(yyjson_get_str(yyjson_obj_get(single_vram, "state"))) == "armed" &&
+              yyjson_get_uint(yyjson_obj_get(single_vram, "limit_c")) == 95,
+          "single-GPU global VRAM event regression");
+
+    // Per-device VRAM protection serializes in Observatory device entries.
+    Snapshot snapshot;
+    DeviceSample device;
+    device.identity.id = "cuda:gpu-a";
+    device.identity.pci = "0000:01:00.0";
+    device.identity.uuid = "GPU-A";
+    device.identity.vram_protection_state = "cooling";
+    device.identity.vram_protection_mode = "auto";
+    device.identity.vram_protection_limit_c = 95;
+    device.identity.vram_protection_sensor = "nvapi:GetThermalSensors[ch9]";
+    device.identity.vram_protection_qualification = "reference_physically_correlated";
+    device.identity.vram_protection_reason = "memory_junction_hot";
+    snapshot.devices.push_back(device);
+    const auto device_doc = parse(json(snapshot));
+    auto* item = yyjson_arr_get(yyjson_obj_get(yyjson_doc_get_root(device_doc.get()), "devices"), 0);
+    auto* vram = yyjson_obj_get(item, "vram_protection");
+    check(vram &&
+              std::string_view(yyjson_get_str(yyjson_obj_get(vram, "state"))) == "cooling" &&
+              std::string_view(yyjson_get_str(yyjson_obj_get(vram, "reason"))) ==
+                  "memory_junction_hot" &&
+              std::string_view(yyjson_get_str(yyjson_obj_get(vram, "sensor"))) ==
+                  "nvapi:GetThermalSensors[ch9]",
+          "per-device Observatory VRAM protection object missing");
+}
 }
 
 int main() {
     try {
         feed_model();
+        vram_protection_reporting();
         std::cout << "PASS: Observatory rates, counters, units and missing values\n";
         return 0;
     } catch (const std::exception& error) {

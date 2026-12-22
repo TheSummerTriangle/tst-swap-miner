@@ -10,18 +10,34 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 
-SOLVER_MARKERS = (
-    b"solver recovery exhausted",
-    b"productive_health",
-    b"recovery_required",
-    b"recovery_failed",
-    b"solver_health",
-    b"sustained_solver_fallback",
-    b"vram_protection",
-    b"memory_junction_hot",
-    b"solver_recovery",
-)
-CLI_MARKERS = tuple(m for m in SOLVER_MARKERS if m != b"solver recovery exhausted")
+# Mandatory reliability corrections and the literal markers that prove each one
+# is compiled into the packaged binaries. Every marker is required in both
+# solver binaries; tst-cli requires all but the solver-only recovery message.
+# A package built from a revision without one of these corrections fails here
+# and names the missing correction.
+FIX_MARKERS = {
+    "MINER-REL-003": (
+        b"solver recovery exhausted",
+        b"productive_health",
+        b"recovery_required",
+        b"recovery_failed",
+        b"solver_health",
+        b"sustained_solver_fallback",
+        b"vram_protection",
+        b"memory_junction_hot",
+        b"solver_recovery",
+    ),
+    # Qualified VRAM authority (display-only telemetry never arms) and WSL2
+    # driver-stack classification.
+    "MINER-THERMAL-001R1": (
+        b"memory_junction_display_only",
+        b"unsupported_wsl2",
+    ),
+}
+SOLVER_ONLY_MARKERS = (b"solver recovery exhausted",)
+SOLVER_MARKERS = tuple(m for markers in FIX_MARKERS.values() for m in markers)
+CLI_MARKERS = tuple(m for m in SOLVER_MARKERS if m not in SOLVER_ONLY_MARKERS)
+FIX_OF_MARKER = {m: fix for fix, markers in FIX_MARKERS.items() for m in markers}
 MARKERS = dict(
     **{"tst-miner-12g": SOLVER_MARKERS, "tst-miner-8g": SOLVER_MARKERS},
     **{"tst-cli": CLI_MARKERS},
@@ -66,15 +82,25 @@ def check(label, binaries):
     records = {}
     if not binaries:
         failures.append("%s: no required binaries found" % label)
+    else:
+        # Every shipped binary carries the corrections; an absent binary must
+        # not silently skip verification.
+        for name in BINARIES:
+            if name not in binaries:
+                failures.append("%s: required binary %s not found" % (label, name))
     for name, data in sorted(binaries.items()):
         markers = MARKERS.get(name)
         if markers is None:
             failures.append("%s: unexpected binary %s" % (label, name))
             continue
-        missing = [m.decode() for m in markers if m not in data]
-        records[name] = {"sha256": sha(data), "bytes": len(data), "missing": missing}
+        absent = [m for m in markers if m not in data]
+        missing = [m.decode() for m in absent]
+        missing_fixes = sorted({FIX_OF_MARKER[m] for m in absent})
+        records[name] = {"sha256": sha(data), "bytes": len(data), "missing": missing,
+                         "missing_fixes": missing_fixes}
         if missing:
-            failures.append("%s/%s missing markers: %s" % (label, name, ", ".join(missing)))
+            failures.append("%s/%s missing markers: %s (corrections: %s)" % (
+                label, name, ", ".join(missing), ", ".join(missing_fixes)))
     return records, failures
 
 
@@ -89,6 +115,7 @@ def main():
 
     report = {
         "markers": {name: [m.decode() for m in markers] for name, markers in MARKERS.items()},
+        "fixes": {fix: [m.decode() for m in markers] for fix, markers in FIX_MARKERS.items()},
         "packages": {},
     }
     failures = []

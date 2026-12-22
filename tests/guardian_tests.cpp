@@ -46,13 +46,35 @@ void temperatures() {
     check(read(13s).reason == "temperature_sensor_unavailable", "persistent missing sensor did not stop");
     readings.device_lost = true;
     check(read(14s).reason == "gpu_lost", "lost GPU was treated as temporary cooling");
+    check(gate.vram_protection().state == "fault" &&
+          gate.vram_protection().reason == "gpu_lost",
+          "lost GPU did not report VRAM fault state");
 }
 
 void vram_junction_protection() {
+    const auto make_qualified = [](const Clock::time_point& start) {
+        tst::console::BoardSample readings;
+        readings.sampled_at = start;
+        readings.memory_junction_c = 80.0;
+        readings.memory_junction_sensor.source = "nvapi:GetThermalSensors[ch9]";
+        readings.memory_junction_sensor.validity = "valid";
+        readings.memory_junction_sensor.qualification = "reference_physically_correlated";
+        readings.memory_junction_sensor.freshness = "collection_time_only";
+        readings.memory_junction_sensor.display_only = false;
+        readings.advanced_thermal.enabled = true;
+        readings.advanced_thermal.state = "available";
+        readings.advanced_thermal.driver_stack = "conventional_nvidia";
+        readings.advanced_thermal.driver_version = "620.70.10";
+        readings.advanced_thermal.driver_compatibility =
+            "qualified_linux_conventional_620.70.10";
+        readings.advanced_thermal.qualification = "reference_physically_correlated";
+        return readings;
+    };
+
     Options config;
     config.directory = "test";
     config.pci = "0000:AB:01.0";
-    config.memory_junction_c = 0; // automatic when reliable telemetry is present
+    config.memory_junction_c = 0; // automatic when reliable qualified telemetry is present
     config.validate();
     ThermalGate gate(config);
     const auto start = Clock::now();
@@ -60,13 +82,12 @@ void vram_junction_protection() {
     readings.sampled_at = start;
     check(gate.check(readings, start).action == Action::run,
           "unsupported memory junction must not block automatic mode");
+    check(gate.vram_protection().state == "unsupported",
+          "unsupported memory junction was not reported explicitly");
     check(gate.vram_protection().state != "armed",
           "unsupported memory junction was reported armed");
-    readings.memory_junction_c = 80.0;
-    readings.memory_junction_sensor.source = "nvapi:GetThermalSensors[ch9]";
-    readings.memory_junction_sensor.validity = "valid";
-    readings.memory_junction_sensor.qualification = "reference_physically_correlated";
-    readings.memory_junction_sensor.freshness = "collection_time_only";
+
+    readings = make_qualified(start);
     readings.sampled_at = start + 1s;
     check(gate.check(readings, start + 1s).action == Action::run,
           "reliable cool memory junction did not arm automatic protection");
@@ -79,10 +100,15 @@ void vram_junction_protection() {
     auto decision = gate.check(readings, start + 2s);
     check(decision.action == Action::pause && decision.reason == "memory_junction_hot",
           "memory junction threshold did not pause");
+    check(gate.vram_protection().state == "cooling" &&
+          gate.vram_protection().reason == "memory_junction_hot",
+          "hot memory junction did not report cooling protection state");
     readings.memory_junction_c = 90.5;
     readings.sampled_at = start + 3s;
     check(gate.check(readings, start + 3s).reason == "cooling",
           "resumed above memory junction hysteresis");
+    check(gate.vram_protection().state == "cooling",
+          "cooling memory junction did not keep cooling state");
     readings.memory_junction_c = 90.0;
     readings.sampled_at = start + 4s;
     check(gate.check(readings, start + 4s).action == Action::pause,
@@ -90,6 +116,8 @@ void vram_junction_protection() {
     readings.sampled_at = start + 7s;
     check(gate.check(readings, start + 7s).action == Action::run,
           "cool memory junction did not resume after hysteresis window");
+    check(gate.vram_protection().state == "armed",
+          "cooled memory junction did not return to armed state");
     readings.memory_junction_sensor.validity = "stale";
     readings.sampled_at = start + 8s;
     decision = gate.check(readings, start + 8s);
@@ -113,15 +141,123 @@ void vram_junction_protection() {
           explicit_gate.check(missing, start + 5s).reason == "memory_junction_unavailable",
           "persistent missing memory junction did not stop safely");
 
-    Options unqualified = config;
-    ThermalGate unqualified_gate(unqualified);
-    readings.memory_junction_c = 85.0;
-    readings.memory_junction_sensor.validity = "valid";
-    readings.memory_junction_sensor.qualification = "experimental";
-    readings.sampled_at = start + 9s;
-    check(unqualified_gate.check(readings, start + 9s).action == Action::run &&
-          unqualified_gate.vram_protection().state != "armed",
-          "unqualified memory junction mapping auto-armed VRAM protection");
+    // Unqualified driver mappings, display-only readings and invalid
+    // qualification combinations must never become safety-authoritative.
+    auto unqualified = make_qualified(start);
+    unqualified.memory_junction_sensor.qualification =
+        "reference_physically_correlated_unqualified_driver";
+    unqualified.memory_junction_sensor.display_only = true;
+    unqualified.advanced_thermal.driver_compatibility = "unqualified_driver";
+    unqualified.advanced_thermal.qualification =
+        "reference_physically_correlated_unqualified_driver";
+    unqualified.sampled_at = start + 9s;
+    {
+        ThermalGate unqualified_gate(config);
+        check(unqualified_gate.check(unqualified, start + 9s).action == Action::run &&
+              unqualified_gate.vram_protection().state == "unsupported",
+              "unqualified driver memory junction armed VRAM protection");
+    }
+    auto display_only = make_qualified(start);
+    display_only.memory_junction_sensor.display_only = true;
+    display_only.sampled_at = start + 9s;
+    {
+        ThermalGate display_only_gate(config);
+        check(display_only_gate.check(display_only, start + 9s).action == Action::run &&
+              display_only_gate.vram_protection().state == "unsupported" &&
+              display_only_gate.vram_protection().reason == "memory_junction_display_only",
+              "display-only memory junction armed VRAM protection");
+    }
+    auto unqualified_provider = make_qualified(start);
+    unqualified_provider.memory_junction_sensor.display_only = false;
+    unqualified_provider.advanced_thermal.driver_compatibility = "unqualified_driver";
+    unqualified_provider.advanced_thermal.qualification =
+        "reference_physically_correlated_unqualified_driver";
+    unqualified_provider.sampled_at = start + 9s;
+    {
+        ThermalGate provider_gate(config);
+        check(provider_gate.check(unqualified_provider, start + 9s).action == Action::run &&
+              provider_gate.vram_protection().state == "unsupported",
+              "unqualified provider mapping armed VRAM protection");
+    }
+    {
+        ThermalGate explicit_unqualified_gate(explicit_config);
+        const auto pause = explicit_unqualified_gate.check(unqualified, start + 9s);
+        check(pause.action == Action::pause && pause.reason == "memory_junction_unavailable",
+              "explicit limit accepted unqualified memory junction telemetry");
+        check(explicit_unqualified_gate.check(unqualified, start + 14s).action == Action::stop,
+              "explicit limit did not fail closed on persistent unqualified telemetry");
+    }
+    {
+        auto fault = make_qualified(start);
+        fault.device_lost = true;
+        fault.availability = "device_lost";
+        fault.sampled_at = start + 15s;
+        ThermalGate fault_gate(config);
+        const auto lost = fault_gate.check(fault, start + 15s);
+        check(lost.action == Action::stop && lost.reason == "gpu_lost",
+              "device loss did not stop Guardian");
+        check(fault_gate.vram_protection().state == "fault" &&
+              fault_gate.vram_protection().reason == "gpu_lost",
+              "device loss did not report VRAM protection fault");
+    }
+    // AUDIT-002 T-4: once automatic protection has armed from qualified
+    // telemetry, a later downgrade to display-only or unqualified-driver
+    // telemetry must fail closed (pause, then stop), never silently disarm.
+    const auto downgrade_case = [&](const char* label, auto mutate) {
+        ThermalGate armed_gate(config);
+        auto sample = make_qualified(start);
+        sample.sampled_at = start + 20s;
+        check(armed_gate.check(sample, start + 20s).action == Action::run &&
+                  armed_gate.vram_protection().state == "armed",
+              "downgrade case did not arm from qualified telemetry");
+        mutate(sample);
+        sample.sampled_at = start + 21s;
+        const auto pause = armed_gate.check(sample, start + 21s);
+        check(pause.action == Action::pause && pause.reason == "memory_junction_unavailable",
+              label);
+        check(armed_gate.vram_protection().state == "unsupported" &&
+                  armed_gate.vram_protection().limit_c == 95,
+              "downgraded armed VRAM protection was not reported with its armed limit");
+        sample.sampled_at = start + 26s;
+        check(armed_gate.check(sample, start + 26s).action == Action::stop, label);
+    };
+    downgrade_case("armed protection did not fail closed on display-only downgrade",
+                   [](tst::console::BoardSample& sample) {
+                       sample.memory_junction_sensor.display_only = true;
+                   });
+    downgrade_case("armed protection did not fail closed on unqualified-driver downgrade",
+                   [](tst::console::BoardSample& sample) {
+                       sample.memory_junction_sensor.qualification =
+                           "reference_physically_correlated_unqualified_driver";
+                       sample.memory_junction_sensor.display_only = true;
+                       sample.advanced_thermal.driver_compatibility = "unqualified_driver";
+                       sample.advanced_thermal.qualification =
+                           "reference_physically_correlated_unqualified_driver";
+                   });
+    // Defence in depth: a gate constructed with thermal limits but without a
+    // PCI address (bypassing Options::validate) must never report "run" on an
+    // empty sample.
+    {
+        Options no_pci;
+        no_pci.directory = "test";
+        no_pci.limits = {80, 0, 0};
+        ThermalGate no_pci_gate(no_pci);
+        const auto empty = no_pci_gate.check(tst::console::BoardSample{}, start);
+        check(empty.action != Action::run,
+              "thermal limits without a PCI address failed open on an empty sample");
+        Options no_pci_junction;
+        no_pci_junction.directory = "test";
+        no_pci_junction.memory_junction_c = 90;
+        ThermalGate no_pci_junction_gate(no_pci_junction);
+        check(no_pci_junction_gate.check(tst::console::BoardSample{}, start).action != Action::run,
+              "explicit VRAM limit without a PCI address failed open on an empty sample");
+        Options unconfigured;
+        unconfigured.directory = "test";
+        ThermalGate unconfigured_gate(unconfigured);
+        check(unconfigured_gate.check(tst::console::BoardSample{}, start).action == Action::run &&
+                  unconfigured_gate.vram_protection().state == "disabled",
+              "Guardian without PCI or limits did not report VRAM protection disabled");
+    }
 }
 
 void fan_display_only() {

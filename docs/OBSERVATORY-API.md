@@ -178,9 +178,17 @@ optional hardware fields when available (null/omitted when unsupported):
   `driver_stack`, `driver_version`, `driver_compatibility`, `qualification`,
   `capability_mask`, `mapping_source`, `query_latency_us`,
   `hotspot_source`, `memory_junction_source`, `hotspot_qualification` and
-  `memory_junction_qualification`. Reliable qualified memory-junction readings
-  can arm Guardian's automatic VRAM protection; hotspot and unqualified readings
-  remain display-only. Existing fields and units are unchanged.
+  `memory_junction_qualification`. Only authoritative qualified memory-junction
+  readings (exact qualified device/driver pair) can arm Guardian's automatic
+  VRAM protection; hotspot, display-only and unqualified-driver readings never
+  become safety-authoritative. Existing fields and units are unchanged.
+- Multi-GPU/Constellation devices add a per-device `vram_protection` object
+  (`state`, `mode`, `limit_c`, `sensor`, `qualification`, `reason`);
+  `guardian.vram_protection.devices` also lists those statuses keyed by
+  `device_id`, `pci` and `uuid`. The aggregate `guardian.vram_protection`
+  state is conservative across devices (fault/unavailable/stale/cooling/
+  unsupported/disabled/armed, so active VRAM cooling on one GPU is never hidden
+  behind an unsupported GPU) and never remains an indefinite `checking` state.
 
 `worker.boards` adds matching aggregate power/energy breakdown fields.
 `session.aggregate` adds `energy_integrated_joules`,

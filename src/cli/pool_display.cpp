@@ -18,6 +18,7 @@
 #include <iostream>
 #include <map>
 #include <mutex>
+#include <set>
 #include <sstream>
 #include <syncstream>
 #include <thread>
@@ -193,7 +194,8 @@ struct Display::Impl {
     std::atomic<bool> compact;
     std::atomic<bool> ready{false};
     bool device_announced = false;
-    bool vram_status_seen = false;
+    // First VRAM status seen per device (empty key = single-GPU Guardian).
+    std::set<std::string> vram_status_seen;
     std::atomic<bool> accepted_notifications;
     std::atomic<bool> job_notifications;
     std::atomic<Verbosity> verbosity;
@@ -1252,8 +1254,9 @@ struct Display::Impl {
         } else if (event == "guardian") {
             const auto action = field(root, "action");
             const auto reason = field(root, "reason");
-            if (action == "vram_protection" && !vram_status_seen) {
-                vram_status_seen = true;
+            const auto vram_device = field(root, "device_id");
+            if (action == "vram_protection" &&
+                vram_status_seen.insert(std::string(vram_device)).second) {
                 if (field(root, "state") == "armed" && field(root, "mode") == "auto" &&
                     reason == "auto_armed")
                     return;
@@ -1282,6 +1285,10 @@ struct Display::Impl {
                     body = Line{{"VRAM protection", yellow}, {dot, surface},
                                 {clean(state.empty() ? std::string("unavailable") : state, unicode), yellow}};
                     if (!reason.empty()) body.push_back({dot, surface}), body.push_back({clean(reason, unicode), overlay});
+                }
+                if (!vram_device.empty()) {
+                    body.push_back({dot, surface});
+                    body.push_back({clean(vram_device, unicode), overlay});
                 }
             }
             if (action == "exit") {

@@ -2495,6 +2495,20 @@ Status check_status(const Context& context, const std::filesystem::path& data_di
     result.architecture = context.architecture.empty() ? host_architecture() : context.architecture;
     result.driver_version = context.driver_version;
     result.gpu_name = context.gpu_name;
+#ifndef _WIN32
+    if (context.driver_stack == "wsl2") {
+        result.state = "unsupported_platform";
+        result.reason = "unsupported_wsl2";
+        result.package_status = "unavailable";
+        result.package_status_reason = result.reason;
+        result.package_status_detail =
+            "WSL2 uses the Windows WDDM driver; native Linux NVAPI library is not applicable";
+        result.probe_state = "unsupported";
+        result.probe_reason = "wsl2_wddm_not_native_linux";
+        result.detail = "WSL2 is not native Linux; no Linux thermal library is installed or resolved";
+        return result;
+    }
+#endif
     auto inspection = inspect_system_library();
     result.system_library_available = inspection.present && inspection.trusted;
     result.system_library_reason = inspection.reason;
@@ -4973,6 +4987,12 @@ PackageResolution resolve_standalone_package(
         result.detail = "lightweight package resolution is supported on Linux only";
         return result;
     }
+    if (context.driver_stack == "wsl2") {
+        result.state = "unavailable";
+        result.reason = "unsupported_wsl2";
+        result.detail = "WSL2 uses the Windows WDDM driver; native Linux NVAPI packages are not applicable";
+        return result;
+    }
     if (context.driver_stack == "community_nvdriver") {
         result.state = "unavailable";
         result.reason = "unsupported_community_driver";
@@ -5342,6 +5362,11 @@ InstallResult install_verified_package(const InstallRequest& request) {
         !valid_architecture(request.architecture)) {
         result.reason = "invalid_driver_or_architecture";
         result.detail = "driver version and host architecture must be explicit";
+        return result;
+    }
+    if (request.driver_stack == "wsl2") {
+        result.reason = "unsupported_wsl2";
+        result.detail = "WSL2 uses the Windows WDDM driver; native Linux NVAPI package is not applicable";
         return result;
     }
     if (request.driver_stack == "community_nvdriver") {
@@ -5761,6 +5786,11 @@ InstallResult install_online(const Context& context,
         result.state = "unsupported_platform";
         result.reason = "installer_supported_on_linux_only";
         result.detail = "advanced thermal installer extraction is supported on Linux only";
+        return result;
+    }
+    if (context.driver_stack == "wsl2") {
+        result.reason = "unsupported_wsl2";
+        result.detail = "WSL2 uses the Windows WDDM driver; native Linux NVAPI package is not applicable";
         return result;
     }
     if (context.driver_stack == "community_nvdriver") {

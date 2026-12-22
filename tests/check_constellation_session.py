@@ -405,6 +405,73 @@ with tempfile.TemporaryDirectory(prefix="tst-constellation-session-") as tempora
     journal_text = journals[0].read_text()
     check(journal_text.count("guardian_pause") >= 2 and id_a in journal_text and id_b in journal_text,
           "Guardian journal did not record per-device pauses")
+    check(journal_text.count("vram_protection") >= 2 and
+          '"state":"unavailable"' in journal_text,
+          "Guardian journal did not record per-device VRAM protection states")
+
+    # Live Observatory API must expose per-device VRAM protection attribution
+    # and an accurate aggregate state instead of a permanent checking state.
+    vram_state = root / "state-guardian-vram"
+    vram_state.mkdir(parents=True, exist_ok=True)
+    probe_socket = socket.socket()
+    probe_socket.bind(("127.0.0.1", 0))
+    vram_monitor_port = probe_socket.getsockname()[1]
+    probe_socket.close()
+    vram_result = root / "result-guardian-vram.json"
+    with LoopbackPool() as pool:
+        env = dict(base_env)
+        env["TST_CONSTELLATION_TEST_MONITOR_PORT"] = str(vram_monitor_port)
+        env["TST_CONSTELLATION_TEST_DURATION_MS"] = "3000"
+        process = subprocess.Popen(
+            [runner, mock_worker, str(fixture), str(pool.port), str(vram_state),
+             str(vram_result), "guardian", str(second_fixture)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        vram_telemetry = None
+        deadline = time.time() + 6
+        while time.time() < deadline and process.poll() is None:
+            try:
+                connection = http.client.HTTPConnection("127.0.0.1", vram_monitor_port, timeout=0.5)
+                connection.request("GET", "/v1/telemetry",
+                                   headers={"Host": f"127.0.0.1:{vram_monitor_port}"})
+                response = connection.getresponse()
+                if response.status == 200:
+                    document = json.loads(response.read().decode())
+                    devices = ((document.get("worker") or {}).get("devices") or [])
+                    root_vram = ((document.get("guardian") or {}).get("vram_protection") or {})
+                    if (len(devices) == 2 and
+                            all((d.get("vram_protection") or {}).get("state") not in (None, "checking")
+                                for d in devices) and
+                            root_vram.get("state") not in (None, "checking")):
+                        vram_telemetry = document
+                        connection.close()
+                        break
+                connection.close()
+            except Exception:
+                pass
+            time.sleep(0.1)
+        vram_rc = process.wait(timeout=10)
+        vram_stderr = process.stderr.read()
+    check(vram_rc == 3, f"guardian-vram: runner rc={vram_rc} stderr={vram_stderr}")
+    check(vram_telemetry is not None, "guardian-vram: per-device VRAM protection status never appeared")
+    root_vram = ((vram_telemetry.get("guardian") or {}).get("vram_protection") or {})
+    check(root_vram.get("state") == "unavailable" and
+          root_vram.get("reason") == "runtime_unavailable",
+          f"guardian-vram: aggregate VRAM state wrong: {root_vram}")
+    entries = root_vram.get("devices") or []
+    check(len(entries) == 2 and
+          {entry.get("uuid") for entry in entries} == {
+              "GPU-47505501-0000-0000-0000-000000000000",
+              "GPU-47505502-0000-0000-0000-000000000000"} and
+          {entry.get("pci") for entry in entries} == {"0000:01:00.0", "0000:02:00.0"} and
+          all(entry.get("state") == "unavailable" and
+              entry.get("reason") == "runtime_unavailable" for entry in entries),
+          f"guardian-vram: aggregate device attribution wrong: {entries}")
+    devices = (vram_telemetry.get("worker") or {}).get("devices") or []
+    check(len(devices) == 2 and all(
+        (device.get("vram_protection") or {}).get("state") == "unavailable" and
+        (device.get("vram_protection") or {}).get("reason") == "runtime_unavailable" and
+        device.get("pci") and device.get("uuid") for device in devices),
+        f"guardian-vram: per-device VRAM protection missing: {devices}")
 
     # Pool disconnect followed by Guardian pause, then reconnect: the pool
     # authority release must not resume a device still restricted by Guardian.

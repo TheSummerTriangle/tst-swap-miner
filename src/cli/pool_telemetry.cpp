@@ -1637,9 +1637,9 @@ struct BoardMonitor::Impl {
     std::jthread sampler;
 
     Impl(std::string pci, bool thermal_only, std::chrono::milliseconds interval,
-         bool advanced_thermal)
+         bool advanced_thermal, std::string driver_stack)
         : sampler([state = state, active = active, pci = std::move(pci), thermal_only, interval,
-                   advanced_thermal](std::stop_token stop) {
+                   advanced_thermal, driver_stack = std::move(driver_stack)](std::stop_token stop) {
             NvmlApi& api = runtime();
             if (!ensure_initialized(api)) {
                 BoardSample unavailable;
@@ -1666,6 +1666,7 @@ struct BoardMonitor::Impl {
                     options.enabled = true;
                     options.pci = pci;
                     options.driver_version = api.driver_version;
+                    options.driver_stack = driver_stack;
                     advanced_provider = std::make_unique<aurel::AurelThermalProvider>(
                         std::move(options));
                 } catch (const std::exception&) {
@@ -1878,8 +1879,10 @@ struct BoardMonitor::Impl {
 };
 
 BoardMonitor::BoardMonitor(const std::string& pci, bool thermal_only,
-                           std::chrono::milliseconds interval, bool advanced_thermal)
-    : impl_(std::make_unique<Impl>(pci, thermal_only, interval, advanced_thermal)) {}
+                           std::chrono::milliseconds interval, bool advanced_thermal,
+                           std::string driver_stack)
+    : impl_(std::make_unique<Impl>(pci, thermal_only, interval, advanced_thermal,
+                                   std::move(driver_stack))) {}
 BoardMonitor::~BoardMonitor() = default;
 BoardSample BoardMonitor::read() const {
     std::lock_guard lock(impl_->state->mutex);
@@ -1889,7 +1892,7 @@ void BoardMonitor::set_active(bool active) {
     impl_->active->store(active);
 }
 
-GuardianThermalCoverage probe_guardian_thermal(std::string pci) {
+GuardianThermalCoverage probe_guardian_thermal(std::string pci, std::string driver_stack) {
     if (pci.empty()) return {};
     // Guardian accepts both four- and eight-digit PCI domains.
     if (pci.size() == 16 && pci.starts_with("0000")) pci.erase(0, 4);
@@ -1915,15 +1918,25 @@ GuardianThermalCoverage probe_guardian_thermal(std::string pci) {
     options.enabled = true;
     options.pci = pci;
     options.driver_version = api.driver_version;
+    options.driver_stack = std::move(driver_stack);
     const auto advanced = aurel::probe_aurel_thermal(options);
-    const bool junction_reliable = advanced.memory_junction.valid &&
-        advanced.memory_junction.qualification.starts_with("reference_physically_correlated") &&
+    const bool junction_reliable = advanced.state == "available" &&
+        advanced.qualification == "reference_physically_correlated" &&
+        aurel::is_authoritative_memory_junction(advanced.memory_junction,
+                                                advanced.driver_compatibility) &&
         std::isfinite(advanced.memory_junction.celsius) &&
         advanced.memory_junction.celsius >= -30.0 && advanced.memory_junction.celsius <= 160.0;
     result.memory_junction = junction_reliable;
-    result.memory_junction_reason = junction_reliable
-        ? advanced.memory_junction.qualification
-        : (advanced.memory_junction.reason.empty() ? advanced.reason : advanced.memory_junction.reason);
+    if (junction_reliable) {
+        result.memory_junction_reason = advanced.memory_junction.qualification;
+    } else if (advanced.memory_junction.valid && advanced.memory_junction.display_only) {
+        result.memory_junction_reason = advanced.memory_junction.qualification.empty()
+            ? "memory_junction_display_only" : advanced.memory_junction.qualification;
+    } else if (!advanced.memory_junction.reason.empty()) {
+        result.memory_junction_reason = advanced.memory_junction.reason;
+    } else {
+        result.memory_junction_reason = advanced.reason;
+    }
     return result;
 }
 

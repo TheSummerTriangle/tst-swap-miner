@@ -255,6 +255,7 @@ struct GuardianState {
     tst::supervisor::Action action = tst::supervisor::Action::run;
     std::string reason;
     std::string state = "armed";
+    std::string last_vram_key;
     bool initialised = false;
     std::uint64_t last_graphs = 0;
     Clock::time_point last_floor_check{};
@@ -437,6 +438,10 @@ Result run(Options options, std::stop_token external_stop) {
         device.state = "active";
         device.uuid = record.uuid;
         device.guardian_state = options.guardian_requested ? "armed" : "disabled";
+        device.vram_protection_state = options.guardian_requested ? "checking" : "disabled";
+        device.vram_protection_mode = "auto";
+        device.vram_protection_reason = options.guardian_requested
+            ? "waiting_for_telemetry" : "guardian_disabled";
         device_identities.push_back(device);
         device_base[device.id] = device;
     }
@@ -636,11 +641,23 @@ Result run(Options options, std::stop_token external_stop) {
         std::string state = "idle";
         std::string guardian_state = "disabled";
         std::string guardian_reason;
+        std::string vram_state = "disabled";
+        std::string vram_mode = "auto";
+        unsigned vram_limit_c = 0;
+        std::string vram_sensor;
+        std::string vram_qualification;
+        std::string vram_reason = "guardian_disabled";
     };
     std::map<std::string, RuntimeDeviceState> runtime_states;
-    for (const auto& record : records)
-        runtime_states[record.id] = {record.id, "idle",
-            options.guardian_requested ? "armed" : "disabled", {}};
+    for (const auto& record : records) {
+        RuntimeDeviceState runtime_state;
+        runtime_state.id = record.id;
+        runtime_state.guardian_state = options.guardian_requested ? "armed" : "disabled";
+        runtime_state.vram_state = options.guardian_requested ? "checking" : "disabled";
+        runtime_state.vram_reason = options.guardian_requested
+            ? "waiting_for_telemetry" : "guardian_disabled";
+        runtime_states[record.id] = std::move(runtime_state);
+    }
 
     std::optional<stratum::PoolJob> active_job;
     std::string active_header;
@@ -693,6 +710,12 @@ Result run(Options options, std::stop_token external_stop) {
                 device.attempt = row.attempt;
                 device.guardian_state = it->second.guardian_state;
                 device.guardian_reason = it->second.guardian_reason;
+                device.vram_protection_state = it->second.vram_state;
+                device.vram_protection_mode = it->second.vram_mode;
+                device.vram_protection_limit_c = it->second.vram_limit_c;
+                device.vram_protection_sensor = it->second.vram_sensor;
+                device.vram_protection_qualification = it->second.vram_qualification;
+                device.vram_protection_reason = it->second.vram_reason;
                 feed->update_device(device);
             }
             observatory::Feed::DeviceProgress progress;
@@ -779,6 +802,40 @@ Result run(Options options, std::stop_token external_stop) {
         for (auto& guardian_state : guardians) {
             auto sample = guardian_state->monitor->read();
             auto gate = guardian_state->gate->check(sample, now);
+            const auto& vram = guardian_state->gate->vram_protection();
+            const auto vram_key = vram.state + "|" + vram.mode + "|" +
+                std::to_string(vram.limit_c) + "|" + vram.sensor + "|" +
+                vram.qualification + "|" + vram.reason;
+            if (vram.state != "checking" &&
+                (guardian_state->last_vram_key.empty() ||
+                 vram_key != guardian_state->last_vram_key)) {
+                guardian_state->last_vram_key = vram_key;
+                auto frame = std::string("{\"event\":\"guardian\",\"action\":\"vram_protection\"");
+                frame += ",\"device_id\":\"" + json_escape(guardian_state->device_id) + "\"";
+                if (auto base = device_base.find(guardian_state->device_id);
+                    base != device_base.end()) {
+                    frame += ",\"pci\":\"" + json_escape(base->second.pci) + "\"";
+                    frame += ",\"uuid\":\"" + json_escape(base->second.uuid) + "\"";
+                }
+                frame += ",\"state\":\"" + json_escape(vram.state) + "\"";
+                frame += ",\"mode\":\"" + json_escape(vram.mode) + "\"";
+                frame += ",\"limit_c\":" + std::to_string(vram.limit_c);
+                frame += ",\"sensor\":\"" + json_escape(vram.sensor) + "\"";
+                frame += ",\"qualification\":\"" + json_escape(vram.qualification) + "\"";
+                frame += ",\"reason\":\"" + json_escape(vram.reason) + "\"}";
+                if (display) display->event(frame);
+                store->event(frame);
+                append_journal(journal_path, frame);
+            }
+            auto runtime_it = runtime_states.find(guardian_state->device_id);
+            if (runtime_it != runtime_states.end()) {
+                runtime_it->second.vram_state = vram.state;
+                runtime_it->second.vram_mode = vram.mode;
+                runtime_it->second.vram_limit_c = vram.limit_c;
+                runtime_it->second.vram_sensor = vram.sensor;
+                runtime_it->second.vram_qualification = vram.qualification;
+                runtime_it->second.vram_reason = vram.reason;
+            }
             // Independent per-GPU graph-rate floor, evaluated over bounded
             // active windows only. Intentional pauses, quarantine, job waits
             // and watchdog recovery must never look like a performance fault.
