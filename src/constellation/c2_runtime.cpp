@@ -363,10 +363,28 @@ struct RuntimeSupervisor::Impl {
             break;
         }
         case IpcKind::heartbeat: {
-            if (!w.handshake_complete || msg.device_id != w.device_id ||
-                msg.worker_token != w.worker_token || msg.epoch != c1.epoch() ||
-                msg.attempt != w.attempt) {
-                emit("heartbeat_stale_rejected:" + w.device_id);
+            if (!w.handshake_complete) {
+                emit("heartbeat_stale_rejected:" + w.device_id + ":handshake");
+                return false;
+            }
+            if (msg.device_id != w.device_id) {
+                emit("heartbeat_stale_rejected:" + w.device_id + ":identity");
+                return false;
+            }
+            if (msg.worker_token != w.worker_token) {
+                emit("heartbeat_stale_rejected:" + w.device_id + ":token");
+                return false;
+            }
+            if (msg.attempt != w.attempt) {
+                emit("heartbeat_stale_rejected:" + w.device_id + ":attempt");
+                return false;
+            }
+            if (msg.epoch != c1.epoch()) {
+                if (msg.epoch < c1.epoch()) {
+                    emit("heartbeat_late_epoch_ignored:" + w.device_id);
+                } else {
+                    emit("heartbeat_stale_rejected:" + w.device_id + ":epoch");
+                }
                 return false;
             }
             if (!c1.execution_permitted(w.device_id)) {
@@ -401,7 +419,6 @@ struct RuntimeSupervisor::Impl {
             break;
         }
         case IpcKind::candidate: {
-            if (!w.handshake_complete) return false;
             Candidate cand;
             cand.device_id = w.device_id;
             cand.header_hash = msg.header_hash;
@@ -410,19 +427,45 @@ struct RuntimeSupervisor::Impl {
             cand.attempt = msg.attempt;
             cand.nonce = msg.nonce;
 
+            if (!w.handshake_complete) {
+                emit("candidate_stale_rejected:" + w.device_id + ":handshake");
+                if (on_rejected) on_rejected(cand, CandidateStatus::invalid_identity, "handshake_incomplete");
+                return false;
+            }
             if (!msg.device_id.empty() && msg.device_id != w.device_id) {
                 emit("candidate_spoof_rejected:" + w.device_id + ":claimed=" + msg.device_id);
                 if (on_rejected) on_rejected(cand, CandidateStatus::invalid_identity, "spoofed_device_id");
                 return false;
             }
             if (msg.worker_token != w.worker_token) {
-                emit("candidate_stale_rejected:" + w.device_id);
+                emit("candidate_stale_rejected:" + w.device_id + ":token");
                 if (on_rejected) on_rejected(cand, CandidateStatus::invalid_identity, "stale_worker_token");
                 return false;
             }
             if (cand.nonce > std::numeric_limits<std::uint32_t>::max()) {
                 emit("candidate_nonce_range_rejected:" + w.device_id);
                 if (on_rejected) on_rejected(cand, CandidateStatus::out_of_class, "nonce_exceeds_u32");
+                return false;
+            }
+            if (cand.epoch != c1.epoch()) {
+                const auto reason = cand.epoch < c1.epoch() ? "late_epoch" : "epoch_mismatch";
+                emit("candidate_stale_rejected:" + w.device_id + ":" + reason);
+                if (on_rejected) on_rejected(cand, CandidateStatus::stale, reason);
+                return false;
+            }
+            if (cand.header_hash != c1.header()) {
+                emit("candidate_stale_rejected:" + w.device_id + ":stale_header");
+                if (on_rejected) on_rejected(cand, CandidateStatus::stale, "stale_header");
+                return false;
+            }
+            if (cand.job_generation != c1.epoch()) {
+                emit("candidate_stale_rejected:" + w.device_id + ":stale_job_generation");
+                if (on_rejected) on_rejected(cand, CandidateStatus::stale, "stale_job_generation");
+                return false;
+            }
+            if (cand.attempt != w.attempt) {
+                emit("candidate_stale_rejected:" + w.device_id + ":stale_attempt");
+                if (on_rejected) on_rejected(cand, CandidateStatus::stale, "stale_attempt");
                 return false;
             }
             if (!config.verify_proofs && !config.allow_unverified_mock) {
