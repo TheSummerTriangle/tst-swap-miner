@@ -1210,6 +1210,34 @@ int main(int argc, char** argv) {
             display.event(R"({"event":"share_result","id":"2","outcome":"rejected","submit_ms":1})");
         });
         check(rejected.find("REJECT") != std::string::npos, "rejected shares remain visible");
+        // AUDIT-002 R-4: an expected late-epoch candidate is one informational
+        // line (no WATCH duplicate, no red REJECT); genuine candidate
+        // rejections stay red and are also reported once.
+        const auto late_candidate = capture([&] {
+            Display display(options(), Startup{}, true);
+            display.event(R"({"event":"constellation","action":"worker","detail":"candidate_stale_rejected:cuda:GPU-a:late_epoch"})");
+            display.event(R"({"event":"constellation","action":"candidate_rejected","detail":"late_epoch","device_id":"cuda:GPU-a"})");
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        });
+        check(late_candidate.find("Late candidate discarded") != std::string::npos &&
+              late_candidate.find("cuda:GPU-a") != std::string::npos &&
+              late_candidate.find("REJECT") == std::string::npos &&
+              late_candidate.find("WATCH") == std::string::npos,
+              "expected late-epoch candidate was rendered as an alarm or duplicated");
+        const auto genuine_candidate = capture([&] {
+            Display display(options(), Startup{}, true);
+            display.event(R"({"event":"constellation","action":"worker","detail":"candidate_spoof_rejected:cuda:GPU-a:claimed=gpu-x"})");
+            display.event(R"({"event":"constellation","action":"candidate_rejected","detail":"spoofed_device_id","device_id":"cuda:GPU-a"})");
+            display.event(R"({"event":"constellation","action":"worker","detail":"heartbeat_stale_rejected:cuda:GPU-a:token"})");
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        });
+        check(genuine_candidate.find("REJECT") != std::string::npos &&
+              genuine_candidate.find("spoofed_device_id") != std::string::npos &&
+              genuine_candidate.find("claimed=gpu-x") == std::string::npos,
+              "genuine candidate rejection missing or duplicated as a WATCH line");
+        check(genuine_candidate.find("WATCH") != std::string::npos &&
+              genuine_candidate.find("heartbeat_stale_rejected") != std::string::npos,
+              "genuine heartbeat identity failure no longer surfaces as a WATCH line");
         const auto auto_armed_only = capture([&] {
             Display display(options(), Startup{}, true);
             display.event(R"({"event":"guardian","action":"vram_protection","state":"armed","mode":"auto","limit_c":95,"sensor":"nvapi:GetThermalSensors[ch9]","qualification":"reference_physically_correlated","reason":"auto_armed"})");

@@ -37,7 +37,7 @@ spec = importlib.util.spec_from_file_location("verify_release_features", verifie
 verifier = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(verifier)
 
-MANDATORY = {"MINER-REL-003", "MINER-THERMAL-001R1"}
+MANDATORY = {"MINER-REL-003", "MINER-REL-004R1", "MINER-THERMAL-001R1"}
 check(MANDATORY <= set(verifier.FIX_MARKERS),
       f"mandatory corrections missing from verifier: {sorted(MANDATORY - set(verifier.FIX_MARKERS))}")
 for fix, markers in verifier.FIX_MARKERS.items():

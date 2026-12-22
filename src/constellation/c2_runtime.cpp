@@ -375,16 +375,20 @@ struct RuntimeSupervisor::Impl {
                 emit("heartbeat_stale_rejected:" + w.device_id + ":token");
                 return false;
             }
-            if (msg.attempt != w.attempt) {
-                emit("heartbeat_stale_rejected:" + w.device_id + ":attempt");
+            // Expected late telemetry: identity and token are process-bound and
+            // already verified, and every new epoch restarts assignments at
+            // attempt 0, so a previous-epoch heartbeat legitimately carries the
+            // previous epoch's attempt. Classify it before the attempt check.
+            if (msg.epoch < c1.epoch()) {
+                emit("heartbeat_late_epoch_ignored:" + w.device_id);
                 return false;
             }
-            if (msg.epoch != c1.epoch()) {
-                if (msg.epoch < c1.epoch()) {
-                    emit("heartbeat_late_epoch_ignored:" + w.device_id);
-                } else {
-                    emit("heartbeat_stale_rejected:" + w.device_id + ":epoch");
-                }
+            if (msg.epoch > c1.epoch()) {
+                emit("heartbeat_stale_rejected:" + w.device_id + ":epoch");
+                return false;
+            }
+            if (msg.attempt != w.attempt) {
+                emit("heartbeat_stale_rejected:" + w.device_id + ":attempt");
                 return false;
             }
             if (!c1.execution_permitted(w.device_id)) {

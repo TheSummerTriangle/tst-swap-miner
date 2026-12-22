@@ -2822,6 +2822,72 @@ void test_graph_counters_identity_and_spawn_failure(
     }
 }
 
+// AUDIT-002 R-2: after a watchdog restart (attempt 1) the next epoch restarts
+// assignments at attempt 0. Late heartbeats from the previous epoch carry the
+// old attempt and must be classified as expected late telemetry, never as a
+// genuine attempt mismatch, while liveness/progress semantics are unchanged.
+void test_late_heartbeat_after_restart_c2(const std::string& mock_worker,
+                                          const std::string& fixture_path,
+                                          const std::filesystem::path& tmp_dir) {
+    const auto pre1 = load_fixture_pre_pow(fixture_path);
+    auto pre2 = pre1;
+    pre2[0] ^= 0x77;
+    auto d = make_template("gpu-rst", "0000:09:00.0");
+    d.uuid = "GPU-rst";
+    RuntimeConfig cfg;
+    cfg.ownership.class_capacity = 4;
+    cfg.worker_executable = mock_worker;
+    cfg.worker_base_args = {"--mode", "previous-epoch-candidate", "--proof-file", fixture_path};
+    cfg.verify_proofs = true;
+    cfg.state_path = tmp_dir / "late_heartbeat_after_restart.state";
+    cfg.heartbeat_timeout_ms = 5000;
+    cfg.progress_timeout_ms = 5000;
+    RuntimeSupervisor rt(cfg);
+    std::vector<std::string> events;
+    std::vector<std::pair<CandidateStatus, std::string>> rejections;
+    int accepted = 0;
+    rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+    rt.on_accepted([&](const AcceptedProof&) { ++accepted; });
+    rt.on_rejected([&](const Candidate&, CandidateStatus status, std::string_view reason) {
+        rejections.emplace_back(status, std::string(reason));
+    });
+    check(rt.admit_device(d) == AddStatus::added, "restart-late admit");
+    check(rt.start_epoch(pre_pow_header_hash(pre1), pre1) == BeginStatus::started,
+          "restart-late epoch 1");
+    poll_until(rt, [&] {
+        const auto st = rt.worker_status("gpu-rst");
+        return st && st->handshake_complete;
+    });
+    check(rt.request_restart("gpu-rst", Authority::watchdog, "test") == RestartStatus::accepted,
+          "restart-late restart request rejected");
+    poll_until(rt, [&] {
+        const auto st = rt.worker_status("gpu-rst");
+        return st && st->attempt == 1 && st->handshake_complete && st->process_running;
+    }, 3000);
+    check(rt.worker_status("gpu-rst") && rt.worker_status("gpu-rst")->attempt == 1,
+          "restart-late worker did not reach attempt 1");
+    check(rt.start_epoch(pre_pow_header_hash(pre2), pre2) == BeginStatus::started,
+          "restart-late epoch 2");
+    poll_until(rt, [&] {
+        return !rejections.empty() && contains_event(events, "heartbeat_late_epoch_ignored:gpu-rst");
+    }, 3000);
+    check(rt.worker_status("gpu-rst") && rt.worker_status("gpu-rst")->attempt == 0,
+          "new epoch did not restart the assignment at attempt 0");
+    check(contains_event(events, "heartbeat_late_epoch_ignored:gpu-rst"),
+          "late heartbeat after restart was not classified as expected late telemetry");
+    check(!contains_event(events, "heartbeat_stale_rejected:gpu-rst:attempt"),
+          "late heartbeat after restart was misreported as a genuine attempt mismatch");
+    bool late = false;
+    for (const auto& [status, reason] : rejections)
+        if (reason == "late_epoch" && status == CandidateStatus::stale) late = true;
+    check(late, "previous-epoch candidate after restart was not classified late_epoch");
+    check(accepted == 0, "previous-epoch candidate after restart was accepted");
+    check(!contains_event(events, "worker_liveness_timeout") &&
+          !contains_event(events, "worker_progress_timeout"),
+          "late telemetry after restart triggered a watchdog timeout");
+    rt.shutdown();
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc >= 2 && std::string_view(argv[1]) == "--crash-supervisor-helper") {
@@ -2864,6 +2930,7 @@ int main(int argc, char** argv) {
     test_composable_restriction_authorities_c2(mock_worker, tmp_dir);
     test_heartbeat_and_progress_separation_c2(mock_worker, tmp_dir);
     test_late_epoch_and_rapid_transitions_c2(mock_worker, fixture, tmp_dir);
+    test_late_heartbeat_after_restart_c2(mock_worker, fixture, tmp_dir);
     test_stale_candidate_fields_before_verification_c2(mock_worker, fixture, tmp_dir);
     test_heartbeat_mismatch_and_late_progress_c2(mock_worker, tmp_dir);
     test_restart_restriction_lifecycle_c2(mock_worker, tmp_dir);

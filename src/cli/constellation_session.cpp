@@ -1056,6 +1056,10 @@ Result run(Options options, std::stop_token external_stop) {
                         if (generation != last_job_generation) {
                             apply_job(*protocol.current());
                             last_job_generation = generation;
+                            // Best-effort: promptly process worker IPC queued
+                            // across the transition. Stale-work rejection does
+                            // not depend on it; the runtime compares epoch,
+                            // header, generation and attempt per message.
                             runtime->poll_once();
                         }
                     } else {

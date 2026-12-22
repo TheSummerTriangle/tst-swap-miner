@@ -417,8 +417,8 @@
         },
         {
           "path": "src/cli/constellation_session.cpp",
-          "sha256": "b1c2d7cf800f027ac76baac762eafb910bcab5726d04ae3071b86c87b5c56d70",
-          "bytes": 56508,
+          "sha256": "d5120d33a8675712d795a22f30456aa8d2d62afe40cf3ab4cbd6cbc01ab381b8",
+          "bytes": 56819,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/cli/constellation_session.cpp"
         },
@@ -445,8 +445,8 @@
         },
         {
           "path": "src/constellation/c2_runtime.cpp",
-          "sha256": "a188b9b8f35b495d9ae39398c0e9427060a3eadda6334c46236c48b2bda6cc8e",
-          "bytes": 49911,
+          "sha256": "cc88c988abc3cf23e1dc248ee95c3bf78f25b16c7dd9258f52420bacc4879b94",
+          "bytes": 50217,
           "license": "GPL-3.0-or-later",
           "repo_path": "src/constellation/c2_runtime.cpp"
         },
@@ -480,8 +480,8 @@
         },
         {
           "path": "tests/constellation_c2_tests.cpp",
-          "sha256": "cfa78105c823842e5d1c8cc4254e9fc1ab85ffbed094fe7ac5e80aa0158ad7cb",
-          "bytes": 139965,
+          "sha256": "65c07062827e55982c95b90b7f0f350d8a8881f9ec7610641e728f91121cdf1e",
+          "bytes": 143672,
           "license": "GPL-3.0-or-later",
           "repo_path": "tests/constellation_c2_tests.cpp"
         },
@@ -641,8 +641,8 @@
         },
         {
           "path": "tools/verify-release-features.py",
-          "sha256": "15f70e7a05bb251271a1e2a2cf5bf76dde86b80b13d6d9a8b36c5d4909d2a5a2",
-          "bytes": 5254,
+          "sha256": "80f13a7dafa1fab62750d1cc87083e5f5c0ddd2cf63c5a8b992f9a437495ee8d",
+          "bytes": 5480,
           "license": "GPL-3.0-or-later",
           "repo_path": "tools/verify-release-features.py"
         }
