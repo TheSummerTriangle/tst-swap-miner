@@ -15,8 +15,7 @@ This is a best-effort volunteer project; there is no bug bounty or response SLA.
 
 ## Scope and safety
 
-No public release has been published yet; reports apply to `main` and the next
-package. Areas of interest include proof verification, pool protocol handling,
+Reports apply to the current Early Access release and to `main`. Areas of interest include proof verification, pool protocol handling,
 thermal protection and Guardian, local monitoring and Observatory, package and
 update integrity, and credential handling.
 

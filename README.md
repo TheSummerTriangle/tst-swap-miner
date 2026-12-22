@@ -34,6 +34,9 @@
 
 Extract the package, open a terminal in its folder and run setup. Enter your [MicroPool](#tst-swap-micropool) address and a login, then choose **Save and start mining**.
 
+> **No pool yet?** The miner needs a pool to mine to. To mine solo, run TST Swap MicroPool, which in turn needs **your own synchronized Swap node** and about 49 GB of SSD space for its blockchain.
+> Start with [Set up your Swap node](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/NODE-SETUP.md).
+
 **Linux**
 
 ```sh
@@ -94,7 +97,7 @@ Ten GPUs at stock settings, every graph checked against a golden reference. Nine
 
 `g/s` is completed graphs per second, counting current-job work only (drivers 621.01 Windows, 620.70.10 Linux; Linux averaged 342 W).
 These are separate sessions, not a head-to-head, and **TST makes no comparison with other miners**. They describe the original release packages; the newest setup and console work has not had a full benchmark campaign.
-Method: [development status](docs/DEVELOPMENT-STATUS.md#hardware-and-performance), [benchmark methodology](docs/BENCHMARKS.md#measurement-protocol).
+Method: [live mining results](docs/BENCHMARKS.md#live-mining-results), [benchmark methodology](docs/BENCHMARKS.md#measurement-protocol).
 
 ## Hardware
 
@@ -110,9 +113,9 @@ Memory, drivers and admission: [Hardware guide](docs/HARDWARE.md).
 ## TST Swap MicroPool
 
 The companion personal pool: native C++ for Linux and Windows, zero developer fee, a durable block ledger and the same Mocha console.
-It takes work from your own Swap node, so you mine solo with no public pool in between. Early Access, and its protocol is plain TCP: keep it on a network you control.
+It takes work from your own Swap node, so you mine solo with no public pool in between. The node must be running and fully synchronized first. Early Access, and its protocol is plain TCP: keep it on a network you control.
 
-[Download MicroPool](https://github.com/TheSummerTriangle/tst-swap-micropool#download) · [Mainnet deployment guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/MAINNET-DEPLOYMENT.md) · [How the two connect](docs/MICROPOOL.md)
+[Download MicroPool](https://github.com/TheSummerTriangle/tst-swap-micropool#download) · [Set up your Swap node](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/NODE-SETUP.md) · [Mainnet deployment guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/MAINNET-DEPLOYMENT.md) · [How the two connect](docs/MICROPOOL.md)
 
 ## Documentation
 

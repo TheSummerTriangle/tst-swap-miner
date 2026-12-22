@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# DIST-001 license and corresponding-source audit
+# License and corresponding-source audit
 
 This audit covers every executable and payload in the Linux and Windows release
 packages and the complete corresponding-source archive recipe. It is an
@@ -74,7 +74,7 @@ The corresponding-source recipe was checked against every distributed binary:
   archive at release time. Do not redistribute a binary package without
   publishing that archive (or an equivalent complete source offer) alongside it.
 
-## DIST-001B source-archive export boundary
+## Source-archive export boundary
 
 The sanitized public corresponding-source export preserves every source file,
 build recipe, patch and license/notice text required for corresponding source.

@@ -76,7 +76,7 @@ Statuses: **Sustained pass** is a continuous run of about ten minutes at stock s
 - **Stock settings.** Factory clocks, power limit and fan control. No tuning, no overclock, no changes to hardware protections. A 90 C software stop was added on top of the card's own limits.
 - **Correct before fast.** Every graph is compared with a pinned golden reference and every proof is checked with the independent Swap verifier. Runs with any mismatch or fallback would not appear here; all rows above show none.
 - **Energy.** One-second GPU board power samples, integrated over the same windows as the graph counts.
-- **Where the receipts are.** Each row traces to a GPU-QUAL-001 receipt (GPU-QUAL-002 for the RTX 3060) in the research repository (run identifiers are in [`results.csv`](benchmarks/results.csv); see [provenance](PROVENANCE.md)). The full measurement protocol is below.
+- **Where the receipts are.** Each row traces to a GPU-QUAL-001 receipt (GPU-QUAL-002 for the RTX 3060) in TST's research archive, which is not public (run identifiers are in [`results.csv`](benchmarks/results.csv); see [provenance](PROVENANCE.md)). The full measurement protocol is below.
 - **No comparison with other miners.** TST makes none.
 
 ## Adding a result

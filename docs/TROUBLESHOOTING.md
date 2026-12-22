@@ -22,6 +22,8 @@ Add `--diagnostics-export PATH` to save it as a JSON file you can share.
 | Symptom | What to try |
 |---|---|
 | The pool connects but you see no shares | Check the pool address, and that your wallet or login is in the format your pool expects. Shares are found at random, so give it a few minutes. |
+| The miner connects to your own MicroPool but gets no work | The pool's Swap node is probably still synchronizing or not running. Check the node panel (`N`) in the pool's console. See [Set up your Swap node](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/NODE-SETUP.md#common-mistakes). |
+| The miner cannot reach your own MicroPool | A pool listens on `127.0.0.1` by default. For a miner on another computer, the pool must be set to listen on your private network address, and a firewall must allow the port from your own network. See [Connect TST Swap Miner](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/NODE-SETUP.md#5-connect-tst-swap-miner). |
 | Shares are rejected | Read the reason on the console's `REJECT` line. If every share is rejected, check your pool address and login. |
 | Mining stops and restarts | The miner attempts bounded solver reinitialization after a crash or sustained degradation (including persistent retries), then stops safely and says why (`solver_recovery_failed` if recovery is exhausted). The reason is in the console and, with Guardian on, in its diagnostics journal. |
 | The rate is lower than you expected | The qualified RTX 3080 12 GB reaches about 15.4 to 15.6 g/s. Other cards have no measured figure. Heat, a power limit or a busy GPU lower it, and the GPU panel (`G`) shows throttling. |

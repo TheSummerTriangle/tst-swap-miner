@@ -14,7 +14,7 @@ Back to the [project README](../README.md).
 | [Hardware](HARDWARE.md) | Supported GPUs, memory and drivers |
 | [Thermal protection](THERMAL-PROTECTION.md) | What Guardian does and how to set it up |
 | [Troubleshooting](TROUBLESHOOTING.md) | Common problems and what to try |
-| [MicroPool](MICROPOOL.md) | Mining to your own personal pool |
+| [MicroPool](MICROPOOL.md) | Mining to your own personal pool, and the Swap node it needs |
 | [Console guide](CONSOLE.md) | Reading the console and using its keyboard controls |
 | [Privacy audit](PRIVACY-AUDIT.md) | What the miner stores, sends and logs |
 | [Getting started](GETTING-STARTED.md) | The three pages to read first, in order |
@@ -37,7 +37,7 @@ For people running the miner day to day, on one or several machines.
 | [Observatory](OBSERVATORY.md), [Observatory 2.0](OBSERVATORY-2.md), [API](OBSERVATORY-API.md) | Optional local monitoring API and web dashboard (loopback only) |
 | [Coordinator contract](COORDINATOR-CONTRACT.md) | Read-only integration with the TST GPU Control Center |
 | [Standalone audit](STANDALONE.md) | Runtime dependencies, writable state, package contents |
-| [Stratum](STRATUM.md), [MicroPool and node](MICROPOOL-NODE.md) | Pool protocol behaviour and local node interfaces |
+| [Stratum](STRATUM.md), [Node status in the miner](MICROPOOL-NODE.md) | Pool protocol behaviour and the optional read-only node panel |
 | [Constellation C1](CONSTELLATION-C1.md), [C2](CONSTELLATION-C2.md), [C3](CONSTELLATION-C3.md), [C4](CONSTELLATION-C4.md) | Multi-GPU supervision (not qualified for production multi-GPU mining) |
 
 ## Build and extend
@@ -63,7 +63,7 @@ Records of what was tested and when, kept as written. They describe the build at
 | Document | What it covers |
 |---|---|
 | [Benchmarks](BENCHMARKS.md) | Graph rate and energy efficiency by GPU, with charts, status of each card and how they were measured |
-| [Development status](DEVELOPMENT-STATUS.md) | The engineering checkpoint and the measurement tables behind the README figures |
+| [Development status (archived)](DEVELOPMENT-STATUS.md) | The 2026-12-14 engineering checkpoint, kept as written. Superseded by Benchmarks for current figures |
 | [CUDA validation](CUDA-VALIDATION.md) | Native CUDA validation record |
 | [Hardware qualification matrix](HARDWARE-QUALIFICATION-MATRIX.md), [Windows qualification](WINDOWS-QUALIFICATION.md) | Packaging and platform qualification |
 | [Sentinel QA](SENTINEL.md) | Failure-resilience testing |

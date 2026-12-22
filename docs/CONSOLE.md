@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# Mocha Console 2.0: interactive controls, profiles and N-device display
+# Mocha console
 
 The human console remains a scrolling, line-oriented stream on stderr; it is
 not a mandatory full-screen TUI. It uses the Catppuccin Mocha palette, keeps
@@ -269,9 +269,9 @@ modes, events, notifications and single/multi-GPU layouts are in
 - All styles use the shared Catppuccin Mocha palette (`mauve`, `lavender`,
   `green`, `yellow`, `red`, `peach`, `sky`, `overlay`, etc.).
 
-## MOCHA-009 panel refinement
+## Panel refinements
 
-The MOCHA-009 pass keeps every panel in the same scrolling, line-oriented
+The panel refinement pass keeps every panel in the same scrolling, line-oriented
 renderer and preserves the R2 GPU-health layout. Shared primitives gained
 ANSI-aware visible width/clipping and a span-preserving word/column wrapper so
 every panel uses the same 13-column label grid, adaptive columns and semantic
@@ -344,10 +344,10 @@ not a separate TUI stack and do not require `ncurses` or a new dependency.
 Rendered previews: [docs/previews/mocha-2.3.html](previews/mocha-2.3.html).
 
 
-## MOCHA-003 STARLIGHT presentation refinements
+## Presentation refinements
 
-See [MOCHA-003-STARLIGHT.md](MOCHA-003-STARLIGHT.md) for the presentation-only
-refinement pass over frozen RC-001.
+See the [Starlight console presentation record](MOCHA-003-STARLIGHT.md) for the presentation-only
+refinement pass over the frozen release candidate.
 
 - Routine lines preserve the timestamp at 32/40 columns and never end in a
   dangling separator; compact mode keeps individual GPU rows plus the aggregate
