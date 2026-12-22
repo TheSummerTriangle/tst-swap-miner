@@ -193,7 +193,7 @@ profiles; no unbounded restart/reset loop is permitted.
 
 ## Implementation gates
 
-First implement the offline CPU verifier/fixture harness in [the roadmap](../ROADMAP.md).
+First implement the offline CPU verifier/fixture harness in [the roadmap](archive/ROADMAP.md).
 Then admit an initial solver and minimal job adapter, measure actual VRAM and
 correctness, and qualify hardware one combination at a time. Protocol fixtures,
 source notices and safety behavior must exist before live mining. GUI, pool

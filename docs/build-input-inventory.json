@@ -305,7 +305,7 @@
         },
         {
           "path": "research/x10.17-relay/cuda/workspace-lock.json",
-          "sha256": "68c6138004c70b413346940ea5b0f899ef8b9552003e70b6579e50d1ff371ffc",
+          "sha256": "33dd9afda933f765bade477878c89e8dc7b25ceaa283405940c2372556dd5ee4",
           "bytes": 16251,
           "license": "GPL-3.0-or-later",
           "repo_path": "research/x10.17-relay/cuda/workspace-lock.json"
@@ -1137,7 +1137,7 @@
         "windows"
       ],
       "status": "pinned",
-      "notes": "Linux ship build uses the public current source workspace; Windows recipe uses this pinned base for executable reproducibility."
+      "notes": "Linux ship build uses the public current source workspace; Windows recipe uses this pinned base for executable reproducibility. The public snapshot differs from the pinned commit in two documentation files only (src/README.md and third_party/README.md carry link corrections, see docs/PROVENANCE.md); workspace-lock.json records the corrected hashes."
     },
     {
       "id": "swap-verifier",

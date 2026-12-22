@@ -3,9 +3,9 @@
 
 ## Reporting a vulnerability
 
-Do not open a public issue for security problems. Report them privately through
-GitHub's [Security tab](https://github.com/TheSummerTriangle/tst-swap-miner/security/advisories/new)
-or contact the maintainers privately through GitHub.
+Do not open a public issue for security problems. Report them privately with
+GitHub's private vulnerability reporting: open the [Security tab](https://github.com/TheSummerTriangle/tst-swap-miner/security)
+and choose **Report a vulnerability**. You need a GitHub account, and only the maintainers can see your report.
 
 Include the affected version or commit, operating system, GPU and driver,
 reproduction steps and sanitised diagnostics or logs. Never include private

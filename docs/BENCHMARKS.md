@@ -95,7 +95,7 @@ Correctness is an entry gate. Benchmarks must be explicitly authorized, bounded 
 
 ## Retained release results
 
-The [README](../README.md) shows one benchmark per operating system. The complete historical RTX 3080 12 GB live release results, mined to the original MicroPool, are preserved here and in [Development status](DEVELOPMENT-STATUS.md#hardware-and-performance).
+The [README](../README.md) shows one benchmark per operating system. The complete historical RTX 3080 12 GB live release results, mined to the original MicroPool, are preserved here and in [Development status](archive/DEVELOPMENT-STATUS.md#hardware-and-performance).
 
 PR and issue numbers in the tables refer to the private development repository.
 

@@ -17,7 +17,6 @@ Back to the [project README](../README.md).
 | [MicroPool](MICROPOOL.md) | Mining to your own personal pool, and the Swap node it needs |
 | [Console guide](CONSOLE.md) | Reading the console and using its keyboard controls |
 | [Privacy audit](PRIVACY-AUDIT.md) | What the miner stores, sends and logs |
-| [Getting started](GETTING-STARTED.md) | The three pages to read first, in order |
 
 ## Reference for operators
 
@@ -63,14 +62,22 @@ Records of what was tested and when, kept as written. They describe the build at
 | Document | What it covers |
 |---|---|
 | [Benchmarks](BENCHMARKS.md) | Graph rate and energy efficiency by GPU, with charts, status of each card and how they were measured |
-| [Development status (archived)](DEVELOPMENT-STATUS.md) | The 2026-12-14 engineering checkpoint, kept as written. Superseded by Benchmarks for current figures |
 | [CUDA validation](CUDA-VALIDATION.md) | Native CUDA validation record |
 | [Hardware qualification matrix](HARDWARE-QUALIFICATION-MATRIX.md), [Windows qualification](WINDOWS-QUALIFICATION.md) | Packaging and platform qualification |
 | [Sentinel QA](SENTINEL.md) | Failure-resilience testing |
 | [Two-screen wizard](MOCHA-006-WIZARD.md), [wizard previews](MOCHA-006-WIZARD-PREVIEWS.md) | The current setup flow and its terminal captures |
 | [Starlight console presentation](MOCHA-003-STARLIGHT.md), [Mocha 2.3](MOCHA-2.3.md) | Console design record |
 | [Routine console previews](MOCHA-008-R1-PREVIEWS.md), [Panel refinement previews](MOCHA-009-PREVIEWS.md) | Captures of the routine display and adaptive panels |
-| [Release readiness 2.3](RELEASE-2.3-READINESS.md), [release notes 2.3](RELEASE-NOTES-2.3.md) | Candidate status and known limitations |
+| [Release notes 2.3](RELEASE-NOTES-2.3.md) | What is in the release and its known limitations |
 | [Research notes](../research/) | Solver research and build qualification |
+
+### Archive
+
+Superseded pages, kept for the record. They describe the project as it was and are not current instructions.
+
+| Document | What it covers |
+|---|---|
+| [Development status](archive/DEVELOPMENT-STATUS.md) | The 2026-12-14 engineering checkpoint; current figures are in [Benchmarks](BENCHMARKS.md) |
+| [Release readiness 2.3](archive/RELEASE-2.3-READINESS.md) | The 2026-12-14 candidate checklist |
 
 This repository starts from a clean snapshot of the TST Miner development repository. See [Provenance](PROVENANCE.md) for the source commit and what was left out.
