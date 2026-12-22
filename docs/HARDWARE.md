@@ -16,7 +16,7 @@ and it reports what it detects without claiming more.
 On Windows, the setup wizard and MicroPool mining have also been played through natively on the reference RTX 3080. That was a playtest, not a new qualification.
 
 **Qualified** means the exact card, operating system and driver family were tested: correct proofs against an independent CPU check,
-accepted pool shares and a ten-minute live session, with the receipts kept in this repository.
+accepted pool shares and a ten-minute live session. The results are summarized in [Benchmarks](BENCHMARKS.md); the raw receipts are kept outside this repository.
 **Built for** means the package contains code for that architecture and nothing more. It has not been tested yet, so it is not promised.
 
 ## Memory

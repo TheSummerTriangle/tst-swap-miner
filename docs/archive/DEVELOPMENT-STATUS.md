@@ -3,8 +3,8 @@
 > with its content unchanged (relative links adjusted) when the landing page was
 > redesigned in DOC-001. It records the development checkpoint it was written at
 > and has **not** been updated for later Mocha work. For current setup instructions
-> see [Getting started](GETTING-STARTED.md); for the full document map see the
-> [documentation index](README.md).
+> see [Quick start](../QUICK-START.md); for the full document map see the
+> [documentation index](../README.md).
 
 # Development status (archived)
 
@@ -36,7 +36,7 @@ an official NVIDIA R580+ driver with CUDA 13.x driver API support (API 13000+;
 native cubins use 13.x minor-version compatibility; PTX fallback requires API
 13050+). API 13050 is the release baseline only; physical driver-pairing
 qualification remains pending unless the exact GPU/OS/driver-release pairing is
-receipted; see [Driver compatibility](DRIVER-COMPATIBILITY.md). The Linux build
+receipted; see [Driver compatibility](../DRIVER-COMPATIBILITY.md). The Linux build
 targets glibc 2.35 or newer. The extracted package does not require a CUDA
 toolkit, local blockchain node, private coordinator or developer account.
 
@@ -57,21 +57,21 @@ official lightweight `libnvidia-api1` package with explicit consent, or removed
 with `--check-advanced-thermal`, `--install-advanced-thermal` and
 `--remove-advanced-thermal`; `--advanced-thermal-run-fallback` is separate
 explicit consent for the larger `.run` fallback. See
-[Aurel installer](AUREL-INSTALLER.md).
+[Aurel installer](../AUREL-INSTALLER.md).
 
 On Windows, use `tst-miner.exe` in the extracted directory. Replace the
 placeholders with your chosen pool's endpoint and public receiving address or
 pool-required login. Mining starts only when explicitly requested. The launcher
 selects a memory layout from usable VRAM after resolving effective
 configuration/profile/preferences/CLI overrides; use `--mem-mode auto|12g|8g`
-to override when needed. See [Hardware admission](HARDWARE-ADMISSION.md).
+to override when needed. See [Hardware admission](../HARDWARE-ADMISSION.md).
 Use Ctrl+C to stop.
 
 The original qualified packages predate continuous mining and the newer
 production interface. Current development source removes the implicit ten-minute
 live-session limit; do not assume an older executable includes that change.
-See [Linux build and qualification](../research/x10.17-relay/LINUX-BUILD.md)
-and [Windows package](../research/x10.17-relay/SHIP-BUILD.md#windows-auto-mode-package)
+See [Linux build and qualification](../../research/x10.17-relay/LINUX-BUILD.md)
+and [Windows package](../../research/x10.17-relay/SHIP-BUILD.md#windows-auto-mode-package)
 for build identities and evidence.
 
 ## Building from source
@@ -88,9 +88,9 @@ Independent public builds use only the repository and pinned public inputs:
 .\tools\verify-release.ps1
 ```
 
-See [Developer build and verification](BUILD-RELEASE.md),
-[Distribution engineering](DISTRIBUTION.md) and
-[Build inputs](BUILD-INPUTS.md).
+See [Developer build and verification](../BUILD-RELEASE.md),
+[Distribution engineering](../DISTRIBUTION.md) and
+[Build inputs](../BUILD-INPUTS.md).
 
 ## Mining experience
 
@@ -100,9 +100,9 @@ See [Developer build and verification](BUILD-RELEASE.md),
 | Production core | Continuous mining, pool failover, watchdog, timestamped console, machine-readable output | Integrated; live-deployed on the reference host candidate |
 | Guardian | Optional thermal protection, manual pause, bounded recovery and diagnostics; console now reflects authoritative state | Integrated and live-deployed; physical-sensor coverage depends on hardware |
 | Observatory v1 | Optional loopback telemetry API, graphrate, GPU board power and efficiency | Integrated; live-deployed on the reference host candidate |
-| Mocha Console 2.0 / 2.1 / 2.2 / 2.3 + Starlight | Named JSON profiles, keyboard controls, compact GPU lines, 60-second summaries, grouped H/G/E/S/N/T panels, A/J/V/C notification controls, bounded history, interactive setup and diagnostics, structured startup/shutdown summaries | 2.1 live-deployed; 2.2 package staged; 2.3 CPU-tested 42/42; Early Access package built for staging; [MOCHA-003 Starlight](MOCHA-003-STARLIGHT.md) CPU-tested 54/54, package rebuild and native Windows regression pending |
+| Mocha Console 2.0 / 2.1 / 2.2 / 2.3 + Starlight | Named JSON profiles, keyboard controls, compact GPU lines, 60-second summaries, grouped H/G/E/S/N/T panels, A/J/V/C notification controls, bounded history, interactive setup and diagnostics, structured startup/shutdown summaries | 2.1 live-deployed; 2.2 package staged; 2.3 CPU-tested 42/42; Early Access package built for staging; [MOCHA-003 Starlight](../MOCHA-003-STARLIGHT.md) CPU-tested 54/54, package rebuild and native Windows regression pending |
 | Observatory 2.0 | Embedded offline-capable web dashboard, history, CSV/JSON, node monitoring and read-only integration API | Integrated; 37/37 integrated CPU tests; live dashboard on the reference host candidate |
-| Advanced thermal (Aurel) | Optional native NVAPI hotspot and VRAM junction supplement to primary NVML; display telemetry disabled by default; reliable VRAM junction can arm automatic Guardian protection | Integrated and CPU/fake-runtime tested; physical production smoke depends on authorized host state; see [OBS-003D-THERMAL.md](OBS-003D-THERMAL.md) |
+| Advanced thermal (Aurel) | Optional native NVAPI hotspot and VRAM junction supplement to primary NVML; display telemetry disabled by default; reliable VRAM junction can arm automatic Guardian protection | Integrated and CPU/fake-runtime tested; physical production smoke depends on authorized host state; see [OBS-003D-THERMAL.md](../OBS-003D-THERMAL.md) |
 | Constellation C1/C2/C3/C4 | Device ownership, worker IPC, process isolation, durable recovery, Linux N-device production supervisor and native Windows C2/C4 implementation | Merged C1/C2; Linux C3 integrated and CPU/mock-worker/loopback tested; C4 native Windows process/IPC/session/worker path implemented, CPU/process-qualified and physically validated on single-GPU RTX 3080; physical multi-GPU qualification pending |
 | Adaptive engine | Host autotuner, fingerprinting and cached tuning foundation | PR #26 merged; automatic production activation gated |
 
@@ -118,7 +118,7 @@ Controlled overhead, endurance, complete candidate 8G and native Windows
 qualification are still outstanding. See the
 2.1 deployment receipt,
 2.2 build receipt,
-[2.3 campaign](MOCHA-2.3.md) and
+[2.3 campaign](../MOCHA-2.3.md) and
 [2.3 release checklist](RELEASE-2.3-READINESS.md).
 
 ### Observatory dashboard — development preview
@@ -129,11 +129,11 @@ The optional dashboard is served locally and requires no external web assets.*
 For a build containing Observatory, enable it with `--monitor-port 9410`.
 Observatory 2.0 serves its dashboard at `http://127.0.0.1:9410/` and is
 read-only. Configuration, keyboard controls, the Mocha 2.2 console and the 2.3
-setup/diagnostics surfaces are described in [CONSOLE.md](CONSOLE.md);
+setup/diagnostics surfaces are described in [CONSOLE.md](../CONSOLE.md);
 rendered ANSI/HTML previews for every panel, width and 2.3 wizard state are in
-[CONSOLE-PREVIEW.md](CONSOLE-PREVIEW.md) and
-[docs/previews/mocha-2.3.html](previews/mocha-2.3.html). The standalone
-dependency and packaging audit is in [STANDALONE.md](STANDALONE.md).
+[CONSOLE-PREVIEW.md](../CONSOLE-PREVIEW.md) and
+[docs/previews/mocha-2.3.html](../previews/mocha-2.3.html). The standalone
+dependency and packaging audit is in [STANDALONE.md](../STANDALONE.md).
 
 ## Hardware and performance
 
@@ -155,8 +155,8 @@ subsequent development build.
 The Linux run measured 15.818084 solver starts/s and 342.489 W average board
 power. These are separate sessions, not a paired Windows-versus-Linux comparison.
 The Linux package reproduced all 14 extracted SASS images from the Windows
-release. See [benchmark methodology](BENCHMARKS.md) and
-[compatibility](COMPATIBILITY.md).
+release. See [benchmark methodology](../BENCHMARKS.md) and
+[compatibility](../COMPATIBILITY.md).
 
 The original 8G layout passed a constrained-memory gate on a 12 GB card;
 this does not qualify every physical 8 GB GPU. Independent Blackwell research
@@ -210,45 +210,45 @@ compatibility claim.
 
 ## Project documents
 
-- [Roadmap](../ROADMAP.md): staged milestones and acceptance gates.
-- [Architecture](ARCHITECTURE.md): module boundaries and backend decisions.
-- [Configuration](CONFIGURATION.md): versioned JSON schema, named profiles, discovery, validation and credential redaction.
-- [Hardware admission](HARDWARE-ADMISSION.md): shared VRAM policy, config-driven launcher dispatch and cross-platform hardware discovery contract.
-- [Mocha Console 2.0 / 2.1](CONSOLE.md): keyboard controls, pause/resume safety, multi-device display and terminal formatting.
-- [Mocha 2.2 console previews](CONSOLE-PREVIEW.md): rendered ANSI/HTML previews for panels, events and single/multi-GPU layouts.
+- [Roadmap](ROADMAP.md): staged milestones and acceptance gates.
+- [Architecture](../ARCHITECTURE.md): module boundaries and backend decisions.
+- [Configuration](../CONFIGURATION.md): versioned JSON schema, named profiles, discovery, validation and credential redaction.
+- [Hardware admission](../HARDWARE-ADMISSION.md): shared VRAM policy, config-driven launcher dispatch and cross-platform hardware discovery contract.
+- [Mocha Console 2.0 / 2.1](../CONSOLE.md): keyboard controls, pause/resume safety, multi-device display and terminal formatting.
+- [Mocha 2.2 console previews](../CONSOLE-PREVIEW.md): rendered ANSI/HTML previews for panels, events and single/multi-GPU layouts.
 - Mocha 2.2 campaign: panel redesign, notification controls, launcher dispatch/deferred driver loading, tests and package identity.
-- [Persistent statistics](STATISTICS.md): optional bounded session/lifetime record, atomic writes and corruption recovery.
+- [Persistent statistics](../STATISTICS.md): optional bounded session/lifetime record, atomic writes and corruption recovery.
 - Mocha Console 2.0 campaign: implementation summary, CPU receipt and remaining qualification.
-- [Guardian](GUARDIAN.md): opt-in thermal/pause/watchdog protection and diagnostics.
-- [Observatory](OBSERVATORY.md): local telemetry snapshots and loopback monitoring API.
-- [Observatory 2.0](OBSERVATORY-2.md): embedded Catppuccin Mocha dashboard, historical telemetry, optional read-only node integration and coordinator contract.
-- [Observatory API](OBSERVATORY-API.md): read-only HTTP contract, exports, history/node schemas and security bounds.
-- [Coordinator contract](COORDINATOR-CONTRACT.md): miner-side read-only integration for the TST GPU Control Center.
-- [MicroPool and node integration](MICROPOOL-NODE.md): inspected interfaces, supported/unavailable data and block semantics.
+- [Guardian](../GUARDIAN.md): opt-in thermal/pause/watchdog protection and diagnostics.
+- [Observatory](../OBSERVATORY.md): local telemetry snapshots and loopback monitoring API.
+- [Observatory 2.0](../OBSERVATORY-2.md): embedded Catppuccin Mocha dashboard, historical telemetry, optional read-only node integration and coordinator contract.
+- [Observatory API](../OBSERVATORY-API.md): read-only HTTP contract, exports, history/node schemas and security bounds.
+- [Coordinator contract](../COORDINATOR-CONTRACT.md): miner-side read-only integration for the TST GPU Control Center.
+- [MicroPool and node integration](../MICROPOOL-NODE.md): inspected interfaces, supported/unavailable data and block semantics.
 - Production handoff: preserved commits, release artifact hashes, CPU test receipt and remaining qualification boundaries.
-- [Constellation C1](CONSTELLATION-C1.md): CPU-only N-device supervisor and deterministic ownership harness (not a GPU or pool integration).
-- [Constellation C2](CONSTELLATION-C2.md): OS worker supervision, stable GPU UUID selection, IPC, recovery, and single-GPU pass-through (CPU-only and mock-worker tested; not live-qualified).
-- [Constellation C4](CONSTELLATION-C4.md): native Windows process containment, bounded IPC, worker adapter, production session integration and physical single-GPU validation.
-- [Host autotuner](AUTOTUNE.md): admission, fingerprinting, screening and confirmation design; production activation gated.
+- [Constellation C1](../CONSTELLATION-C1.md): CPU-only N-device supervisor and deterministic ownership harness (not a GPU or pool integration).
+- [Constellation C2](../CONSTELLATION-C2.md): OS worker supervision, stable GPU UUID selection, IPC, recovery, and single-GPU pass-through (CPU-only and mock-worker tested; not live-qualified).
+- [Constellation C4](../CONSTELLATION-C4.md): native Windows process containment, bounded IPC, worker adapter, production session integration and physical single-GPU validation.
+- [Host autotuner](../AUTOTUNE.md): admission, fingerprinting, screening and confirmation design; production activation gated.
 - Mocha Console 2.0 review and Observatory 2.0 review: new production interface and monitoring, pending integration review.
-- [Upstream research](UPSTREAM.md): consensus, protocols, reuse and licenses.
-- [Benchmark methodology](BENCHMARKS.md): correctness and reproducibility.
-- [Compatibility](COMPATIBILITY.md): targets versus verified support.
-- [Standalone release audit](STANDALONE.md): public runtime dependencies, writable state, packaging findings and remaining release blockers.
-- [Mocha 2.3 campaign](MOCHA-2.3.md): interactive setup, diagnostics, privacy, validation and previews.
-- [Mocha 2.3 setup and diagnostics previews](previews/mocha-2.3.html): rendered error, cancellation and success states at 40/60/80 columns.
+- [Upstream research](../UPSTREAM.md): consensus, protocols, reuse and licenses.
+- [Benchmark methodology](../BENCHMARKS.md): correctness and reproducibility.
+- [Compatibility](../COMPATIBILITY.md): targets versus verified support.
+- [Standalone release audit](../STANDALONE.md): public runtime dependencies, writable state, packaging findings and remaining release blockers.
+- [Mocha 2.3 campaign](../MOCHA-2.3.md): interactive setup, diagnostics, privacy, validation and previews.
+- [Mocha 2.3 setup and diagnostics previews](../previews/mocha-2.3.html): rendered error, cancellation and success states at 40/60/80 columns.
 - [Mocha 2.3 release readiness](RELEASE-2.3-READINESS.md): completed work, package status and remaining blockers.
-- [Mocha 2.3 release notes](RELEASE-NOTES-2.3.md): candidate highlights and limitations.
+- [Mocha 2.3 release notes](../RELEASE-NOTES-2.3.md): candidate highlights and limitations.
 - Mocha 2.3 CPU receipt: 42/42 validation, previews, private-log hashes and read-only the reference host continuity.
 - Mocha 2.2 release readiness: completed release prep, required fixes and future research.
 - Mocha 2.2 release notes: candidate highlights, package identity and known limitations.
 - Mocha 2.1 the reference host deployment receipt: package identity, CUDA comparison and live transition (still the running build).
 - Mocha 2.2 build receipt: package identity, SASS/PTX comparison, CPU and package smoke tests.
-- [Linux build and qualification](../research/x10.17-relay/LINUX-BUILD.md): reproducible glibc 2.35 build, package and qualification receipts.
-- [Distribution engineering](DISTRIBUTION.md): independent builds, source provenance and deterministic packages (DIST-001).
-- [Developer build and verification](BUILD-RELEASE.md): Linux/Windows source build, integrity verification and common failures.
-- [Build inputs](BUILD-INPUTS.md) and [machine-readable inventory](build-input-inventory.json): pinned public dependencies, hashes, licenses and historical comparisons.
-- [License audit](LICENSE-AUDIT.md), [privacy audit](PRIVACY-AUDIT.md) and [release signing design](RELEASE-SIGNING.md).
+- [Linux build and qualification](../../research/x10.17-relay/LINUX-BUILD.md): reproducible glibc 2.35 build, package and qualification receipts.
+- [Distribution engineering](../DISTRIBUTION.md): independent builds, source provenance and deterministic packages (DIST-001).
+- [Developer build and verification](../BUILD-RELEASE.md): Linux/Windows source build, integrity verification and common failures.
+- [Build inputs](../BUILD-INPUTS.md) and [machine-readable inventory](../build-input-inventory.json): pinned public dependencies, hashes, licenses and historical comparisons.
+- [License audit](../LICENSE-AUDIT.md), [privacy audit](../PRIVACY-AUDIT.md) and [release signing design](../RELEASE-SIGNING.md).
 - Agent guidance: scope and development rules.
 
 ## Repository layout
@@ -260,13 +260,13 @@ explicitly reviewed dependencies.
 
 ## Contributing and license
 
-Start with the [next scoped milestone](../ROADMAP.md). Contributions must preserve
+Start with the [next scoped milestone](ROADMAP.md). Contributions must preserve
 zero fees, public-address-only wallet integration, explicit mining consent and
 upstream notices. Publish evidence before making speed or compatibility claims.
 
 Copyright (c) 2026 TST Miner contributors.
 
 Original TST Miner contributions, including these documents, are licensed under
-**GPL-3.0-or-later**; see [LICENSE](../LICENSE). The zero-fee promise is project policy,
+**GPL-3.0-or-later**; see [LICENSE](../../LICENSE). The zero-fee promise is project policy,
 not an extra restriction on recipients' GPL rights. Upstream components retain
 their own licenses. Research implementations are admitted only through the project's correctness, provenance and licensing gates.

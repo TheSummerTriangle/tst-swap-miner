@@ -19,14 +19,16 @@ Do not point both at the same node at the same time. If you run them side by sid
 
 ## Set up TST Swap MicroPool
 
-1. Get the package from its [README](https://github.com/TheSummerTriangle/tst-swap-micropool#download) and verify the checksum.
-2. Run `setup`. Choose **Mock** to look around with packaged fixtures, with no node or miner needed.
-3. For real mining choose **Mainnet**. It is a deliberate opt-in and needs your own synchronized Swap node on the same machine,
-   your public receiving address (never a private key or seed), durable storage and a fixed listening port.
+1. **Run a Swap node and let it synchronize.** This is the step people miss. MicroPool takes its work from your own Swap node and sends the blocks you find back to it,
+   so mainnet mining needs the official node **running, fully synchronized and on the same computer as the pool**. Its blockchain takes about **49 GB** of SSD space today and grows,
+   so keep 100 GB or more free. Download, storage, synchronization and node settings are in **[Set up your Swap node](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/NODE-SETUP.md)**.
+2. **Get the pool package** from its [README](https://github.com/TheSummerTriangle/tst-swap-micropool#download) and verify the checksum.
+3. **Run `setup`.** Choose **Mock** to look around with packaged sample data, with no node or miner needed. For real mining choose **Mainnet**: a deliberate opt-in that needs your
+   synchronized node, your public receiving address (never a private key or seed), durable storage and a fixed listening port.
    Read the [mainnet deployment guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/MAINNET-DEPLOYMENT.md) first.
    Setup asks "Enable mainnet block submission? [Y/n]" and the default is **yes**, so pressing Enter turns submission on. Answer `n` to keep
    the pool read-only: it then never sends a block to your node. (On the server it is the separate `--live-submit-blocks` flag, off by default.)
-4. Start the pool, then connect the miner as below. The pool's own [documentation](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/README.md)
+4. **Start the pool**, then connect the miner as below. The pool's own [documentation](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/README.md)
    covers configuration, the console and updates.
 
 ## Connect the miner
@@ -42,6 +44,7 @@ Point the miner at the pool's address and use a login the pool accepts. In setup
 - A login can carry a fixed share difficulty after a dot (`rig1.100`). Without one, the difficulty is 1. TST Swap MicroPool rejects a malformed
   suffix instead of quietly falling back to 1.
 - To keep working if a pool is down, add a backup pool under **Customize settings** in setup, or see [Configuration](CONFIGURATION.md).
+- **Connected but no work, or no shares?** Check the pool's node panel: the pool gives out no work until its Swap node is synchronized. See the pool's [troubleshooting guide](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/TROUBLESHOOTING.md).
 
 ## Keep it on a network you trust
 

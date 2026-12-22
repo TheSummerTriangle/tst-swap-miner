@@ -46,9 +46,9 @@
       "sha256": "2283e0015a430744dcb53250ddbcbddd850353561ecf44fbe60ade502b3649db"
     },
     "src/README.md": {
-      "bytes": 597,
+      "bytes": 533,
       "mode": 436,
-      "sha256": "f4d80c96167cb5439da703de9ce22ad3e1ada514f485d10d1cef645adf833d01"
+      "sha256": "e921e6d63f92652c8eaa4ff06dc53223cde53f27359459bf1df1da0e10026b0d"
     },
     "src/cli/cuda_info.cpp": {
       "bytes": 2731,
@@ -146,9 +146,9 @@
       "sha256": "e04f9f532e367089f0837b5f8b9bf450d818ef2565a1c5043f34f48675ef5d02"
     },
     "third_party/README.md": {
-      "bytes": 14565,
+      "bytes": 14432,
       "mode": 436,
-      "sha256": "54ad3ce3bd33ea1e7280fbf5bbd416663e67451fbcdd4f7ebe2b71f767e88314"
+      "sha256": "c895342df68f0531094b1fb03b2449fec014bee492f5d77b96bcd81186f32147"
     },
     "third_party/licenses/CC0-1.0.txt": {
       "bytes": 7169,
@@ -226,7 +226,7 @@
       "sha256": "09c6a4a2d08db7fc615220859b92df68401b5ecaf9f1af9c81870e543bcade6d"
     }
   },
-  "base_inventory_sha256": "2c2f70bbf89fb992893e7612c56764013e63057bf94f92d69e98a150c6b028c4",
+  "base_inventory_sha256": "4122b7c7f3c5a9cb2f3f12246cb713aafe932963519a4fbb495461d1f236b447",
   "commit": "3545e39f43aa70b43258925b6c6ef57bb6705dae",
   "excluded_non_build_paths": [
     "docs/",
@@ -296,9 +296,9 @@
       "sha256": "2283e0015a430744dcb53250ddbcbddd850353561ecf44fbe60ade502b3649db"
     },
     "src/README.md": {
-      "bytes": 597,
+      "bytes": 533,
       "mode": 436,
-      "sha256": "f4d80c96167cb5439da703de9ce22ad3e1ada514f485d10d1cef645adf833d01"
+      "sha256": "e921e6d63f92652c8eaa4ff06dc53223cde53f27359459bf1df1da0e10026b0d"
     },
     "src/cli/cuda_info.cpp": {
       "bytes": 2731,
@@ -396,9 +396,9 @@
       "sha256": "e04f9f532e367089f0837b5f8b9bf450d818ef2565a1c5043f34f48675ef5d02"
     },
     "third_party/README.md": {
-      "bytes": 14565,
+      "bytes": 14432,
       "mode": 436,
-      "sha256": "54ad3ce3bd33ea1e7280fbf5bbd416663e67451fbcdd4f7ebe2b71f767e88314"
+      "sha256": "c895342df68f0531094b1fb03b2449fec014bee492f5d77b96bcd81186f32147"
     },
     "third_party/licenses/CC0-1.0.txt": {
       "bytes": 7169,
@@ -476,7 +476,7 @@
       "sha256": "09c6a4a2d08db7fc615220859b92df68401b5ecaf9f1af9c81870e543bcade6d"
     }
   },
-  "final_inventory_sha256": "41e03f2a75c6072bc1b5b8e7e3915456d6aaaf4a03dd81d23d39a63b141aaf56",
+  "final_inventory_sha256": "ccd81543e8325e7dd4eddf898f630b6c8e1dc235f2b6a13a8025c0b6abb5e75f",
   "included_files": [
     "CMakeLists.txt",
     "LICENSE"

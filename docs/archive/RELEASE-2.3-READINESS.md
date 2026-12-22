@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # Mocha 2.3 release readiness checklist
 
+> **Archived.** This checklist records the state on 2026-12-14. For the current release see the [release notes](../RELEASE-NOTES-2.3.md).
+
 Updated 2026-12-14. Release preparation only; not a public announcement or tag.
 
 ## Completed

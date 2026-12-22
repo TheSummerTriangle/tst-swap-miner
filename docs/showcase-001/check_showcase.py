@@ -15,7 +15,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 fails, notes = [], []
 
 GUIDES = ["INSTALLATION", "QUICK-START", "CONFIGURATION", "HARDWARE", "THERMAL-PROTECTION",
-          "TROUBLESHOOTING", "MICROPOOL", "GETTING-STARTED", "README"]
+          "TROUBLESHOOTING", "MICROPOOL", "README"]
 PAGES = [ROOT / "README.md"] + [ROOT / "docs" / f"{g}.md" for g in GUIDES] + [
     ROOT / "docs/CONSOLE.md", ROOT / "docs/BENCHMARKS.md"]
 NEW_TEXT = [ROOT / "README.md"] + [ROOT / "docs" / f"{g}.md" for g in GUIDES if g != "CONFIGURATION"]
@@ -154,7 +154,7 @@ for pat, what in required:
     if not re.search(pat, readme):
         fails.append(f"README missing {what}")
 # performance figures must match the retained status and benchmark tables
-status = (ROOT / "docs/DEVELOPMENT-STATUS.md").read_text(encoding="utf-8")
+status = (ROOT / "docs/archive/DEVELOPMENT-STATUS.md").read_text(encoding="utf-8")
 benchmarks = (ROOT / "docs/BENCHMARKS.md").read_text(encoding="utf-8")
 for shown, source in (("15.52", "15.51838"), ("15.44", "15.441463"),
                       ("282 / 0", "282 / 0"), ("145 / 0", "145 / 0")):

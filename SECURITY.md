@@ -3,9 +3,9 @@
 
 ## Reporting a vulnerability
 
-Do not open a public issue for security problems. Report them privately through
-GitHub's [Security tab](https://github.com/TheSummerTriangle/tst-swap-miner/security/advisories/new)
-or contact the maintainers privately through GitHub.
+Do not open a public issue for security problems. Report them privately with
+GitHub's private vulnerability reporting: open the [Security tab](https://github.com/TheSummerTriangle/tst-swap-miner/security)
+and choose **Report a vulnerability**. You need a GitHub account, and only the maintainers can see your report.
 
 Include the affected version or commit, operating system, GPU and driver,
 reproduction steps and sanitised diagnostics or logs. Never include private
@@ -15,8 +15,7 @@ This is a best-effort volunteer project; there is no bug bounty or response SLA.
 
 ## Scope and safety
 
-No public release has been published yet; reports apply to `main` and the next
-package. Areas of interest include proof verification, pool protocol handling,
+Reports apply to the current Early Access release and to `main`. Areas of interest include proof verification, pool protocol handling,
 thermal protection and Guardian, local monitoring and Observatory, package and
 update integrity, and credential handling.
 

@@ -19,7 +19,7 @@ All files, including `SHA256SUMS`, the provenance ZIP and the corresponding sour
 | **Driver** | Official NVIDIA driver, R580 series or newer. You do not need the CUDA toolkit. |
 | **Linux** | x86_64 with glibc 2.35 or newer (for example Ubuntu 22.04 or newer). |
 | **Windows** | Windows x64. |
-| **Also needed** | The address (`host:port`) of your [MicroPool](MICROPOOL.md) and the login it expects: a worker name for your own MicroPool, or a **public** wallet address if another pool asks for one. You do not need an account or a Swap node. |
+| **Also needed** | The address (`host:port`) of a pool and the login it expects: a worker name for your own [MicroPool](MICROPOOL.md), or a **public** wallet address if another pool asks for one. The miner itself needs no account and no Swap node, but running your own MicroPool does: see [Set up your Swap node](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/NODE-SETUP.md). |
 
 > [!WARNING]
 > Never enter a private key, view key, wallet password or recovery seed. TST Swap Miner only ever needs a pool login, which is a worker name or a public receiving address, depending on the pool.

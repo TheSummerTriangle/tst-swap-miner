@@ -1,5 +1,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# MicroPool and Swap node read-only integration
+# Node status in the miner (optional, read-only)
+
+This page describes the miner's optional, read-only **node status panel**, which can show a Swap node's sync state and height next to your mining.
+It is separate from running your own pool. To set up the node that TST Swap MicroPool needs, see [Set up your Swap node](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/NODE-SETUP.md).
 
 ## Inspected interfaces
 

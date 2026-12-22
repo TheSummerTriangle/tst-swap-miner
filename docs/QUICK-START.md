@@ -4,6 +4,8 @@
 From an extracted package to mining Swap (XWP). You need your pool's address and the login it expects: a worker name for your own [MicroPool](MICROPOOL.md#connect-the-miner),
 or a public wallet address if another pool asks for one. See [Installation](INSTALLATION.md) if you have not extracted the package yet.
 
+> **Running your own pool?** TST Swap MicroPool needs your own synchronized Swap node first. See [Set up your Swap node](https://github.com/TheSummerTriangle/tst-swap-micropool/blob/main/docs/NODE-SETUP.md), then [Connect the miner](MICROPOOL.md#connect-the-miner).
+
 ## 1. Run setup
 
 Open a terminal in the extracted folder.

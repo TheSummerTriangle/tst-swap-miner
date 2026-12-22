@@ -1,4 +1,6 @@
-# TST Miner roadmap
+# TST Miner roadmap (archived)
+
+> **Archived.** This is the original phase plan from the start of the project. It is not a current schedule, and several phases are complete. For what is implemented today see the [documentation index](../README.md) and the [release notes](../RELEASE-NOTES-2.3.md).
 
 These milestones are implementation proposals, not standing authorization to run
 mining, change GPU settings or alter existing deployments. Correctness precedes

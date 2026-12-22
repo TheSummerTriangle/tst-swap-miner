@@ -136,7 +136,7 @@ binary is imported. Original project histogram, prefix scan, bounds checking and
 ID scatter replace upstream padded buckets and clamped writes; exact shared
 counters replace its two-bit table. Original IDs/endpoints and zero-valued edges
 remain valid. Executor/layout/test glue is project code. See
-[CUDA-BUCKETED.md](../docs/CUDA-BUCKETED.md) for the bounded experiment.
+`CUDA-BUCKETED.md` for the bounded experiment.
 
 ## Phase 2B.6 direct endpoint layout
 
@@ -146,7 +146,7 @@ table adaptation (same pinned revision, GPL-2.0-or-later alternative, retained
 Vadura/Tromp notices). Separate uint32 original IDs and uint16 local endpoint
 records, exact prefix capacities and diagnostic decomposition are original project
 code. No new upstream files, source grant or binary is imported. Two-bit degree
-classification is not used. See [CUDA-ENDPOINT-LOCALITY.md](../docs/CUDA-ENDPOINT-LOCALITY.md).
+classification is not used. See `CUDA-ENDPOINT-LOCALITY.md`.
 
 ## Phase 2D V2 feasibility admission
 
@@ -181,7 +181,7 @@ all capacity/overflow/correctness gates are unchanged.
 ### X10.1 standalone NVIDIA research
 
 The research builds use standalone source only. See the per-file decision in
-[upstream research](../docs/UPSTREAM.md#x101-standalone-nvidia-solver-source).
+the upstream research notes (`UPSTREAM.md`, X10.1 standalone NVIDIA solver source).
 TARI's GPL-3.0-or-later driver and Tari wrapper are compatible with the project's
 GPLv3 terms. For the Tromp-derived kernels, graph, compressor and inherited
 headers, select the explicit GPL-2.0-or-later alternative and retain TARI's
@@ -191,14 +191,14 @@ admission is scoped to the listed standalone source and does not include any
 pool/controller, protocol, release binaries, or runtime packages.
 
 X10.2 reuses the same three solver files from the same pin and applies
-[`x10-exact.patch`](../research/x10/x10-exact.patch) after the original guard
+`x10-exact.patch` after the original guard
 patch. The CUDA trimmer, graph and compressor keep the GPL-2.0-or-later
 alternative and original attribution. No new upstream or binary dependency
 is admitted.
 
-[`x10-async.patch`](../research/x10/x10-async.patch) uses the same pin and
+`x10-async.patch` uses the same pin and
 extracts the bounded CPU search from `mean_c29.cu` into
 `x10_cycle_search.hpp` with the same GPL-2.0-or-later terms and attribution.
 
 X10.4 uses the pinned `seeda_checkpoint.h` in its SM 8.6 build under the
-same GPL-2.0-or-later terms. [X10.4 source and measurements](../docs/X10-AMPERE.md)
+same GPL-2.0-or-later terms. X10.4 source and measurements (`X10-AMPERE.md`)
