@@ -555,8 +555,8 @@ Result run(Options options, std::stop_token external_stop) {
     runtime->on_event([&](std::string_view event) {
         emit_event("worker", event);
     });
-    runtime->on_rejected([&](const Candidate&, CandidateStatus status, std::string_view reason) {
-        emit_event("candidate_rejected", std::string_view(), reason.empty() ? "rejected" : reason);
+    runtime->on_rejected([&](const Candidate& candidate, CandidateStatus status, std::string_view reason) {
+        emit_event("candidate_rejected", reason.empty() ? "rejected" : reason, candidate.device_id);
         (void)status;
     });
 
@@ -1052,11 +1052,10 @@ Result run(Options options, std::stop_token external_stop) {
                     if (!frame) break;
                     protocol.receive(*frame, now_ms());
                     if (protocol.current()) {
-                        const auto generation = protocol.current()->work.identity.generation;
-                        if (generation != last_job_generation) {
-                            apply_job(*protocol.current());
-                            last_job_generation = generation;
-                        }
+                        (void)apply_job_transition(
+                            protocol.current()->work.identity.generation, last_job_generation,
+                            [&] { apply_job(*protocol.current()); },
+                            [&] { runtime->poll_once(); });
                     } else {
                         last_job_generation = 0;
                     }

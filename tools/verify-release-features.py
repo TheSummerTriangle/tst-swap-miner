@@ -27,6 +27,12 @@ FIX_MARKERS = {
         b"memory_junction_hot",
         b"solver_recovery",
     ),
+    # Epoch-synchronized worker telemetry and pre-verification stale-candidate
+    # rejection (Constellation runtime).
+    "MINER-REL-004R1": (
+        b"heartbeat_late_epoch_ignored",
+        b"stale_job_generation",
+    ),
     # Qualified VRAM authority (display-only telemetry never arms) and WSL2
     # driver-stack classification.
     "MINER-THERMAL-001R1": (

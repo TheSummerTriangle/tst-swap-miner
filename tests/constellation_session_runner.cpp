@@ -3,6 +3,7 @@
 #include "constellation_session.hpp"
 #include "tst/constellation_c2.hpp"
 
+#include <array>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -50,7 +51,8 @@ int main(int argc, char** argv) {
         if (mode != "multi" && mode != "duplicate" && mode != "uuid" && mode != "uuid8g" &&
             mode != "index" && mode != "observatory" && mode != "guardian" &&
             mode != "guardian-reconnect" && mode != "recover-restricted" &&
-            mode != "same-header-difficulty" && mode != "attribution") {
+            mode != "same-header-difficulty" && mode != "attribution" &&
+            mode != "stale-telemetry") {
             std::cerr << "unknown mode\n";
             return 2;
         }
@@ -84,15 +86,18 @@ int main(int argc, char** argv) {
         if (const char* port_text = std::getenv("TST_CONSTELLATION_TEST_MONITOR_PORT");
             port_text && *port_text)
             options.monitor_port = static_cast<unsigned>(std::stoul(port_text));
-        options.guardian_requested = mode == "guardian" || mode == "guardian-reconnect";
+        options.guardian_requested = mode == "guardian" || mode == "guardian-reconnect" ||
+            mode == "stale-telemetry";
         if (options.guardian_requested) {
             options.guardian.directory = state_dir / "guardian";
-            options.guardian.limits = {80, 0, 0};
+            options.guardian.limits = (mode == "guardian" || mode == "guardian-reconnect")
+                ? std::array<unsigned, 3>{80, 0, 0} : std::array<unsigned, 3>{0, 0, 0};
             options.guardian.hysteresis = 5;
         }
         options.worker_executable = mock_worker;
         const std::string worker_mode = mode == "duplicate" ? "duplicate" :
-            (mode == "same-header-difficulty" ? "stalled" : "normal");
+            (mode == "same-header-difficulty" ? "stalled" :
+             (mode == "stale-telemetry" ? "previous-epoch-candidate" : "normal"));
         options.worker_base_args = {"--mode", test_env("TST_CONSTELLATION_TEST_WORKER_MODE", worker_mode.c_str()),
                                     "--proof-file", fixture};
         options.state_path = state_dir / "constellation.state";

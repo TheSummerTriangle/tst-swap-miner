@@ -40,13 +40,17 @@ def check(ok, why):
 
 class LoopbackPool:
     def __init__(self, drop_after_first_job=False, reconnect_difficulty=None,
-                 submit_responses=None, churn_ready=None):
+                 submit_responses=None, churn_ready=None, burst_jobs=0,
+                 burst_ready=None):
         self.drop_after_first_job = drop_after_first_job
         self.reconnect_difficulty = reconnect_difficulty
         self.submit_responses = dict(submit_responses or {})
         self.dropped = False
         self.churn_ready = churn_ready
         self.churn_jobs = 0
+        self.burst_jobs = burst_jobs
+        self.burst_sent = 0
+        self.burst_ready = burst_ready
         self.listener = socket.socket()
         self.listener.bind(("127.0.0.1", 0))
         self.listener.listen(2)
@@ -124,6 +128,21 @@ class LoopbackPool:
                                     push = {"jsonrpc": "2.0", "id": "Stratum", "method": "job",
                                             "params": job}
                                     connection.sendall(json.dumps(push).encode() + b"\n")
+                            if (method == "keepalived" and self.burst_jobs and
+                                    self.burst_sent < self.burst_jobs and
+                                    (self.burst_ready is None or
+                                     self.burst_ready(self.burst_sent))):
+                                for job_number in range(self.burst_sent + 1,
+                                                        self.burst_jobs + 1):
+                                    job = {"algo": "cuckaroo", "edgebits": 29, "proofsize": 32,
+                                           "noncebytes": 4,
+                                           "job_id": f"burst-{job_number}",
+                                           "height": 16276124 + job_number, "difficulty": 1,
+                                           "pre_pow": header[:-8] + f"{job_number:08x}"}
+                                    push = {"jsonrpc": "2.0", "id": "Stratum",
+                                            "method": "job", "params": job}
+                                    connection.sendall(json.dumps(push).encode() + b"\n")
+                                    self.burst_sent += 1
                             if (method == "getjobtemplate" and self.drop_after_first_job and
                                     not self.dropped):
                                 self.dropped = True
@@ -680,5 +699,78 @@ with tempfile.TemporaryDirectory(prefix="tst-constellation-session-") as tempora
     _, _, _, uuid8g_workers = run_case("uuid8g", "uuid8g", uuid8g_state, True)
     check(list(uuid8g_workers) == [id_b] and uuid8g_workers[id_b][10] == "0",
           f"uuid8g: explicit compact layout on 12 GB card wrong: {uuid8g_workers}")
+
+    # Rapid consecutive pool jobs after queued worker telemetry: late heartbeats
+    # are expected telemetry, stale candidates are rejected before proof
+    # verification, and no superseded-work candidate reaches the pool.
+    stale_state = root / "state-stale-telemetry"
+    stale_state.mkdir(parents=True, exist_ok=True)
+    stale_result = root / "result-stale-telemetry.json"
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        stale_port = probe.getsockname()[1]
+
+    def stale_ready(job_index):
+        connection = http.client.HTTPConnection("127.0.0.1", stale_port, timeout=0.5)
+        try:
+            connection.request("GET", "/v1/telemetry",
+                               headers={"Host": f"127.0.0.1:{stale_port}"})
+            response = connection.getresponse()
+            if response.status != 200:
+                return False
+            document = json.loads(response.read()).get("worker") or {}
+            return (document.get("graph_counts") or {}).get("completed", 0) >= 1
+        except (OSError, http.client.HTTPException):
+            return False
+        finally:
+            connection.close()
+
+    with LoopbackPool(burst_jobs=2, churn_ready=lambda _: False,
+                      burst_ready=stale_ready) as pool:
+        env = dict(base_env)
+        env.update({
+            "TST_CONSTELLATION_TEST_MONITOR_PORT": str(stale_port),
+            "TST_CONSTELLATION_TEST_WORKER_MODE": "previous-epoch-candidate",
+            "TST_CONSTELLATION_TEST_DURATION_MS": "2200",
+        })
+        completed = subprocess.run(
+            [runner, mock_worker, str(fixture), str(pool.port), str(stale_state),
+             str(stale_result), "stale-telemetry", str(second_fixture)],
+            capture_output=True, text=True, env=env, timeout=20)
+        stale_submits = list(pool.submits)
+    check(completed.returncode == 0,
+          f"stale-telemetry: runner rc={completed.returncode} stderr={completed.stderr}")
+    check(not stale_submits,
+          f"stale-telemetry: superseded candidate was submitted to pool: {stale_submits}")
+    stale_report = json.loads(stale_result.read_text())
+    check(stale_report.get("accepted") == 0 and stale_report.get("submissions") == 0,
+          f"stale-telemetry: accepted/submitted counters wrong: {stale_report}")
+    stale_journals = list(stale_state.glob("guardian/constellation-*/diagnostics.jsonl"))
+    check(len(stale_journals) == 1,
+          f"stale-telemetry: diagnostics journal missing: {stale_journals}")
+    stale_entries = [json.loads(line) for line in stale_journals[0].read_text().splitlines()
+                     if line.strip()]
+    stale_rejections = [entry for entry in stale_entries
+                        if entry.get("action") == "candidate_rejected"]
+    check(len(stale_rejections) >= 1, "stale-telemetry: stale candidate rejection missing")
+    for entry in stale_rejections:
+        check(entry.get("detail") in {
+            "late_epoch", "epoch_mismatch", "stale_header",
+            "stale_job_generation", "stale_attempt"},
+            f"stale-telemetry: rejection misclassified: {entry}")
+        check(str(entry.get("device_id", "")).startswith("cuda:"),
+              f"stale-telemetry: rejection device attribution wrong: {entry}")
+        check(entry.get("detail") != "endpoints do not match",
+              f"stale-telemetry: endpoint mismatch persisted: {entry}")
+    check(not any("endpoints do not match" in json.dumps(entry) or
+                  "missing_proof_or_pre_pow" in json.dumps(entry)
+                  for entry in stale_entries),
+          "stale-telemetry: stale candidate reached proof verification")
+    check(sum(entry.get("action") == "epoch_started" for entry in stale_entries) >= 3,
+          f"stale-telemetry: rapid epoch transitions incomplete: {stale_entries}")
+    check(any(entry.get("action") == "worker" and
+              entry.get("detail", "").startswith("heartbeat_late_epoch_ignored:")
+              for entry in stale_entries),
+          "stale-telemetry: expected late-epoch heartbeat not recorded")
 
 print(f"PASS: {checks} Constellation production-path multi-device integration assertions; CPU/loopback only")

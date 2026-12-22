@@ -1379,11 +1379,22 @@ struct Display::Impl {
                     body.push_back({clean(device, unicode), overlay});
                 }
                 rich_line(time, "NET", yellow, body);
+            } else if (action == "candidate_rejected" && detail == "late_epoch") {
+                // Expected at every job transition: work for a superseded job
+                // finished after the switch and was discarded before proof
+                // verification. Informational, not an error.
+                Line body{{"Late candidate discarded", overlay}};
+                append_detail(body, overlay);
+                rich_line(time, "STALE", overlay, body);
             } else if (action == "candidate_rejected") {
                 Line body{{"Candidate rejected", red}};
                 append_detail(body, red);
                 rich_line(time, "REJECT", red, body);
             } else if (action == "worker" &&
+                       // Candidate rejections are reported once, by the paired
+                       // candidate_rejected event above.
+                       !(detail.starts_with("candidate_") &&
+                         detail.find("_rejected:") != std::string_view::npos) &&
                        (detail.find("fault") != std::string_view::npos ||
                         detail.find("fail") != std::string_view::npos ||
                         detail.find("reject") != std::string_view::npos ||

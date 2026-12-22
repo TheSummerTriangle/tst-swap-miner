@@ -179,6 +179,10 @@ int main(int argc, char** argv) {
 
     std::string device_id, uuid, token, mode = "normal", proof_file, proof_file_two;
     std::string child_pid_file;
+    // queued-telemetry mode: after each assign's heartbeat is flushed to the
+    // supervisor pipe, create "<path>.<epoch>" so a test can know the message
+    // is queued without polling (and thereby consuming) the pipe.
+    std::string sent_marker_file;
     std::uint32_t attempt = 0;
     unsigned liveness_interval_ms = 0;
 
@@ -192,6 +196,7 @@ int main(int argc, char** argv) {
         else if (key == "--proof-file") proof_file = effective_argv[++i];
         else if (key == "--proof-file-two") proof_file_two = effective_argv[++i];
         else if (key == "--child-pid-file") child_pid_file = effective_argv[++i];
+        else if (key == "--sent-marker-file") sent_marker_file = effective_argv[++i];
         else if (key == "--liveness-interval-ms") liveness_interval_ms = static_cast<unsigned>(std::stoul(effective_argv[++i]));
     }
 
@@ -235,6 +240,17 @@ int main(int argc, char** argv) {
     };
 
     if (mode == "crash-once-before-hello" && attempt == 1) return 77;
+    if (mode == "pre-hello-heartbeat") {
+        IpcMessage early;
+        early.kind = IpcKind::heartbeat;
+        early.device_id = device_id;
+        early.worker_token = token;
+        early.epoch = 1;
+        early.attempt = attempt;
+        early.next_nonce = 1;
+        early.graphs_completed = 1;
+        send(early);
+    }
 
     IpcMessage hello;
     hello.kind = IpcKind::hello;
@@ -362,8 +378,26 @@ int main(int argc, char** argv) {
                 } else {
                     msg.kind = IpcKind::liveness;
                 }
+                IpcMessage late;
+                bool send_late = false;
+                if (mode == "late-epoch-stall" && liveness_state->have_assign &&
+                    liveness_state->assign.epoch > 1) {
+                    late.kind = IpcKind::heartbeat;
+                    late.device_id = device_id;
+                    late.worker_token = token;
+                    late.header_hash = liveness_state->assign.header_hash;
+                    late.epoch = liveness_state->assign.epoch - 1;
+                    late.job_generation = liveness_state->assign.job_generation > 1
+                        ? liveness_state->assign.job_generation - 1
+                        : liveness_state->assign.job_generation;
+                    late.attempt = liveness_state->assign.attempt;
+                    late.next_nonce = liveness_state->assign.next_nonce;
+                    late.graphs_completed = 1;
+                    send_late = true;
+                }
                 lock.unlock();
                 send(msg);
+                if (send_late) send(late);
                 lock.lock();
             }
         });
@@ -404,6 +438,7 @@ int main(int argc, char** argv) {
 
     bool paused = false;
     std::optional<IpcMessage> previous_progress;
+    std::optional<IpcMessage> previous_assign;
     std::string line;
     while (true) {
         const int read_status = next_line(line);
@@ -432,7 +467,7 @@ int main(int argc, char** argv) {
             if (mode == "silent" || mode == "stalled") {
                 continue;
             }
-            if (mode == "repeat-progress") {
+            if (mode == "repeat-progress" || mode == "late-epoch-stall") {
                 {
                     std::lock_guard lock(liveness_state->mutex);
                     liveness_state->assign = msg;
@@ -462,6 +497,115 @@ int main(int argc, char** argv) {
                 stale_cand.attempt = msg.attempt;
                 stale_cand.nonce = msg.first;
                 send(stale_cand);
+                continue;
+            }
+            if (mode == "mismatch-telemetry") {
+                IpcMessage bad;
+                bad.kind = IpcKind::heartbeat;
+                bad.device_id = "spoofed-gpu";
+                bad.worker_token = token;
+                bad.epoch = msg.epoch;
+                bad.attempt = msg.attempt;
+                bad.next_nonce = msg.next_nonce;
+                bad.graphs_completed = 1;
+                send(bad);
+                bad.device_id = device_id;
+                bad.worker_token = "wrong-" + token;
+                send(bad);
+                bad.worker_token = token;
+                bad.attempt = msg.attempt + 1;
+                send(bad);
+                bad.attempt = msg.attempt;
+                bad.graphs_completed = 1;
+                send(bad);
+                continue;
+            }
+            if (mode == "stale-candidate-fields") {
+                const auto send_candidate = [&](std::string header_hash, std::uint64_t epoch,
+                                                std::uint64_t generation, std::uint32_t attempt_no) {
+                    IpcMessage cand;
+                    cand.kind = IpcKind::candidate;
+                    cand.device_id = device_id;
+                    cand.worker_token = token;
+                    cand.header_hash = std::move(header_hash);
+                    cand.epoch = epoch;
+                    cand.job_generation = generation;
+                    cand.attempt = attempt_no;
+                    cand.nonce = msg.first;
+                    send(cand);
+                };
+                send_candidate(msg.header_hash, msg.epoch + 1, msg.job_generation, msg.attempt);
+                send_candidate(msg.header_hash + "x", msg.epoch, msg.job_generation, msg.attempt);
+                send_candidate(msg.header_hash, msg.epoch, msg.job_generation + 1, msg.attempt);
+                send_candidate(msg.header_hash, msg.epoch, msg.job_generation, msg.attempt + 1);
+                IpcMessage hb;
+                hb.kind = IpcKind::heartbeat;
+                hb.device_id = device_id;
+                hb.worker_token = token;
+                hb.epoch = msg.epoch;
+                hb.attempt = msg.attempt;
+                hb.next_nonce = msg.next_nonce;
+                hb.graphs_completed = 1;
+                send(hb);
+                continue;
+            }
+            if (mode == "queued-telemetry") {
+                IpcMessage hb;
+                hb.kind = IpcKind::heartbeat;
+                hb.device_id = device_id;
+                hb.worker_token = token;
+                hb.header_hash = msg.header_hash;
+                hb.epoch = msg.epoch;
+                hb.job_generation = msg.job_generation;
+                hb.attempt = msg.attempt;
+                hb.next_nonce = msg.next_nonce;
+                hb.graphs_completed = 1;
+                send(hb);
+                if (!sent_marker_file.empty()) {
+                    std::ofstream marker(sent_marker_file + "." + std::to_string(msg.epoch));
+                    marker << msg.epoch << '\n';
+                }
+                continue;
+            }
+            if (mode == "previous-epoch-candidate") {
+                if (previous_assign) {
+                    IpcMessage old_hb;
+                    old_hb.kind = IpcKind::heartbeat;
+                    old_hb.device_id = device_id;
+                    old_hb.worker_token = token;
+                    old_hb.header_hash = previous_assign->header_hash;
+                    old_hb.epoch = previous_assign->epoch;
+                    old_hb.job_generation = previous_assign->job_generation;
+                    old_hb.attempt = previous_assign->attempt;
+                    old_hb.next_nonce = previous_assign->next_nonce;
+                    old_hb.graphs_completed = 1;
+                    send(old_hb);
+                    std::vector<std::uint32_t> edges;
+                    std::uint64_t proof_nonce = previous_assign->first;
+                    if (!proof_file.empty()) load_proof_edges(proof_file, proof_nonce, edges);
+                    IpcMessage old_cand;
+                    old_cand.kind = IpcKind::candidate;
+                    old_cand.device_id = device_id;
+                    old_cand.worker_token = token;
+                    old_cand.header_hash = previous_assign->header_hash;
+                    old_cand.epoch = previous_assign->epoch;
+                    old_cand.job_generation = previous_assign->job_generation;
+                    old_cand.attempt = previous_assign->attempt;
+                    old_cand.nonce = proof_nonce;
+                    old_cand.edges = edges;
+                    old_cand.proof_hash = edges.empty() ? 0 : compute_proof_hash(edges);
+                    send(old_cand);
+                }
+                previous_assign = msg;
+                IpcMessage hb;
+                hb.kind = IpcKind::heartbeat;
+                hb.device_id = device_id;
+                hb.worker_token = token;
+                hb.epoch = msg.epoch;
+                hb.attempt = msg.attempt;
+                hb.next_nonce = msg.next_nonce;
+                hb.graphs_completed = 1;
+                send(hb);
                 continue;
             }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (c) 2026 TST Miner contributors
 #include "tst/constellation_c2.hpp"
+#include "constellation_session.hpp"
 #include "../src/cli/observatory.hpp"
 
 #include <algorithm>
@@ -10,6 +11,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <set>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -1960,6 +1962,10 @@ void test_heartbeat_and_progress_separation_c2(const std::string& mock_worker,
         check(rt.start_epoch("hdr-stale") == BeginStatus::started, "stale-message epoch");
         poll_until(rt, [&] { return rejected >= 1; });
         check(rejected >= 1, "stale candidate was not rejected");
+        check(contains_event(events, "heartbeat_stale_rejected:gpu-s2:token"),
+              "genuine token mismatch was not classified as a stale identity failure");
+        check(!contains_event(events, "heartbeat_late_epoch_ignored"),
+              "token mismatch was confused with expected late-epoch telemetry");
         poll_until(rt, [&] {
             const auto st = rt.worker_status("gpu-s2");
             return st && st->attempt >= 1;
@@ -1968,6 +1974,289 @@ void test_heartbeat_and_progress_separation_c2(const std::string& mock_worker,
               "stale heartbeat reset active progress or stalled worker was missed");
         check(!contains_event(events, "worker_liveness_timeout"),
               "valid liveness stream did not keep worker live");
+        rt.shutdown();
+    }
+}
+
+void test_late_epoch_and_rapid_transitions_c2(const std::string& mock_worker,
+                                               const std::string& fixture_path,
+                                               const std::filesystem::path& tmp_dir) {
+    const auto fixture_pre_pow = load_fixture_pre_pow(fixture_path);
+    const auto variant = [&](std::uint8_t tag) {
+        auto out = fixture_pre_pow;
+        out[0] ^= tag;
+        return out;
+    };
+    const DeviceRecord d = [] {
+        auto record = make_template("gpu-late", "0000:08:00.0");
+        record.uuid = "GPU-late";
+        return record;
+    }();
+    {
+        RuntimeConfig cfg;
+        cfg.ownership.class_capacity = 4;
+        cfg.worker_executable = mock_worker;
+        cfg.worker_base_args = {"--mode", "previous-epoch-candidate", "--proof-file", fixture_path};
+        cfg.verify_proofs = true;
+        cfg.state_path = tmp_dir / "late_epoch_proof.state";
+        cfg.heartbeat_timeout_ms = 5000;
+        cfg.progress_timeout_ms = 5000;
+        RuntimeSupervisor rt(cfg);
+        std::vector<std::string> events;
+        std::vector<std::pair<CandidateStatus, std::string>> rejections;
+        int accepted = 0;
+        rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+        rt.on_accepted([&](const AcceptedProof&) { ++accepted; });
+        rt.on_rejected([&](const Candidate&, CandidateStatus status, std::string_view reason) {
+            rejections.emplace_back(status, std::string(reason));
+        });
+        check(rt.admit_device(d) == AddStatus::added, "late-epoch proof admit");
+        check(rt.start_epoch(pre_pow_header_hash(fixture_pre_pow), fixture_pre_pow) ==
+                  BeginStatus::started, "late-epoch proof epoch 1");
+        poll_until(rt, [&] {
+            const auto st = rt.worker_status("gpu-late");
+            return st && st->handshake_complete;
+        });
+        const auto pre2 = variant(0x5a);
+        check(rt.start_epoch(pre_pow_header_hash(pre2), pre2) == BeginStatus::started,
+              "late-epoch proof epoch 2");
+        poll_until(rt, [&] { return !rejections.empty(); });
+        check(!rejections.empty(), "old-epoch candidate was not rejected");
+        bool late = false;
+        for (const auto& [status, reason] : rejections) {
+            if (reason == "late_epoch") {
+                check(status == CandidateStatus::stale, "late-epoch candidate status is not stale");
+                late = true;
+            }
+        }
+        check(late, "old-epoch candidate was not classified as late_epoch");
+        check(accepted == 0, "old-epoch candidate was accepted under the new epoch");
+        check(!contains_event(events, "endpoints do not match"),
+              "old-epoch proof was reported as an endpoint mismatch");
+        check(!contains_event(events, "missing_proof_or_pre_pow"),
+              "old-epoch proof reached proof-material validation");
+        check(contains_event(events, "heartbeat_late_epoch_ignored:gpu-late"),
+              "old-epoch heartbeat was not classified as expected late telemetry");
+        check(!contains_event(events, "heartbeat_stale_rejected:gpu-late"),
+              "old-epoch heartbeat was classified as a stale identity failure");
+        check(rt.running_workers() == 1, "late-epoch proof test lost the worker");
+        rt.shutdown();
+    }
+    {
+        RuntimeConfig cfg;
+        cfg.ownership.class_capacity = 4;
+        cfg.worker_executable = mock_worker;
+        cfg.worker_base_args = {"--mode", "previous-epoch-candidate", "--proof-file", fixture_path};
+        cfg.verify_proofs = true;
+        cfg.state_path = tmp_dir / "rapid_transitions.state";
+        cfg.heartbeat_timeout_ms = 5000;
+        cfg.progress_timeout_ms = 5000;
+        RuntimeSupervisor rt(cfg);
+        std::vector<std::string> events;
+        std::vector<std::pair<CandidateStatus, std::string>> rejections;
+        int accepted = 0;
+        rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+        rt.on_accepted([&](const AcceptedProof&) { ++accepted; });
+        rt.on_rejected([&](const Candidate&, CandidateStatus status, std::string_view reason) {
+            rejections.emplace_back(status, std::string(reason));
+        });
+        check(rt.admit_device(d) == AddStatus::added, "rapid-transition admit");
+        check(rt.start_epoch(pre_pow_header_hash(fixture_pre_pow), fixture_pre_pow) ==
+                  BeginStatus::started, "rapid-transition epoch 1");
+        poll_until(rt, [&] {
+            const auto st = rt.worker_status("gpu-late");
+            return st && st->handshake_complete;
+        });
+        const auto pre2 = variant(1);
+        const auto pre3 = variant(2);
+        const auto pre4 = variant(3);
+        check(rt.start_epoch(pre_pow_header_hash(pre2), pre2) == BeginStatus::started,
+              "rapid-transition epoch 2");
+        check(rt.start_epoch(pre_pow_header_hash(pre3), pre3) == BeginStatus::started,
+              "rapid-transition epoch 3");
+        check(rt.start_epoch(pre_pow_header_hash(pre4), pre4) == BeginStatus::started,
+              "rapid-transition epoch 4");
+        poll_until(rt, [&] { return rejections.size() >= 3; });
+        check(rejections.size() >= 3, "rapid transitions did not queue three old-epoch candidates");
+        for (const auto& [status, reason] : rejections) {
+            check(status == CandidateStatus::stale && reason == "late_epoch",
+                  "rapid-transition candidate was not classified late_epoch/stale");
+        }
+        check(accepted == 0, "rapid-transition old-epoch candidate was accepted");
+        check(contains_event(events, "heartbeat_late_epoch_ignored:gpu-late"),
+              "rapid transitions did not classify old-epoch heartbeats as late");
+        check(!contains_event(events, "heartbeat_stale_rejected:gpu-late"),
+              "rapid transitions emitted genuine stale-identity heartbeats");
+        check(!contains_event(events, "endpoints do not match") &&
+              !contains_event(events, "missing_proof_or_pre_pow"),
+              "rapid-transition stale candidates reached proof verification");
+        check(!contains_event(events, "worker_liveness_timeout") &&
+              !contains_event(events, "worker_progress_timeout"),
+              "rapid transitions triggered a watchdog timeout");
+        check(rt.running_workers() == 1, "rapid transitions lost the worker");
+        rt.shutdown();
+    }
+}
+
+void test_stale_candidate_fields_before_verification_c2(const std::string& mock_worker,
+                                                        const std::string& fixture_path,
+                                                        const std::filesystem::path& tmp_dir) {
+    const auto pre_pow = load_fixture_pre_pow(fixture_path);
+    const DeviceRecord d = [] {
+        auto record = make_template("gpu-fields", "0000:08:00.1");
+        record.uuid = "GPU-fields";
+        return record;
+    }();
+    RuntimeConfig cfg;
+    cfg.ownership.class_capacity = 4;
+    cfg.worker_executable = mock_worker;
+    cfg.worker_base_args = {"--mode", "stale-candidate-fields"};
+    cfg.verify_proofs = true;
+    cfg.state_path = tmp_dir / "stale_candidate_fields.state";
+    cfg.heartbeat_timeout_ms = 5000;
+    cfg.progress_timeout_ms = 5000;
+    RuntimeSupervisor rt(cfg);
+    std::vector<std::string> events;
+    std::vector<std::pair<CandidateStatus, std::string>> rejections;
+    int accepted = 0;
+    rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+    rt.on_accepted([&](const AcceptedProof&) { ++accepted; });
+    rt.on_rejected([&](const Candidate&, CandidateStatus status, std::string_view reason) {
+        rejections.emplace_back(status, std::string(reason));
+    });
+    check(rt.admit_device(d) == AddStatus::added, "stale-field admit");
+    check(rt.start_epoch(pre_pow_header_hash(pre_pow), pre_pow) == BeginStatus::started,
+          "stale-field epoch");
+    poll_until(rt, [&] { return rejections.size() >= 4; });
+    check(rejections.size() >= 4, "stale candidate field matrix was not rejected");
+    std::set<std::string> reasons;
+    for (const auto& [status, reason] : rejections) {
+        check(status == CandidateStatus::stale, "stale-field candidate status is not stale");
+        reasons.insert(reason);
+    }
+    for (const auto& expected : {"epoch_mismatch", "stale_header", "stale_job_generation", "stale_attempt"}) {
+        check(reasons.contains(expected), "stale-field reason missing");
+        check(contains_event(events, std::string("candidate_stale_rejected:gpu-fields:") + expected),
+              "stale-field diagnostic missing reason suffix");
+    }
+    check(accepted == 0, "stale-field candidate bypassed stale checks");
+    check(!contains_event(events, "endpoints do not match") &&
+          !contains_event(events, "missing_proof_or_pre_pow"),
+          "stale-field candidate reached proof verification");
+    check(rt.running_workers() == 1, "stale-field test lost the worker");
+    rt.shutdown();
+}
+
+void test_heartbeat_mismatch_and_late_progress_c2(const std::string& mock_worker,
+                                                   const std::filesystem::path& tmp_dir) {
+    const DeviceRecord d = [] {
+        auto record = make_template("gpu-hb", "0000:08:00.2");
+        record.uuid = "GPU-hb";
+        return record;
+    }();
+    {
+        RuntimeConfig cfg;
+        cfg.ownership.class_capacity = 64;
+        cfg.worker_executable = mock_worker;
+        cfg.worker_base_args = {"--mode", "mismatch-telemetry"};
+        cfg.verify_proofs = false;
+        cfg.allow_unverified_mock = true;
+        cfg.state_path = tmp_dir / "heartbeat_mismatch.state";
+        cfg.heartbeat_timeout_ms = 5000;
+        cfg.progress_timeout_ms = 5000;
+        RuntimeSupervisor rt(cfg);
+        std::vector<std::string> events;
+        int accepted = 0;
+        rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+        rt.on_accepted([&](const AcceptedProof&) { ++accepted; });
+        check(rt.admit_device(d) == AddStatus::added, "heartbeat-mismatch admit");
+        check(rt.start_epoch("hdr-hb") == BeginStatus::started, "heartbeat-mismatch epoch");
+        poll_until(rt, [&] {
+            return contains_event(events, "heartbeat_stale_rejected:gpu-hb:identity") &&
+                   contains_event(events, "heartbeat_stale_rejected:gpu-hb:token") &&
+                   contains_event(events, "heartbeat_stale_rejected:gpu-hb:attempt");
+        });
+        check(contains_event(events, "heartbeat_stale_rejected:gpu-hb:identity"),
+              "genuine device identity mismatch was not classified");
+        check(contains_event(events, "heartbeat_stale_rejected:gpu-hb:token"),
+              "genuine token mismatch was not classified");
+        check(contains_event(events, "heartbeat_stale_rejected:gpu-hb:attempt"),
+              "genuine attempt mismatch was not classified");
+        check(!contains_event(events, "heartbeat_late_epoch_ignored:gpu-hb"),
+              "genuine heartbeat mismatches were classified as late epoch");
+        check(accepted == 0, "mismatched heartbeat produced a candidate");
+        check(rt.request_restart("gpu-hb", Authority::watchdog, "test") == RestartStatus::accepted,
+              "heartbeat-mismatch restart request rejected");
+        poll_until(rt, [&] {
+            const auto st = rt.worker_status("gpu-hb");
+            return st && st->attempt == 1 && st->handshake_complete && st->process_running;
+        }, 3000);
+        check(rt.worker_status("gpu-hb") && rt.worker_status("gpu-hb")->attempt == 1,
+              "worker restart did not advance attempt");
+        check(!contains_event(events, "worker_liveness_timeout") &&
+              !contains_event(events, "worker_progress_timeout"),
+              "heartbeat mismatch or restart triggered a watchdog timeout");
+        rt.shutdown();
+    }
+    {
+        RuntimeConfig cfg;
+        cfg.ownership.class_capacity = 64;
+        cfg.worker_executable = mock_worker;
+        cfg.worker_base_args = {"--mode", "pre-hello-heartbeat"};
+        cfg.verify_proofs = false;
+        cfg.allow_unverified_mock = true;
+        cfg.state_path = tmp_dir / "pre_hello_heartbeat.state";
+        cfg.heartbeat_timeout_ms = 5000;
+        cfg.progress_timeout_ms = 5000;
+        RuntimeSupervisor rt(cfg);
+        std::vector<std::string> events;
+        rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+        check(rt.admit_device(d) == AddStatus::added, "pre-hello admit");
+        check(rt.start_epoch("hdr-prehello") == BeginStatus::started, "pre-hello epoch");
+        poll_until(rt, [&] {
+            return contains_event(events, "heartbeat_stale_rejected:gpu-hb:handshake");
+        });
+        check(contains_event(events, "heartbeat_stale_rejected:gpu-hb:handshake"),
+              "pre-handshake heartbeat was not classified as a handshake failure");
+        check(!contains_event(events, "heartbeat_late_epoch_ignored:gpu-hb"),
+              "pre-handshake heartbeat was classified as late epoch");
+        const auto st = rt.worker_status("gpu-hb");
+        check(st && st->handshake_complete, "pre-hello worker did not complete handshake");
+        rt.shutdown();
+    }
+    {
+        RuntimeConfig cfg;
+        cfg.ownership.class_capacity = 64;
+        cfg.worker_executable = mock_worker;
+        cfg.worker_base_args = {"--mode", "late-epoch-stall"};
+        cfg.verify_proofs = false;
+        cfg.allow_unverified_mock = true;
+        cfg.state_path = tmp_dir / "late_epoch_stall.state";
+        cfg.heartbeat_timeout_ms = 150;
+        cfg.progress_timeout_ms = 150;
+        cfg.liveness_interval_ms = 30;
+        RuntimeSupervisor rt(cfg);
+        std::vector<std::string> events;
+        rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+        check(rt.admit_device(d) == AddStatus::added, "late-epoch-stall admit");
+        check(rt.start_epoch("hdr-stall-1") == BeginStatus::started, "late-epoch-stall epoch 1");
+        poll_until(rt, [&] {
+            const auto st = rt.worker_status("gpu-hb");
+            return st && st->handshake_complete;
+        });
+        check(rt.start_epoch("hdr-stall-2") == BeginStatus::started, "late-epoch-stall epoch 2");
+        poll_until(rt, [&] {
+            const auto st = rt.worker_status("gpu-hb");
+            return st && st->attempt >= 1;
+        }, 3000);
+        check(contains_event(events, "heartbeat_late_epoch_ignored:gpu-hb"),
+              "late-epoch progress was not classified as expected late telemetry");
+        check(contains_event(events, "worker_progress_timeout:gpu-hb"),
+              "late-epoch heartbeats concealed a productive-health stall");
+        check(!contains_event(events, "worker_liveness_timeout:gpu-hb"),
+              "healthy liveness was misclassified during late-epoch stall");
+        check(!contains_event(events, "heartbeat_stale_rejected:gpu-hb"),
+              "expected late-epoch telemetry was classified as a genuine mismatch");
         rt.shutdown();
     }
 }
@@ -2534,6 +2823,161 @@ void test_graph_counters_identity_and_spawn_failure(
     }
 }
 
+// AUDIT-002 R-2: after a watchdog restart (attempt 1) the next epoch restarts
+// assignments at attempt 0. Late heartbeats from the previous epoch carry the
+// old attempt and must be classified as expected late telemetry, never as a
+// genuine attempt mismatch, while liveness/progress semantics are unchanged.
+void test_late_heartbeat_after_restart_c2(const std::string& mock_worker,
+                                          const std::string& fixture_path,
+                                          const std::filesystem::path& tmp_dir) {
+    const auto pre1 = load_fixture_pre_pow(fixture_path);
+    auto pre2 = pre1;
+    pre2[0] ^= 0x77;
+    auto d = make_template("gpu-rst", "0000:09:00.0");
+    d.uuid = "GPU-rst";
+    RuntimeConfig cfg;
+    cfg.ownership.class_capacity = 4;
+    cfg.worker_executable = mock_worker;
+    cfg.worker_base_args = {"--mode", "previous-epoch-candidate", "--proof-file", fixture_path};
+    cfg.verify_proofs = true;
+    cfg.state_path = tmp_dir / "late_heartbeat_after_restart.state";
+    cfg.heartbeat_timeout_ms = 5000;
+    cfg.progress_timeout_ms = 5000;
+    RuntimeSupervisor rt(cfg);
+    std::vector<std::string> events;
+    std::vector<std::pair<CandidateStatus, std::string>> rejections;
+    int accepted = 0;
+    rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+    rt.on_accepted([&](const AcceptedProof&) { ++accepted; });
+    rt.on_rejected([&](const Candidate&, CandidateStatus status, std::string_view reason) {
+        rejections.emplace_back(status, std::string(reason));
+    });
+    check(rt.admit_device(d) == AddStatus::added, "restart-late admit");
+    check(rt.start_epoch(pre_pow_header_hash(pre1), pre1) == BeginStatus::started,
+          "restart-late epoch 1");
+    poll_until(rt, [&] {
+        const auto st = rt.worker_status("gpu-rst");
+        return st && st->handshake_complete;
+    });
+    check(rt.request_restart("gpu-rst", Authority::watchdog, "test") == RestartStatus::accepted,
+          "restart-late restart request rejected");
+    poll_until(rt, [&] {
+        const auto st = rt.worker_status("gpu-rst");
+        return st && st->attempt == 1 && st->handshake_complete && st->process_running;
+    }, 3000);
+    check(rt.worker_status("gpu-rst") && rt.worker_status("gpu-rst")->attempt == 1,
+          "restart-late worker did not reach attempt 1");
+    check(rt.start_epoch(pre_pow_header_hash(pre2), pre2) == BeginStatus::started,
+          "restart-late epoch 2");
+    poll_until(rt, [&] {
+        return !rejections.empty() && contains_event(events, "heartbeat_late_epoch_ignored:gpu-rst");
+    }, 3000);
+    check(rt.worker_status("gpu-rst") && rt.worker_status("gpu-rst")->attempt == 0,
+          "new epoch did not restart the assignment at attempt 0");
+    check(contains_event(events, "heartbeat_late_epoch_ignored:gpu-rst"),
+          "late heartbeat after restart was not classified as expected late telemetry");
+    check(!contains_event(events, "heartbeat_stale_rejected:gpu-rst:attempt"),
+          "late heartbeat after restart was misreported as a genuine attempt mismatch");
+    bool late = false;
+    for (const auto& [status, reason] : rejections)
+        if (reason == "late_epoch" && status == CandidateStatus::stale) late = true;
+    check(late, "previous-epoch candidate after restart was not classified late_epoch");
+    check(accepted == 0, "previous-epoch candidate after restart was accepted");
+    check(!contains_event(events, "worker_liveness_timeout") &&
+          !contains_event(events, "worker_progress_timeout"),
+          "late telemetry after restart triggered a watchdog timeout");
+    rt.shutdown();
+}
+
+// AUDIT-002R1: deterministic coverage of the session's best-effort IPC drain
+// during a rapid burst of pool job transitions. Worker telemetry is queued in
+// the supervisor pipe (proven by the worker's sent-marker file, without
+// polling) before the burst; the drain must process it between the first and
+// second transition. Classification and stale-work safety are asserted first
+// and hold with or without the drain; only the ordering depends on it.
+void test_job_transition_drain_c2(const std::string& mock_worker,
+                                  const std::string& fixture_path,
+                                  const std::filesystem::path& tmp_dir) {
+    using tst::constellation::session::apply_job_transition;
+    const auto pre1 = load_fixture_pre_pow(fixture_path);
+    auto pre2 = pre1;
+    pre2[0] ^= 0x31;
+    auto pre3 = pre1;
+    pre3[0] ^= 0x32;
+    const auto marker = tmp_dir / "drain_sent_marker";
+    std::filesystem::remove(marker.string() + ".1");
+    auto d = make_template("gpu-drain", "0000:0b:00.0");
+    d.uuid = "GPU-drain";
+    RuntimeConfig cfg;
+    cfg.ownership.class_capacity = 4;
+    cfg.worker_executable = mock_worker;
+    cfg.worker_base_args = {"--mode", "queued-telemetry", "--proof-file", fixture_path,
+                            "--sent-marker-file", marker.string()};
+    cfg.verify_proofs = true;
+    cfg.state_path = tmp_dir / "job_transition_drain.state";
+    cfg.heartbeat_timeout_ms = 5000;
+    cfg.progress_timeout_ms = 5000;
+    RuntimeSupervisor rt(cfg);
+    std::vector<std::string> events;
+    int accepted = 0;
+    rt.on_event([&](std::string_view e) { events.emplace_back(e); });
+    rt.on_accepted([&](const AcceptedProof&) { ++accepted; });
+    check(rt.admit_device(d) == AddStatus::added, "drain admit");
+    check(rt.start_epoch(pre_pow_header_hash(pre1), pre1) == BeginStatus::started, "drain epoch 1");
+    poll_until(rt, [&] {
+        const auto st = rt.worker_status("gpu-drain");
+        return st && st->handshake_complete;
+    });
+    // The epoch-1 heartbeat is now flushed into the pipe; never poll here.
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (!std::filesystem::exists(marker.string() + ".1") &&
+           std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    check(std::filesystem::exists(marker.string() + ".1"),
+          "drain worker did not queue epoch-1 telemetry");
+    check(!contains_event(events, "heartbeat_late_epoch_ignored:gpu-drain"),
+          "queued telemetry was consumed before the transition burst");
+
+    std::uint64_t last_generation = 1;
+    const auto drain = [&] { rt.poll_once(); };
+    const auto transition = [&](std::uint64_t generation, const std::vector<std::uint8_t>& pre) {
+        return apply_job_transition(generation, last_generation, [&] {
+            events.push_back("TEST:apply:" + std::to_string(generation));
+            check(rt.start_epoch(pre_pow_header_hash(pre), pre) == BeginStatus::started,
+                  "drain burst epoch rejected");
+        }, drain);
+    };
+    check(transition(2, pre2), "drain burst transition 2 not applied");
+    check(transition(3, pre3), "drain burst transition 3 not applied");
+    check(!transition(3, pre3) && last_generation == 3,
+          "unchanged job generation was re-applied");
+    poll_until(rt, [&] { return contains_event(events, "heartbeat_late_epoch_ignored:gpu-drain"); });
+
+    // Correctness: independent of the drain.
+    check(contains_event(events, "heartbeat_late_epoch_ignored:gpu-drain"),
+          "queued pre-transition telemetry was not classified as expected late telemetry");
+    check(!contains_event(events, "heartbeat_stale_rejected:gpu-drain"),
+          "queued pre-transition telemetry was misreported as a genuine failure");
+    check(accepted == 0, "drain burst accepted a candidate");
+    check(!contains_event(events, "worker_liveness_timeout") &&
+          !contains_event(events, "worker_progress_timeout"),
+          "drain burst triggered a watchdog timeout");
+    check(rt.running_workers() == 1, "drain burst lost the worker");
+
+    // Drain: the queued telemetry is handled between the two transitions.
+    const auto index_of = [&](std::string_view needle) {
+        for (std::size_t i = 0; i < events.size(); ++i)
+            if (events[i].find(needle) != std::string::npos) return static_cast<long>(i);
+        return -1L;
+    };
+    const auto apply2 = index_of("TEST:apply:2");
+    const auto apply3 = index_of("TEST:apply:3");
+    const auto late = index_of("heartbeat_late_epoch_ignored:gpu-drain");
+    check(apply2 >= 0 && late > apply2 && late < apply3,
+          "best-effort drain did not process queued telemetry between rapid job transitions");
+    rt.shutdown();
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
     if (argc >= 2 && std::string_view(argv[1]) == "--crash-supervisor-helper") {
@@ -2575,6 +3019,11 @@ int main(int argc, char** argv) {
     test_follow_up_failed_pause_and_epoch_resume(mock_worker);
     test_composable_restriction_authorities_c2(mock_worker, tmp_dir);
     test_heartbeat_and_progress_separation_c2(mock_worker, tmp_dir);
+    test_late_epoch_and_rapid_transitions_c2(mock_worker, fixture, tmp_dir);
+    test_late_heartbeat_after_restart_c2(mock_worker, fixture, tmp_dir);
+    test_job_transition_drain_c2(mock_worker, fixture, tmp_dir);
+    test_stale_candidate_fields_before_verification_c2(mock_worker, fixture, tmp_dir);
+    test_heartbeat_mismatch_and_late_progress_c2(mock_worker, tmp_dir);
     test_restart_restriction_lifecycle_c2(mock_worker, tmp_dir);
     test_quarantine_isolation_and_bounded_shutdown_c2(mock_worker, tmp_dir);
     test_recovery_persisted_restrictions_c2(mock_worker, tmp_dir);
