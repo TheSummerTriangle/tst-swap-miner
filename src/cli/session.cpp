@@ -1190,6 +1190,15 @@ int main(int argc, char** argv) {
                 startup.driver_compatibility = "unavailable (" + std::string(error.what()) + ")";
                 startup.qualification = "physical qualification not established";
             }
+            startup.guardian_hysteresis_c = guardian_options.hysteresis;
+            if (guardian_requested) {
+                startup.guardian_limits = {guardian_options.limits[0],
+                    guardian_options.limits[1], guardian_options.limits[2]};
+                startup.guardian_memory_junction_limit_c =
+                    guardian_options.memory_junction_auto()
+                        ? tst::guardian::default_memory_junction_c
+                        : guardian_options.memory_junction_c;
+            }
             if (guardian_requested && !tst::deviceselect::constellation_requested(settings)) {
                 // Effective protection: which configured limits have a readable sensor right now.
                 const auto coverage = tst::console::probe_guardian_thermal(guardian_options.pci);
@@ -1446,6 +1455,11 @@ int main(int argc, char** argv) {
             panel_context.guardian_enabled = guardian_requested;
             if (guardian) panel_context.guardian_directory = guardian->directory().string();
             panel_context.guardian_limits = {guardian_options.limits[0], guardian_options.limits[1], guardian_options.limits[2]};
+            panel_context.guardian_memory_junction_limit_c = guardian_requested
+                ? (guardian_options.memory_junction_auto()
+                    ? tst::guardian::default_memory_junction_c
+                    : guardian_options.memory_junction_c) : 0;
+            panel_context.guardian_hysteresis_c = guardian_options.hysteresis;
             panel_context.watchdog_enabled = !no_watchdog;
             panel_context.interactive = true;
             panel_context.supervised = true;
@@ -1796,6 +1810,11 @@ int main(int argc, char** argv) {
         panel_context.memory_layout = memory_layout;
         panel_context.guardian_enabled = guardian_requested;
         panel_context.guardian_limits = {guardian_options.limits[0], guardian_options.limits[1], guardian_options.limits[2]};
+        panel_context.guardian_memory_junction_limit_c = guardian_requested
+            ? (guardian_options.memory_junction_auto()
+                ? tst::guardian::default_memory_junction_c
+                : guardian_options.memory_junction_c) : 0;
+        panel_context.guardian_hysteresis_c = guardian_options.hysteresis;
         panel_context.watchdog_enabled = !no_watchdog;
         panel_context.interactive = true;
         panel_context.supervised = false;

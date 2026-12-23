@@ -63,10 +63,13 @@ int main(int argc, char** argv) {
         settings.pool.login = "fixture";
         settings.pool.password = "x";
         settings.device.memory_layout = "auto";
-        if (mode == "multi" || mode == "duplicate" || mode == "observatory" ||
+        const bool force_single = test_env("TST_CONSTELLATION_TEST_SINGLE_DEVICE") == "1";
+        if (!force_single && (mode == "multi" || mode == "duplicate" || mode == "observatory" ||
             mode == "guardian" || mode == "guardian-reconnect" || mode == "recover-restricted" ||
-            mode == "same-header-difficulty" || mode == "attribution") {
+            mode == "same-header-difficulty" || mode == "attribution")) {
             settings.multi_gpu.enabled = true;
+        } else if (force_single) {
+            settings.device.index = 0;
         } else if (mode == "uuid") {
             settings.device.uuid = "GPU-47505502-0000-0000-0000-000000000000";
         } else if (mode == "uuid8g") {
@@ -93,6 +96,8 @@ int main(int argc, char** argv) {
             options.guardian.limits = (mode == "guardian" || mode == "guardian-reconnect")
                 ? std::array<unsigned, 3>{80, 0, 0} : std::array<unsigned, 3>{0, 0, 0};
             options.guardian.hysteresis = 5;
+            if (const auto value = test_env("TST_CONSTELLATION_TEST_GUARDIAN_CORE_C"); !value.empty())
+                options.guardian.limits[0] = static_cast<unsigned>(std::stoul(value));
         }
         options.worker_executable = mock_worker;
         const std::string worker_mode = mode == "duplicate" ? "duplicate" :
@@ -149,6 +154,12 @@ int main(int argc, char** argv) {
             options.run.max_reconnects = static_cast<unsigned>(std::stoul(value));
         if (const auto value = test_env("TST_CONSTELLATION_TEST_MAX_SUBMISSIONS"); !value.empty())
             options.run.max_submissions = static_cast<unsigned>(std::stoul(value));
+        if (const auto value = test_env("TST_CONSTELLATION_TEST_REPORT_INTERVAL_MS"); !value.empty())
+            options.run.report_interval_ms = static_cast<unsigned>(std::stoul(value));
+        if (const auto value = test_env("TST_CONSTELLATION_TEST_SUMMARY_INTERVAL_MS"); !value.empty())
+            options.console.summary_interval_ms = static_cast<unsigned>(std::stoul(value));
+        if (const auto value = test_env("TST_CONSTELLATION_TEST_CPU_WORKERS"); !value.empty())
+            options.run.cpu_workers = static_cast<unsigned>(std::stoul(value));
 
         if (mode == "recover-restricted") {
             tst::constellation::c2::RuntimeConfig cfg;

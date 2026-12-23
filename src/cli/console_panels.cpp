@@ -134,13 +134,6 @@ std::string_view friendly_state_color(std::string_view state) {
     return overlay;
 }
 
-std::string_view temperature_color(std::optional<double> value) {
-    if (!value || !std::isfinite(*value)) return overlay;
-    if (*value >= 80.0) return red;
-    if (*value >= 70.0) return yellow;
-    return text;
-}
-
 std::string fmt_number(std::optional<double> value, int precision, std::string_view unit = {}) {
     return style::value(value, precision, unit);
 }
@@ -555,22 +548,38 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
                 b.note(protection, friendly_state_color(guardian_state));
         }
 
+        yyjson_val* vram_status = object_field(device, "vram_protection");
+        if (!vram_status && yyjson_is_obj(guardian))
+            vram_status = object_field(guardian, "vram_protection");
+        const auto guardian_limit = [&](std::size_t index) -> unsigned {
+            return context.guardian_enabled ? context.guardian_limits[index] : 0u;
+        };
+        unsigned junction_limit = context.guardian_enabled
+            ? context.guardian_memory_junction_limit_c : 0u;
+        if (vram_status) {
+            const auto state = text_field(vram_status, "state");
+            const auto limit = count_field(vram_status, "limit_c");
+            if ((state == "armed" || state == "cooling") && limit && *limit)
+                junction_limit = static_cast<unsigned>(*limit);
+        }
+        const unsigned margin = context.guardian_hysteresis_c;
         bt.section("Thermals and cooling");
         const auto core = number_field(device, "core_temperature_c");
         const auto junction = number_field(device, "memory_junction_temperature_c");
         const auto hotspot = number_field(device, "hotspot_temperature_c");
         const auto memory = number_field(device, "memory_temperature_c");
         const auto thermal_field = [&](const char* label, std::optional<double> reading,
-                                       const char* sensor) {
+                                       const char* sensor, unsigned limit) {
             if (reading) {
-                bt.field(label, fmt_temperature(reading, context.unicode), temperature_color(reading));
+                bt.field(label, fmt_temperature(reading, context.unicode),
+                         temperature_color(reading, limit, margin));
             } else {
                 bt.field(label, unavailable_sensor_text(sensor_validity(device, sensor)), yellow);
             }
         };
-        thermal_field("Core", core, "core_temperature");
-        thermal_field("VRAM junction", junction, "memory_junction_temperature");
-        thermal_field("Hotspot", hotspot, "hotspot_temperature");
+        thermal_field("Core", core, "core_temperature", guardian_limit(0));
+        thermal_field("VRAM junction", junction, "memory_junction_temperature", junction_limit);
+        thermal_field("Hotspot", hotspot, "hotspot_temperature", guardian_limit(1));
         const auto memory_validity = sensor_validity(device, "memory_temperature");
         // A directly measured memory temperature is distinct from junction telemetry.
         // Unsupported optional sensors need a row only when no junction reading exists
@@ -579,7 +588,7 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
         if (memory || memory_guarded || !junction ||
             (!memory_validity.empty() && memory_validity != "valid" &&
              memory_validity != "unsupported" && memory_validity != "missing_symbol"))
-            thermal_field("Memory temp", memory, "memory_temperature");
+            thermal_field("Memory temp", memory, "memory_temperature", guardian_limit(2));
 
         bg.section("Protection");
         const auto slowdown = number_field(device, "slowdown_temperature_c")
@@ -590,10 +599,7 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
                 if (context.guardian_limits[limit])
                     bg.field(names[limit], fmt_temperature(std::optional<double>(context.guardian_limits[limit]),
                                                           context.unicode), green);
-            yyjson_val* vram = object_field(device, "vram_protection");
-            if (!vram && yyjson_is_obj(guardian))
-                vram = object_field(guardian, "vram_protection");
-            if (vram) {
+            if (auto* vram = vram_status; vram) {
                 const auto state = text_field(vram, "state");
                 const auto mode = text_field(vram, "mode");
                 const auto reason = text_field(vram, "reason");
@@ -645,7 +651,7 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
                 const auto policy = text_field(fan_val, "control_policy");
                 const auto validity = text_field(fan_val, "validity");
                 Line reading;
-                if (percent) reading.push_back({fan_percent_text(percent), sapphire});
+                if (percent) reading.push_back({fan_percent_text(percent), teal});
                 else if (rpm || target) reading.push_back({"N/A", overlay});
                 if (percent || rpm) {
                     if (!reading.empty()) reading.push_back({"  ", text});
@@ -687,7 +693,7 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
         } else {
             const auto board_fan = number_field(device, "fan_speed_percent");
             if (board_fan) {
-                bt.field("Fan", fan_percent_text(board_fan), sapphire);
+                bt.field("Fan", fan_percent_text(board_fan), teal);
             } else if (const auto count = count_field(device, "fan_count"); count && *count == 0) {
                 bt.field("Fan", "None reported", overlay);
             } else if (const auto validity = sensor_validity(device, "fan_speed");

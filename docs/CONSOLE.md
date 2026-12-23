@@ -120,34 +120,51 @@ are labels and semantic values, not wide `key=value` strings, and are designed
 for roughly 40–60 columns with graceful ASCII/colorless fallbacks.
 
 ```text
-13:14:00  ACCEPT   #454 | 11 ms
+13:14:00  ACCEPT   #454 · 11 ms
 13:14:05  GPU 0    RTX 3080  15.68 g/s | 341 W | 61 C | 0.046 g/J
 13:14:08  JOB      Height 16284342 | Diff 1
 
--- SESSION --------------------------------------------------------------------
- 02:03:04 uptime | 11324 graphs | 15.11 g/s avg
- Reason  duration_limit
+── TST Swap Miner · Mining ───────────────────────────────────────────────────
+── Session ───────────────────────────────  ── Performance ─────────────────────
+  Uptime         05:08:07                    Current rate   13.88 g/s
+  Device         RTX 3080                    Average rate   13.74 g/s
+  Engine         SCH1-64K                    Graphs         253,982
+  Layout         12G                         Efficiency     0.057 g/J
+  Guardian       Armed                       Power          261 W
+  Core           46°C                        Energy         1234.67 Wh
+  VRAM           76°C                        Fan            86%
 
- RTX 3080 | sch1-64k | 12G
-  Rate  15.68 g/s                 Average  15.11 g/s
-  Shares  459 / 0 / 0             Power  341 W
-  Guardian  armed
-  Efficiency  0.046 g/J           Temp  61 C
-  VRAM  8.8 / 12.0 GiB            Latency  11 ms
- Board energy  1.33 Wh measured
- GPU board energy only; total system electricity is not measured
-------------------------------------------------------------------------------
+── Shares ────────────────────────────────  ── Connection ──────────────────────
+  Accepted       7965                        Pool           Connected
+  Rejected       0                           Endpoint       pool.example:14650
+  Stale          0                           Worker         atlas
+──────────────────────────────────────────────────────────────────────────────
 ```
+
+The same layout is used for periodic summaries and on exit, and mirrors
+MicroPool's overview geometry. The illustrative values are not fixture data.
+The shared palette, column widths and event contract are in
+[TST-UI-001-MOCHA-DESIGN.md](TST-UI-001-MOCHA-DESIGN.md).
 
 Design rules:
 
-- Values and states carry colour: graph rate blue, power peach, efficiency
-  teal, accepted shares green, rejected shares red, warnings yellow, jobs and
-  network events sapphire, session headings mauve, secondary labels overlay.
+- Values and states carry colour: rates blue, power and energy peach, efficiency
+  and fan readings teal, accepted shares green, rejected shares red, failures
+  red, warnings yellow, branding/headings mauve, labels/timestamps/separators
+  overlay.
 - GPU names are shortened only from vendor prefixes (`NVIDIA GeForce RTX 3080`
   becomes `RTX 3080`), never to a PCI address or a meaningless fragment.
-- Single-GPU output omits a redundant aggregate row. Multi-GPU output keeps one
-  line per device plus one `ALL` aggregate line.
+- A single-GPU summary has seven upper rows in each column and three lower rows
+  in each column, with `Shares` and `Connection` aligned on the same row.
+  Multi-GPU keeps the same aggregate dashboard and adds one `GPU N · <name>`
+  block per device with per-device state, Guardian, temperatures, fan, shares,
+  rates, graphs, efficiency, power and energy. Per-device Guardian conditions
+  are never hidden to satisfy symmetry.
+- Temperature colors follow the applicable Guardian limits and actual telemetry
+  availability: red at/above the configured limit, yellow inside the configured
+  hysteresis warning band, green below it; unavailable sensors show explicit
+  yellow `N/A`. With Guardian disabled or no applicable limit, readings remain
+  neutral body text. These are not arbitrary universal temperature bands.
 - Routine lines select their layout from terminal width, never from fluctuating
   telemetry availability, and continuation lines indent without repeating the
   timestamp. At 48+ columns the layout uses fixed metric groups; 100+ columns
@@ -160,12 +177,12 @@ Design rules:
 - Compact routine rows show timestamp, GPU identity, graph rate, labelled `Core`
   and `VRAM` temperatures, fan and non-active state; they omit
   wattage, efficiency and session average. Detailed mode retains power,
-  efficiency and average where width permits. Multi-GPU output preserves
-  per-device attribution and an `ALL` aggregate row (`ALL` keeps rate only in
-  compact mode).
-- The detailed session block reports GPU board energy separately from total
-  system electricity. Estimated board energy is labelled `estimated`; partial
-  historical coverage is labelled by coverage state.
+  efficiency and average where width permits. Multi-GPU routine output preserves
+  per-device attribution and an `ALL` aggregate row.
+- The summary `Energy` row reports GPU board energy separately from total system
+  electricity. Estimated board energy is labelled `estimated`; mixed sources
+  are labelled `mixed`; partial historical coverage is labelled
+  `partial (N/M GPUs)` in yellow. Unavailable energy remains `N/A`.
 
 ### Interactive panels
 
@@ -230,17 +247,20 @@ modes, events, notifications and single/multi-GPU layouts are in
   fault events remain visible under the notification filters.
 - `console.compact`: true (default) shows compact per-device routine rows
   (timestamp, identity, rate, core and VRAM junction temperature, fan, state),
-  a reduced session summary and a compact `ALL` aggregate row for multi-GPU
-  runs. Press `G` for full GPU details or `C` to toggle detailed routine rows
-  with power, efficiency and session average. `false` selects detailed mode.
+  the shared structured session dashboard and a compact `ALL` aggregate row for
+  multi-GPU runs. Press `G` for full GPU details or `C` to toggle detailed
+  routine rows with power, efficiency and session average. `false` selects
+  detailed mode.
 - `console.accepted_notifications` / `console.job_notifications`: default
   `false`; equivalent to `A`/`J` (also in Constellation human mode) and
   persisted in preferences.
 - `console.report_interval_ms` (1000–3600000): telemetry sampling/publication and
   detailed table cadence.
 - `console.summary_interval_ms` (1000–3600000): long-form summary cadence. A
-  graceful exit always prints the session summary (`EXIT`, reason, graphs,
-  session rate, uptime, board energy, shares, devices, clocks, VRAM, latency).
+  graceful exit always prints the structured session dashboard under
+  `TST Swap Miner · EXIT · <reason>` with final uptime, device/engine/layout,
+  Guardian/temperature, rates, graphs, efficiency, power/energy, fan, shares
+  and connection; multi-GPU adds per-device blocks.
 - `logging.event_verbosity` / `--event-verbosity`: `quiet` shows reject/stale and
   control warnings while suppressing accepted/job chatter; `normal` shows the
   standard event stream; `verbose` adds raw event detail. `--verbosity` remains
@@ -360,8 +380,9 @@ refinement pass over the frozen release candidate.
 - Startup summary is structured into Profile, Engine, GPU, Driver, Physical,
   State (Guardian/Observatory/Aurel), Pool and Settings fields while preserving
   the redacted `profile:`/`login=`/`password=` tokens.
-- Shutdown summary reports partial GPU board-energy coverage explicitly and
-  compact mode retains rate, temperature, efficiency, shares and board energy.
+- Shutdown summary uses the same structured dashboard as the periodic summary,
+  reports partial GPU board-energy coverage explicitly, and retains rate,
+  temperature, efficiency, shares, power and board energy.
 - Setup and diagnostics distinguish unavailable/unsupported drivers from
   compatible-but-physically-unqualified states, stack fields at narrow widths,
   disclose unavailable autotuning/Aurel boundaries, and keep Windows multi-GPU

@@ -2,6 +2,7 @@
 #pragma once
 #include "observatory.hpp"
 #include "console_style.hpp"
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -38,6 +39,10 @@ struct Startup {
     std::string gpu, architecture;      // from the launch-time hardware probe
     std::string guardian_detail;        // effective sensor coverage and configured limits
     bool guardian_degraded = false;     // armed, but a configured limit lacks a readable sensor
+    // Presentation-only copy of the active Guardian thresholds and hysteresis.
+    std::array<unsigned, 3> guardian_limits{}; // core, hotspot, memory (0 = unset)
+    unsigned guardian_memory_junction_limit_c = 0;
+    unsigned guardian_hysteresis_c = 5;
 };
 class Display {
 public:

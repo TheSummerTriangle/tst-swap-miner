@@ -21,6 +21,27 @@ using namespace tst::console;
 namespace {
 int checks = 0;
 void check(bool ok, const char* why) { ++checks; if (!ok) throw std::runtime_error(why); }
+bool contains_colored(std::string_view text, std::string_view rgb,
+                      std::string_view needle) {
+    const std::string span = "\033[38;2;" + std::string(rgb) + "m" +
+                             std::string(needle) + "\033[0m";
+    return text.find(span) != std::string_view::npos;
+}
+bool line_contains_both(std::string_view text, std::string_view first,
+                        std::string_view second) {
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        const auto end = text.find('\n', start);
+        const auto line = text.substr(
+            start, end == std::string_view::npos ? std::string_view::npos : end - start);
+        if (line.find(first) != std::string_view::npos &&
+            line.find(second) != std::string_view::npos)
+            return true;
+        if (end == std::string_view::npos) break;
+        start = end + 1;
+    }
+    return false;
+}
 void set_columns(const std::string& value) {
 #ifndef _WIN32
     if (value.empty()) unsetenv("COLUMNS"); else setenv("COLUMNS", value.c_str(), 1);
@@ -723,25 +744,30 @@ int main(int argc, char** argv) {
             const auto s = snapshot(count, true);
             const auto output = render(s);
             if (count == 1)
-                check(output.find("All GPUs") == std::string::npos, "single GPU has no redundant aggregate row");
-            else
-                check(output.find("All GPUs") != std::string::npos, "multi-GPU aggregate row");
-            check(output.find("Guardian") != std::string::npos && output.find("armed") != std::string::npos,
+                check(output.find("GPU 0") == std::string::npos, "single GPU has no redundant device index");
+            else {
+                const std::string device_count = std::to_string(count) + " GPUs";
+                check(output.find("Devices") != std::string::npos &&
+                      output.find(device_count) != std::string::npos,
+                      "multi-GPU aggregate summary");
+            }
+            check(output.find("Guardian") != std::string::npos &&
+                  (output.find("Armed") != std::string::npos || output.find("Paused") != std::string::npos),
                   "guardian protection state");
-            check(output.find("sch1-64k") != std::string::npos, "per-device engine");
-            check(output.find("MHz") != std::string::npos && output.find(" C") != std::string::npos,
-                  "per-device clocks and temperatures");
+            check(output.find("SCH1-64K") != std::string::npos, "per-device engine");
+            check(output.find(" C") != std::string::npos, "per-device temperatures");
             check(output.find("Shares") != std::string::npos, "share statistics");
             check(output.find("EXIT") != std::string::npos, "session summary");
             if (count > 1) {
                 check(output.find("Board 0") < output.find("Board 1"), "stable device ordering");
                 check(output.find("N/A") != std::string::npos, "missing measurements remain N/A");
                 check(output.find("(stale)") != std::string::npos, "stale telemetry marked");
-                if (count == 8)
-                    check(output.find("recovering") != std::string::npos &&
-                          output.find("quarantined") != std::string::npos &&
-                          output.find("paused") != std::string::npos &&
-                          output.find("unavailable") != std::string::npos, "device states");
+                if (count == 8) {
+                    check(output.find("Recovering") != std::string::npos, "recovering device state");
+                    check(output.find("Quarantined") != std::string::npos, "quarantined device state");
+                    check(output.find("Paused") != std::string::npos, "paused device state");
+                    check(output.find("Unavailable") != std::string::npos, "unavailable device state");
+                }
             }
             if (count == 1)
                 check(output.find("GPU 0") == std::string::npos, "single GPU omits redundant device index");
@@ -800,7 +826,7 @@ int main(int argc, char** argv) {
                 const auto summary = render(preview_snapshot(count, true), options());
                 check(max_line_width(summary) <= width, "summary line exceeds width");
                 if (count > 1)
-                    check(summary.find("All GPUs") != std::string::npos &&
+                    check(summary.find("Devices") != std::string::npos &&
                           summary.find("GPU " + std::to_string(count - 1)) != std::string::npos,
                           "multi-GPU shutdown summary missing per-device or aggregate result");
             }
@@ -838,9 +864,140 @@ int main(int argc, char** argv) {
         const auto compact_summary_single = render(preview_snapshot(1, true), compact_single);
         check(compact_summary_single.find("Shares") != std::string::npos &&
               compact_summary_single.find("Efficiency") != std::string::npos &&
-              compact_summary_single.find("GPU Board Energy") != std::string::npos &&
-              compact_summary_single.find("Rate") != std::string::npos,
+              compact_summary_single.find("Energy") != std::string::npos &&
+              compact_summary_single.find("Current rate") != std::string::npos,
               "compact shutdown summary missing required session statistics");
+        // TST-UI-001: structured session/performance dashboard for periodic and
+        // shutdown summaries; single-GPU has seven upper and three lower rows.
+        {
+            set_columns("100");
+            auto summary_options = options();
+            summary_options.summary_interval_ms = 1000;
+            auto periodic = preview_snapshot(1, false);
+            periodic.mining.pool_state = tst::stratum::PoolState::active;
+            tst::console::Startup startup;
+            startup.pool = "pool.example:14650";
+            startup.worker = "atlas";
+            const auto output = capture([&] {
+                tst::console::Display display(summary_options, startup, true);
+                display.stats(periodic);
+            });
+            check(output.find("TST Swap Miner") != std::string::npos &&
+                  output.find("Mining") != std::string::npos,
+                  "periodic dashboard missing product identity or mining state");
+            check(output.find("EXIT") == std::string::npos,
+                  "periodic dashboard used EXIT state");
+            for (const auto* label : {"Session", "Performance", "Uptime", "Device", "Engine",
+                                      "Layout", "Guardian", "Core", "VRAM", "Current rate",
+                                      "Average rate", "Graphs", "Efficiency", "Power", "Energy",
+                                      "Fan", "Shares", "Accepted", "Rejected", "Stale",
+                                      "Connection", "Pool", "Endpoint", "Worker"})
+                check(output.find(label) != std::string::npos,
+                      "structured session dashboard missing section or field");
+            check(line_contains_both(output, "Uptime", "00:00:10") &&
+                  line_contains_both(output, "Current rate", "15.68 g/s") &&
+                  line_contains_both(output, "Average rate", "15.11 g/s") &&
+                  line_contains_both(output, "Graphs", "11,324") &&
+                  line_contains_both(output, "Efficiency", "0.046 g/J") &&
+                  line_contains_both(output, "Power", "341 W") &&
+                  line_contains_both(output, "Energy", "1.33 Wh") &&
+                  line_contains_both(output, "Fan", "75%") &&
+                  line_contains_both(output, "Accepted", "459") &&
+                  line_contains_both(output, "Pool", "Connected") &&
+                  line_contains_both(output, "Endpoint", "pool.example:14650") &&
+                  line_contains_both(output, "Worker", "atlas"),
+                  "structured session dashboard field mismatch");
+            check(output.find("GPU Board Energy") == std::string::npos &&
+                  output.find("Rate N/A") == std::string::npos &&
+                  output.find("avg 15.11") == std::string::npos,
+                  "structured session dashboard retained prose summary fragments");
+            // Seven upper rows in each column and three lower rows in each.
+            std::istringstream rows(output);
+            std::vector<std::string> lines;
+            for (std::string row; std::getline(rows, row);) lines.push_back(row);
+            auto find_line = [&](std::string_view needle) {
+                for (std::size_t i = 0; i < lines.size(); ++i)
+                    if (lines[i].find(needle) != std::string::npos) return i;
+                return lines.size();
+            };
+            const auto upper = find_line("-- Session");
+            const auto lower = find_line("-- Shares");
+            auto end = lines.size();
+            for (std::size_t i = lower; i < lines.size(); ++i)
+                if (!lines[i].empty() &&
+                    lines[i].find_first_not_of('-') == std::string::npos) {
+                    end = i;
+                    break;
+                }
+            check(upper < lower && lower < end, "summary section geometry malformed");
+            check(lower - upper == 9u, "upper columns are not seven rows");
+            check(end - lower == 4u, "lower columns are not three rows");
+        }
+        // TST-UI-001: temperature colors follow configured Guardian thresholds
+        // and availability, never a universal fixed band.
+        {
+            set_columns("100");
+            auto colored = options();
+            colored.color = "always";
+            colored.unicode = "always";
+            tst::console::Startup startup;
+            startup.guardian_state = "Armed";
+            startup.guardian_limits = {80, 95, 95};
+            startup.guardian_memory_junction_limit_c = 95;
+            startup.guardian_hysteresis_c = 5;
+            const auto render_threshold = [&](tst::observatory::Snapshot s,
+                                              const tst::console::Startup& st) {
+                return capture([&] {
+                    tst::console::Display display(colored, st, true);
+                    display.stats(s);
+                });
+            };
+            auto s = preview_snapshot(1, true);
+            s.devices[0].board.temperature = 61.0;
+            s.devices[0].board.memory_junction_c = 78.0;
+            auto out = render_threshold(s, startup);
+            check(contains_colored(out, style::green, "61°C") &&
+                  contains_colored(out, style::green, "78°C"),
+                  "below Guardian warning band did not render healthy green");
+            s.devices[0].board.temperature = 76.0;
+            s.devices[0].board.memory_junction_c = 90.0;
+            out = render_threshold(s, startup);
+            check(contains_colored(out, style::yellow, "76°C") &&
+                  contains_colored(out, style::yellow, "90°C"),
+                  "Guardian warning band did not render yellow");
+            s.devices[0].board.temperature = 80.0;
+            s.devices[0].board.memory_junction_c = 95.0;
+            out = render_threshold(s, startup);
+            check(contains_colored(out, style::red, "80°C") &&
+                  contains_colored(out, style::red, "95°C"),
+                  "Guardian threshold reading did not render red");
+            auto no_threshold = startup;
+            no_threshold.guardian_limits = {};
+            no_threshold.guardian_memory_junction_limit_c = 0;
+            out = render_threshold(s, no_threshold);
+            check(contains_colored(out, style::text, "80°C") &&
+                  contains_colored(out, style::text, "95°C") &&
+                  !contains_colored(out, style::red, "80°C"),
+                  "temperature used arbitrary color without an applicable Guardian threshold");
+            s.devices[0].board.temperature.reset();
+            out = render_threshold(s, startup);
+            check(contains_colored(out, style::yellow, "N/A"),
+                  "unavailable temperature telemetry did not render explicitly");
+
+            tst::console::PanelContext context;
+            context.width = 100;
+            context.unicode = true;
+            context.guardian_enabled = true;
+            context.guardian_limits = {80, 95, 95};
+            context.guardian_memory_junction_limit_c = 95;
+            context.guardian_hysteresis_c = 5;
+            const auto gpu_panel = flatten_colored(
+                render_panel('G', preview_envelope(1, "thermal"), context, options()), true);
+            check(contains_colored(gpu_panel, style::red, "86°C") &&
+                  contains_colored(gpu_panel, style::red, "98°C"),
+                  "GPU panel temperature color ignored Guardian thresholds");
+        }
+
         // MOCHA-008-R1: stable routine layouts, consecutive samples and explicit N/A.
         {
             const auto timestamped = [](std::string_view row) {
@@ -1002,25 +1159,23 @@ int main(int argc, char** argv) {
         }
         const auto partial_summary = render(preview_snapshot(2, true, "partial"), options());
         check(partial_summary.find("Wh partial") != std::string::npos &&
-              partial_summary.find("Coverage") != std::string::npos &&
-              partial_summary.find("1/2 GPUs") != std::string::npos,
+              partial_summary.find("1/2") != std::string::npos,
               "partial board-energy coverage was not reported honestly");
         const auto thermal_summary = render(preview_snapshot(1, true, "thermal"), options());
-        check(thermal_summary.find("paused") != std::string::npos &&
+        check(thermal_summary.find("Paused") != std::string::npos &&
               thermal_summary.find("core_hot") != std::string::npos,
               "thermal pause state missing from shutdown summary");
         const auto recovery_summary = render(preview_snapshot(1, true, "recovery"), options());
-        check(recovery_summary.find("recovering") != std::string::npos,
+        check(recovery_summary.find("Recovering") != std::string::npos,
               "worker recovery state missing from shutdown summary");
         {
             const auto multi_summary = render(snapshot(2, true), options());
-            const auto all_line = [&] {
-                const auto begin = multi_summary.find("All GPUs");
-                if (begin == std::string::npos) return std::string{};
-                const auto end = multi_summary.find('\n', begin);
-                return multi_summary.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
-            }();
-            check(!all_line.empty() && all_line.find("g/J") == std::string::npos,
+            const auto aggregate = multi_summary.substr(0,
+                multi_summary.find("GPU 0") == std::string::npos
+                    ? multi_summary.size() : multi_summary.find("GPU 0"));
+            check(aggregate.find("Efficiency") != std::string::npos &&
+                  aggregate.find("N/A") != std::string::npos &&
+                  aggregate.find("g/J") == std::string::npos,
                   "aggregate efficiency fabricated when measurements are unavailable");
         }
         {
@@ -1176,9 +1331,12 @@ int main(int argc, char** argv) {
         compact.compact = true;
         const auto compact_output = render(snapshot(4), compact);
         const auto detailed_output = render(snapshot(4), options());
-        check(compact_output.size() < detailed_output.size(), "compact mode is smaller than detailed");
+        check(compact_output == detailed_output,
+              "session summary uses the same structured dashboard in compact and detailed modes");
         check(compact_output.find("AGG") == std::string::npos, "compact mode omits detailed table");
-        check(compact_output.find("All GPUs") != std::string::npos, "compact mode keeps aggregate summary");
+        check(compact_output.find("Devices") != std::string::npos &&
+              compact_output.find("GPU 0") != std::string::npos,
+              "compact summary keeps aggregate and per-device output");
         auto color = options();
         color.color = "always";
         const auto colored = render(snapshot(2), color);
@@ -1474,7 +1632,7 @@ int main(int argc, char** argv) {
             check(tst::console::Options{}.summary_interval_ms == 180000,
                   "default SESSION summary interval is not three minutes");
             const auto measured = render(preview_snapshot(1, true), options());
-            check(measured.find("GPU Board Energy") != std::string::npos &&
+            check(line_contains_both(measured, "Energy", "Wh") &&
                   measured.find(" Wh measured") == std::string::npos &&
                   measured.find("not measured") == std::string::npos &&
                   measured.find("GPU board energy only") == std::string::npos,
@@ -1486,7 +1644,7 @@ int main(int argc, char** argv) {
                   "estimated summary energy status was dropped");
             auto unavailable = preview_snapshot(1, true);
             unavailable.devices[0].board.joules.reset();
-            check(render(unavailable, options()).find("GPU Board Energy  unavailable") != std::string::npos,
+            check(line_contains_both(render(unavailable, options()), "Energy", "N/A"),
                   "unavailable summary energy status was dropped");
             check(render(preview_snapshot(2, true, "partial"), options()).find("Wh partial") != std::string::npos,
                   "partial summary energy status was dropped");
@@ -1514,7 +1672,8 @@ int main(int argc, char** argv) {
             auto fan_summary = preview_snapshot(1, true);
             fan_summary.devices[0].board.fan_speed_percent = 86.0;
             const auto fan_text = render(fan_summary, options());
-            check(fan_text.find("Fan  86%") != std::string::npos && fan_text.find("Fan  Fan") == std::string::npos &&
+            check(line_contains_both(fan_text, "Fan", "86%") &&
+                  fan_text.find("Fan  Fan") == std::string::npos &&
                   fan_text.find("Fan Fan") == std::string::npos,
                   "summary fan row duplicated its label");
         }
@@ -1672,7 +1831,7 @@ int main(int argc, char** argv) {
             summary_options.compact = true;
             live.mining.elapsed_ms = 60000;
             live.devices[0].board.fan_speed_percent = 75.0;
-            check(render(live, summary_options).find("Fan 75%") != std::string::npos,
+            check(line_contains_both(render(live, summary_options), "Fan", "75%"),
                   "compact session summary reports fan percentage");
         }
 

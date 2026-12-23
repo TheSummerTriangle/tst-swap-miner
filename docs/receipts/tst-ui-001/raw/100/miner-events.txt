@@ -1,0 +1,5 @@
+22:26:27  READY     ✓ GPU initialized · RTX 3080 · 12G layout · sm_86
+22:26:27  READY     ✓ Pool connected · 127.0.0.1:43613
+22:26:27  READY     ✓ Mining started · first job received (height 16276124)
+22:26:27  JOB       Height 16276124 · Diff 1
+22:26:27  ACCEPT    #3 · 0 ms

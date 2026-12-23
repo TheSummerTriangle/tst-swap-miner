@@ -459,6 +459,15 @@ Result run(Options options, std::stop_token external_stop) {
         startup.config_summary = tst::config::redacted_banner_summary(options.settings, nullptr);
         startup.memory_layout = options.mem_mode;
         startup.guardian_state = options.guardian_requested ? "Armed" : "Off";
+        startup.guardian_hysteresis_c = options.guardian.hysteresis;
+        if (options.guardian_requested) {
+            startup.guardian_limits = {options.guardian.limits[0],
+                options.guardian.limits[1], options.guardian.limits[2]};
+            startup.guardian_memory_junction_limit_c =
+                options.guardian.memory_junction_auto()
+                    ? tst::guardian::default_memory_junction_c
+                    : options.guardian.memory_junction_c;
+        }
         startup.observatory_state = options.monitor_port
             ? "127.0.0.1:" + std::to_string(options.monitor_port) : "Off";
         startup.advanced_thermal_state = options.advanced_thermal
@@ -938,6 +947,11 @@ Result run(Options options, std::stop_token external_stop) {
                 context.memory_layout = options.mem_mode;
                 context.guardian_enabled = options.guardian_requested;
                 context.guardian_limits = {options.guardian.limits[0], options.guardian.limits[1], options.guardian.limits[2]};
+                context.guardian_memory_junction_limit_c = options.guardian_requested
+                    ? (options.guardian.memory_junction_auto()
+                        ? tst::guardian::default_memory_junction_c
+                        : options.guardian.memory_junction_c) : 0;
+                context.guardian_hysteresis_c = options.guardian.hysteresis;
                 context.watchdog_enabled = true;
                 context.interactive = true;
                 context.supervised = true;

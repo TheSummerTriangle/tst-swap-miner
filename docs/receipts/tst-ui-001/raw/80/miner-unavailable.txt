@@ -1,0 +1,16 @@
+── TST Swap Miner · Mining ─────────────────────────────────────────────────────
+── Session ────────────────────────────  ── Performance ────────────────────────
+  Uptime         00:00:03                  Current rate   98.97 g/s
+  Device         RTX 3080 · Telemetry      Average rate   98.97 g/s
+                 unavailable (stale)       Graphs         297
+  Engine         SCH1-64K                  Efficiency     N/A
+  Layout         12G                       Power          N/A
+  Guardian       Off                       Energy         N/A
+  Core           N/A                       Fan            N/A
+  VRAM           N/A
+
+── Shares ─────────────────────────────  ── Connection ─────────────────────────
+  Accepted       1                         Pool           Connected
+  Rejected       0                         Endpoint       127.0.0.1:41843
+  Stale          0                         Worker         atlas
+────────────────────────────────────────────────────────────────────────────────

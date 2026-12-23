@@ -1,0 +1,4 @@
+22:26:48  BLOCK  16322294  Submit attempted    1dc8f007b3da26b6…  age 176ms  1 retry
+22:26:49  BLOCK  16322294  Daemon accepted     1dc8f007b3da26b6…  age 176ms  1 retry
+22:26:49  BLOCK  16322294  ✓ 1 confirmation    1dc8f007b3da26b6…  age 1s     1 retry
+22:26:49  BLOCK  16322294  ✓ Matured 60 conf.  1dc8f007b3da26b6…  age 1m     1 retry
