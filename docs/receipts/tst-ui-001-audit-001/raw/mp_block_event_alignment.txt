@@ -1,0 +1,63 @@
+=== width 80
+  [accepted] hashcol=47 agecol=59 cells=65
+    12:00:00  BLOCK  73        Daemon accepted     fc5cc3995…  age 3m
+  [confirmed 1] hashcol=47 agecol=59 cells=65
+    12:00:00  BLOCK  73        ✓ 1 confirmation    fc5cc3995…  age 3m
+  [confirmed 25] hashcol=47 agecol=59 cells=65
+    12:00:00  BLOCK  73        ✓ 25 confirmations  fc5cc3995…  age 3m
+  [matured 60] hashcol=47 agecol=59 cells=65
+    12:00:00  BLOCK  73        ✓ Matured 60 conf.  fc5cc3995…  age 3m
+  [matured 61] hashcol=47 agecol=59 cells=65
+    12:00:00  BLOCK  73        ✓ Matured 61 conf.  fc5cc3995…  age 3m
+  [matured 100] hashcol=48 agecol=59 cells=65
+    12:00:00  BLOCK  73        ✓ Matured 100 conf.  fc5cc399…  age 3m
+  [rejected] hashcol=47 agecol=59 cells=77
+    12:00:00  BLOCK  73        Daemon rejected     fc5cc3995…  age 3m     1 retry
+  [orphaned] hashcol=47 agecol=59 cells=65
+    12:00:00  BLOCK  73        Orphaned            fc5cc3995…  age 3m
+  [confirmed 100 (lagged)] hashcol=48 agecol=59 cells=65
+    12:00:00  BLOCK  73        ✓ 100 confirmations  fc5cc399…  age 3m
+  [confirmed 1, 3 retries] hashcol=47 agecol=59 cells=79
+    12:00:00  BLOCK  73        ✓ 1 confirmation    fc5cc3995…  age 3m     3 retries
+=== width 100
+  [accepted] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        Daemon accepted     fc5cc39955a03731…  age 3m
+  [confirmed 1] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        ✓ 1 confirmation    fc5cc39955a03731…  age 3m
+  [confirmed 25] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        ✓ 25 confirmations  fc5cc39955a03731…  age 3m
+  [matured 60] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        ✓ Matured 60 conf.  fc5cc39955a03731…  age 3m
+  [matured 61] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        ✓ Matured 61 conf.  fc5cc39955a03731…  age 3m
+  [matured 100] hashcol=48 agecol=67 cells=73
+    12:00:00  BLOCK  73        ✓ Matured 100 conf.  fc5cc39955a03731…  age 3m
+  [rejected] hashcol=47 agecol=66 cells=84
+    12:00:00  BLOCK  73        Daemon rejected     fc5cc39955a03731…  age 3m     1 retry
+  [orphaned] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        Orphaned            fc5cc39955a03731…  age 3m
+  [confirmed 100 (lagged)] hashcol=48 agecol=67 cells=73
+    12:00:00  BLOCK  73        ✓ 100 confirmations  fc5cc39955a03731…  age 3m
+  [confirmed 1, 3 retries] hashcol=47 agecol=66 cells=86
+    12:00:00  BLOCK  73        ✓ 1 confirmation    fc5cc39955a03731…  age 3m     3 retries
+=== width 120
+  [accepted] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        Daemon accepted     fc5cc39955a03731…  age 3m
+  [confirmed 1] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        ✓ 1 confirmation    fc5cc39955a03731…  age 3m
+  [confirmed 25] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        ✓ 25 confirmations  fc5cc39955a03731…  age 3m
+  [matured 60] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        ✓ Matured 60 conf.  fc5cc39955a03731…  age 3m
+  [matured 61] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        ✓ Matured 61 conf.  fc5cc39955a03731…  age 3m
+  [matured 100] hashcol=48 agecol=67 cells=73
+    12:00:00  BLOCK  73        ✓ Matured 100 conf.  fc5cc39955a03731…  age 3m
+  [rejected] hashcol=47 agecol=66 cells=84
+    12:00:00  BLOCK  73        Daemon rejected     fc5cc39955a03731…  age 3m     1 retry
+  [orphaned] hashcol=47 agecol=66 cells=72
+    12:00:00  BLOCK  73        Orphaned            fc5cc39955a03731…  age 3m
+  [confirmed 100 (lagged)] hashcol=48 agecol=67 cells=73
+    12:00:00  BLOCK  73        ✓ 100 confirmations  fc5cc39955a03731…  age 3m
+  [confirmed 1, 3 retries] hashcol=47 agecol=66 cells=86
+    12:00:00  BLOCK  73        ✓ 1 confirmation    fc5cc39955a03731…  age 3m     3 retries

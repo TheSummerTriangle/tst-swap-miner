@@ -1,0 +1,74 @@
+== RPC latency boundaries (spec 11.2: <=5 ms green, >5 and <50 yellow, >=50 red)
+  latency_ns=4999999
+    <text>  </><ovl>RPC latency  </><text>  </><green>5.0 ms</><text>                            </><text>  </><ovl>Time to find </><text>  </><blue>24.7 years</>
+  latency_ns=5000000
+    <text>  </><ovl>RPC latency  </><text>  </><yellow>5.0 ms</><text>                            </><text>  </><ovl>Time to find </><text>  </><blue>24.7 years</>
+  latency_ns=5000001
+    <text>  </><ovl>RPC latency  </><text>  </><yellow>5.0 ms</><text>                            </><text>  </><ovl>Time to find </><text>  </><blue>24.7 years</>
+  latency_ns=49999999
+    <text>  </><ovl>RPC latency  </><text>  </><yellow>50.0 ms</><text>                           </><text>  </><ovl>Time to find </><text>  </><blue>24.7 years</>
+  latency_ns=50000000
+    <text>  </><ovl>RPC latency  </><text>  </><red>50.0 ms</><text>                           </><text>  </><ovl>Time to find </><text>  </><blue>24.7 years</>
+== Height tone (spec 6.3)
+  synced
+    <text>  </><ovl>Status       </><text>  </><green>Synchronized</><text>                      </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><green>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+  behind1
+    <text>  </><ovl>Status       </><text>  </><yellow>Not synchronized</><text>                  </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><yellow>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+  behind5
+    <text>  </><ovl>Status       </><text>  </><yellow>Not synchronized</><text>                  </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><yellow>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+  behind6
+    <text>  </><ovl>Status       </><text>  </><red>Not synchronized</><text>                  </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><red>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+  target0_unsynced
+    <text>  </><ovl>Status       </><text>  </><yellow>Not synchronized</><text>                  </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><ovl>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+  target0_synced
+    <text>  </><ovl>Status       </><text>  </><green>Synchronized</><text>                      </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><green>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+  stale_status
+    <text>  </><ovl>Status       </><text>  </><yellow>Not synchronized</><text>                  </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><ovl>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+    <text>  </><ovl>Work         </><text>  </><yellow>Status stale</>
+  observed_ge_target_unsynced
+    <text>  </><ovl>Status       </><text>  </><yellow>Not synchronized</><text>                  </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><ovl>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+  disconnected
+    <text>  </><ovl>Status       </><text>  </><red>Disconnected</><text>                      </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><ovl>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+  offline
+    <text>  </><ovl>Status       </><text>  </><red>Offline</><text>                           </><text>  </><ovl>Difficulty   </><text>  </><teal>1000000000</>
+    <text>  </><ovl>Height       </><text>  </><ovl>16276122</><text>                          </><text>  </><ovl>Network rate </><text>  </><teal>2.1 G g/s</>
+== Effort colors/format (spec 6.2, 5)
+  ratio=None
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><ovl>N/A</>
+  ratio=0.0
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><green>0%</><ovl> · </><ovl>avg </><green>0%</>
+  ratio=0.004
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><green><1%</><ovl> · </><ovl>avg </><green><1%</>
+  ratio=0.0049
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><green><1%</><ovl> · </><ovl>avg </><green><1%</>
+  ratio=0.005
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><green>1%</><ovl> · </><ovl>avg </><green>1%</>
+  ratio=0.999
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><green>100%</><ovl> · </><ovl>avg </><green>100%</>
+  ratio=0.9951
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><green>100%</><ovl> · </><ovl>avg </><green>100%</>
+  ratio=1.0
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><yellow>100%</><ovl> · </><ovl>avg </><yellow>100%</>
+  ratio=1.5
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><yellow>150%</><ovl> · </><ovl>avg </><yellow>150%</>
+  ratio=2.0
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><yellow>200%</><ovl> · </><ovl>avg </><yellow>200%</>
+  ratio=2.004
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><red>200%</><ovl> · </><ovl>avg </><red>200%</>
+  ratio=2.0001
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><red>200%</><ovl> · </><ovl>avg </><red>200%</>
+  ratio=2.5
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><red>250%</><ovl> · </><ovl>avg </><red>250%</>
+  ratio=-1.0
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><ovl>N/A</>
+  ratio=nan
+    <text>  </><ovl>Persistence  </><text>  </><green>Healthy</><text>                           </><text>  </><ovl>Block effort  </><text>  </><ovl>N/A</>

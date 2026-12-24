@@ -1,0 +1,62 @@
+### MULTI-GPU (3600 J each; expect 1.00 Wh per device, 2.00 Wh aggregate; GPU0 core 85 C > limit 80 C)
+<surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><green>Mining</green> <surf>─────────────────────────────────────────────────────────────────────────</surf>
+<surf>──</surf> <ovl>Session</ovl> <surf>──────────────────────────────────────</surf>  <surf>──</surf> <ovl>Performance</ovl> <surf>──────────────────────────────────</surf>
+  <ovl>Uptime       </ovl>  <ovl>00:10:00</ovl>                            <ovl>Current rate </ovl>  <blue>30.00 g/s</blue>
+  <ovl>Devices      </ovl>  2 GPUs                              <ovl>Average rate </ovl>  <blue>29.00 g/s</blue>
+  <ovl>Engine       </ovl>  SCH1-64K                            <ovl>Graphs       </ovl>  2000
+  <ovl>Layout       </ovl>  12G                                 <ovl>Efficiency   </ovl>  <teal>0.044 g/J</teal>
+  <ovl>Guardian     </ovl>  <green>Armed</green>                               <ovl>Power        </ovl>  <peach>680 W</peach>
+  <ovl>Core         </ovl>  60–85°C                             <ovl>Energy       </ovl>  <peach>2.00 Wh</peach>
+  <ovl>VRAM         </ovl>  <green>78°C</green>                                <ovl>Fan          </ovl>  <teal>75%</teal>
+
+<surf>──</surf> <ovl>Shares</ovl> <surf>───────────────────────────────────────</surf>  <surf>──</surf> <ovl>Connection</ovl> <surf>───────────────────────────────────</surf>
+  <ovl>Accepted     </ovl>  <green>20</green>                                  <ovl>Pool         </ovl>  <red>Offline</red>
+  <ovl>Rejected     </ovl>  <ovl>0</ovl>                                   <ovl>Endpoint     </ovl>  pool.example:14650
+  <ovl>Stale        </ovl>  <ovl>0</ovl>                                   <ovl>Worker       </ovl>  probe
+
+<surf>──</surf> <mauve>GPU 0 · RTX 3080</mauve> <surf>────────────────────────────────────────────────────────────────────────────────</surf>
+<surf>──</surf> <ovl>Session</ovl> <surf>──────────────────────────────────────</surf>  <surf>──</surf> <ovl>Performance</ovl> <surf>──────────────────────────────────</surf>
+  <ovl>State        </ovl>  <green>Mining</green>                              <ovl>Current rate </ovl>  <blue>15.00 g/s</blue>
+  <ovl>Guardian     </ovl>  <green>Armed</green>                               <ovl>Average rate </ovl>  <blue>14.50 g/s</blue>
+  <ovl>Core         </ovl>  <red>85°C</red>                                <ovl>Graphs       </ovl>  1000
+  <ovl>VRAM         </ovl>  <green>78°C</green>                                <ovl>Efficiency   </ovl>  <teal>0.046 g/J</teal>
+  <ovl>Fan          </ovl>  <teal>75%</teal>                                 <ovl>Power        </ovl>  <peach>340 W</peach>
+  <ovl>Accepted     </ovl>  <green>10</green>                                  <ovl>Energy       </ovl>  <peach>3600.00 Wh</peach>
+  <ovl>Rejected     </ovl>  <ovl>0</ovl>
+  <ovl>Stale        </ovl>  <ovl>0</ovl>
+
+<surf>──</surf> <mauve>GPU 1 · RTX 3080</mauve> <surf>────────────────────────────────────────────────────────────────────────────────</surf>
+<surf>──</surf> <ovl>Session</ovl> <surf>──────────────────────────────────────</surf>  <surf>──</surf> <ovl>Performance</ovl> <surf>──────────────────────────────────</surf>
+  <ovl>State        </ovl>  <green>Mining</green>                              <ovl>Current rate </ovl>  <blue>15.00 g/s</blue>
+  <ovl>Guardian     </ovl>  <green>Armed</green>                               <ovl>Average rate </ovl>  <blue>14.50 g/s</blue>
+  <ovl>Core         </ovl>  <green>60°C</green>                                <ovl>Graphs       </ovl>  1000
+  <ovl>VRAM         </ovl>  <green>78°C</green>                                <ovl>Efficiency   </ovl>  <teal>0.046 g/J</teal>
+  <ovl>Fan          </ovl>  <teal>75%</teal>                                 <ovl>Power        </ovl>  <peach>340 W</peach>
+  <ovl>Accepted     </ovl>  <green>10</green>                                  <ovl>Energy       </ovl>  <peach>3600.00 Wh</peach>
+  <ovl>Rejected     </ovl>  <ovl>0</ovl>
+  <ovl>Stale        </ovl>  <ovl>0</ovl>
+<surf>────────────────────────────────────────────────────────────────────────────────────────────────────</surf>
+
+### EXIT-REASON COLORS (header line only)
+  duration_limit => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><ovl>EXIT</ovl><surf> · </surf><ovl>duration_limit</ovl> <surf>──────────────────────────────────────────────────────────</surf>
+  graph_limit => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><ovl>EXIT</ovl><surf> · </surf><ovl>graph_limit</ovl> <surf>─────────────────────────────────────────────────────────────</surf>
+  submission_limit => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><ovl>EXIT</ovl><surf> · </surf><ovl>submission_limit</ovl> <surf>────────────────────────────────────────────────────────</surf>
+  user_interrupt => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><ovl>EXIT</ovl><surf> · </surf><ovl>user_interrupt</ovl> <surf>──────────────────────────────────────────────────────────</surf>
+  device_lost => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><ovl>EXIT</ovl><surf> · </surf><ovl>device_lost</ovl> <surf>─────────────────────────────────────────────────────────────</surf>
+  gpu_lost => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><ovl>EXIT</ovl><surf> · </surf><ovl>gpu_lost</ovl> <surf>────────────────────────────────────────────────────────────────</surf>
+  reconnect_limit => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><ovl>EXIT</ovl><surf> · </surf><ovl>reconnect_limit</ovl> <surf>─────────────────────────────────────────────────────────</surf>
+  authentication_failed => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><red>EXIT</red><surf> · </surf><red>authentication_failed</red> <surf>───────────────────────────────────────────────────</surf>
+  verification_failed => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><red>EXIT</red><surf> · </surf><red>verification_failed</red> <surf>─────────────────────────────────────────────────────</surf>
+  internal_error => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><red>EXIT</red><surf> · </surf><red>internal_error</red> <surf>──────────────────────────────────────────────────────────</surf>
+  driver_error => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><red>EXIT</red><surf> · </surf><red>driver_error</red> <surf>────────────────────────────────────────────────────────────</surf>
+  productive_health_failed => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><red>EXIT</red><surf> · </surf><red>productive_health_failed</red> <surf>────────────────────────────────────────────────</surf>
+  power_limit => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><ovl>EXIT</ovl><surf> · </surf><ovl>power_limit</ovl> <surf>─────────────────────────────────────────────────────────────</surf>
+  pool_session_failed => <surf>──</surf> <mauve>TST Swap Miner</mauve><surf> · </surf><red>EXIT</red><surf> · </surf><red>pool_session_failed</red> <surf>─────────────────────────────────────────────────────</surf>
+
+### SINGLE-GPU, no Guardian limits configured / core 85 C (spec 6.4: neutral text)
+  <ovl>Core         </ovl>  85°C                                <ovl>Energy       </ovl>  <peach>1.00 Wh</peach>
+  <ovl>VRAM         </ovl>  78°C                                <ovl>Fan          </ovl>  <teal>75%</teal>
+
+### JSON FALLBACK: no rolling rate in JSON (Current rate must not show the average)
+  <ovl>Uptime       </ovl>  <ovl>00:00:00</ovl>                            <ovl>Current rate </ovl>  <blue>14.50 g/s</blue>
+  <ovl>Device       </ovl>  <ovl>N/A</ovl>                                 <ovl>Average rate </ovl>  <blue>14.50 g/s</blue>
