@@ -278,3 +278,95 @@ submission/reconciliation scheduling, persistence/database schemas, Guardian
 safety policy or recovery logic. Telemetry is reused from existing sources; the
 only added display fields are presentation copies of already-effective Guardian
 thresholds/hysteresis so temperature colors use the configured policy.
+
+## 11. TST-UI-001R1 secondary-panel refinements
+
+The owner approved the Unified Mocha direction and requested a final
+secondary-panel refinement. This section extends the same geometry and palette
+to the compact Energy and Network panels and records the whole-panel review.
+
+### 11.1 Miner compact Energy panel
+
+Normal compact `E` is a balanced two-column operator view (two columns at 80+
+columns, stacked below 80):
+
+```text
+── Session Energy ──────────────  ── GPU 0 · RTX 3080 ──────────
+  Consumed       9.89 kWh           Power          261 / 262 W
+  Daily est.     5.77 kWh           Average        241 W
+  Energy cost    $1.29              Efficiency     0.057 g/J
+  Electricity    $0.13/kWh          Source         Driver counter
+  Coverage       Complete           Device energy  9.89 kWh
+```
+
+- `Session Energy` rows: `Consumed` (covered GPU board energy), `Daily est.`,
+  `Energy cost` (green when complete, yellow when partial/unavailable),
+  `Electricity` (concise two-decimal currency rate), `Coverage`
+  (Complete green, Partial yellow, unavailable muted overlay).
+- `GPU N · <name>` rows: `Power` (`actual / limit W`, falling back to actual
+  when no limit), `Average` (session/rolling average power), `Efficiency`
+  (`g/J`, teal), `Source` (Driver counter green; estimated/integrated/mixed
+  yellow; unknown/unavailable muted), and `Device energy`.
+- Single GPU: when the device `board_energy_joules` equals the session total
+  (within 1 J), `Device energy` is omitted so the same value is not repeated.
+  If device energy differs it is shown; multi-GPU always shows each device's
+  energy with explicit attribution.
+- Missing power/energy values remain explicit `N/A` (yellow caution) and are
+  never replaced with zero. The concise footer note distinguishes GPU board
+  energy from total system electricity.
+- Currency: USD renders as `$1.29` / `$0.13/kWh` with two decimals; other
+  currencies render as `CODE 1.29` with two decimals. Energy remains two
+  decimals `kWh` above 1000 Wh and one decimal `Wh` below.
+- Detailed `E` retains instantaneous, driver-averaged, rolling average, session
+  average, observed peak, P95, enforced/power limit, active/inactive energy,
+  measured/estimated breakdown, graphs/kJ, J/graph, dual g/J and g/kWh
+  efficiency, daily projection, rate/cost and the differing-average warning.
+  Compact mode does not show these detailed-only fields.
+
+### 11.2 MicroPool compact Network panel
+
+Normal compact `N` is a balanced two-column panel with three rows per column:
+
+```text
+── Node ────────────────────────  ── Network ───────────────────
+  Status        Synchronized       Difficulty      8
+  Height        16330435           Network rate    17.067 g/s
+  RPC latency   1.8 ms             Time to find    18.8 s
+```
+
+- `Node`: `Status`, synchronized `Height` (same height color rule as §6.3), and
+  `RPC latency`. Missing/disconnected telemetry shows `N/A` in muted overlay.
+  `Work` warnings for stale status/template or withheld tip remain an extra
+  yellow row; genuine node errors remain red.
+- `Network`: `Difficulty`, `Network rate`, `Time to find`. Available difficulty
+  and network rate are teal; estimated time to find is blue; unavailable or
+  invalid values are muted overlay `N/A`.
+- Status colors: synchronized green; degraded/reconnecting/synchronizing or
+  unsynchronized yellow; offline/disconnected, unavailable/error/fault, or
+  reliably substantially-behind synchronization red. This is display-only and
+  does not alter daemon synchronization or authority logic.
+- RPC latency display thresholds (presentation only): healthy `<= 5 ms`
+  (green), elevated `> 5 ms` and `< 50 ms` (yellow), severe `>= 50 ms` (red).
+  The documented constants are `kRpcLatencyElevatedNs = 5,000,000` and
+  `kRpcLatencySevereNs = 50,000,000`.
+- Detailed `N` keeps diagnostics: source/template freshness/tip authority,
+  optional target height when it differs, nettype, reconnect/timeout/error and
+  reorg/tip counters, top block/template and reorg counters, reconciliation and
+  eligibility diagnostics and rewards/effort methodology. The compact Height
+  row is owned by Node; detailed Node shows an additional `Target height` only
+  when it differs, avoiding a duplicate healthy height metric.
+
+### 11.3 Whole-panel review rules
+
+- Compact panels use two balanced columns where width permits and stack cleanly
+  below the shared threshold (80 columns for Energy/Network two-column views).
+- No metric is duplicated within a panel; warnings, staleness, Guardian
+  conditions and failures remain visible and are never hidden for symmetry.
+- Developer-facing detail (solver rates/graphs, started/completed graph counters,
+  job-switch trim/search/recovery timings, raw template/reorg/error counters and
+  detailed electrical breakdowns) lives in detailed mode; operator-facing
+  summaries, shares/blocks, persistence health, help, startup, event lines and
+  shutdown presentation remain concise and aligned to the shared 13-column label
+  grid.
+- Existing navigation keys, preferences, JSON schema/content, ANSI/ASCII
+  fallbacks and integrated/standalone shutdown help are unchanged.

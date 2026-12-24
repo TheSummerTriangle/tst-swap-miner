@@ -1,0 +1,12 @@
+── Session ──────────────────────────────────────  ── Current window ───────────────────────────────
+  Useful rate    15.68 g/s                           Current job    3850
+  Session avg    14.48 g/s                           Stale done     0
+  Useful graphs  3850                                Discarded      6
+  Uptime         00:09:19                            Job switches   1
+  Board power    342 W
+  Graphs/kJ      22.08                             ── Shares ───────────────────────────────────────
+                                                     Accepted       248
+                                                     Rejected       0
+                                                     Stale          0
+
+────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,0 +1,27 @@
+── Session ─────────────────────────────────────────────────────────────────────
+  Useful rate    15.68 g/s
+  Solver rate    15.68 g/s
+  Session avg    14.48 g/s
+  Useful graphs  3850
+  Solver graphs  3850
+  Uptime         00:09:19
+  Board power    342 W
+  Graphs/kJ      22.08
+
+── Current window ──────────────────────────────────────────────────────────────
+  Current job    3850
+  Started        3856
+  Completed      3850
+  Stale done     0
+  Discarded      6
+  Job switches   1
+  Trim time      0.02 s
+  Search time    0.01 s
+  Recovery       0.03 s
+
+── Shares ──────────────────────────────────────────────────────────────────────
+  Accepted       248
+  Rejected       0
+  Stale          0
+
+────────────────────────────────────────────────────────────────────────────────

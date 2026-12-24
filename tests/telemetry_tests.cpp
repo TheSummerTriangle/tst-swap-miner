@@ -2070,7 +2070,8 @@ void mocha_and_api() {
               energy.find("Daily GPU est") != std::string::npos &&
               energy.find("Energy source") != std::string::npos &&
               energy.find("Driver counter") != std::string::npos &&
-              energy.find("USD 0.0250") != std::string::npos &&
+              energy.find("$0.03") != std::string::npos &&
+              energy.find("$0.25/kWh") != std::string::npos &&
               energy.find("board energy only") != std::string::npos,
               "E panel hardware fields");
         for (const auto& text : {gpu, energy}) {

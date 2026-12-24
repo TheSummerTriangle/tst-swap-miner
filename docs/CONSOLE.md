@@ -10,9 +10,9 @@ session is attached to an interactive terminal with human output.
 
 | Key | Action |
 | --- | --- |
-| `H` | Graph rate and current-window performance (worker/session rates, current-job and discarded/stale graph counters, job-switch timing, shares, and per-device rolling/average rates). Uses side-by-side Session/Current window columns on wide terminals. |
+| `H` | Graph rate and current-window performance (worker/session rates, current-job and discarded/stale graph counters, shares, and per-device rolling/average rates). Compact mode keeps operator fields; detailed mode retains solver rates/graphs, started/completed counters and job-switch timing on wide Session/Current window columns. |
 | `G` | GPU health and performance (temperatures, cooling, Guardian protection, graph rate, one board-power reading with its limit, efficiency, utilization and hardware). |
-| `E` | Energy and efficiency (session board energy/coverage/provenance and active/inactive split, session average power with source, board power/rolling/P95, dual-unit g/J and g/kWh efficiency, daily projection, optional cost, per-device power/peak/P95/limit/energy/coverage, and explicit board-energy-only and differing-average notes). Uses adaptive double columns. |
+| `E` | Compact operator view with balanced `Session Energy` (consumed board energy, daily estimate, energy cost, electricity rate, coverage) and `GPU N · <name>` (power/limit, average, efficiency, source, device energy where distinct) columns. Single-GPU identical device energy is not repeated; detailed mode retains board/instantaneous/driver/session average/peak/P95/limit power, active/inactive and measured/estimated energy, g/J and g/kWh efficiency, and differing-average diagnostics. |
 | `S` | Share statistics (session/worker columns, accepted/rejected/stale/lost counts, submitted/verified, conditional queue/stale-drop/pending, latency, per-device counts, and acceptance percentage with the explicit accepted/(accepted+rejected+stale) denominator; unavailable with no eligible shares). |
 | `N` | Network and pool/node/protection statistics (pool state, connections, reconnects/failovers, failures, timeouts, protocol/auth failures, pending submissions and latency; optional Swap node sync/height/target/peers/network/blocks and dynamic block-candidate status/count; Guardian/Watchdog/session state). Uses adaptive double columns; candidate availability is not claimed when the node reports unavailable or error. |
 | `T` | Engine and tuning information in Configuration/Runtime columns (selected engine, qualification, profile, layout, CPU workers, fixed tuning, fallback, statistics and history). Recognized-but-unimplemented engines are not listed; one explicit note states that only SCH1-64K is implemented. |
@@ -299,15 +299,19 @@ colors.
 
 - `H` separates Session and Current window/Shares on wide terminals and keeps
   per-GPU rolling/average/current-job/utilization sections for multi-GPU runs.
-  Missing counters are omitted rather than fabricated.
-- `E` presents session energy/efficiency on the left and per-device power
-  measurements on the right at 100 columns, collapsing to one column when
-  narrow. Efficiency is shown in both `g/J` and `g/kWh` and no longer uses the
-  legacy `Yield` label. Board energy, provenance, coverage, active/inactive
-  energy, graphs/kJ, J/graph, daily projection and optional cost remain clearly
-  attributed; board energy is explicitly not total system electricity. When
-  session average power differs from the sum of per-device session averages the
-  panel states both values and does not silently reconcile them.
+  Missing counters are omitted rather than fabricated. Compact mode keeps
+  operator fields and hides solver-rate/graph, started/completed and
+  job-switch timing detail; detailed mode retains them.
+- `E` compact mode presents a balanced `Session Energy` / `GPU 0 · RTX 3080`
+  layout: consumed/daily/energy-cost/electricity/coverage on the left and
+  power/limit, average, efficiency, source and (when needed) device energy on
+  the right. Identical single-GPU device energy is not repeated. Detailed mode
+  retains board/instantaneous/driver/session average/observed peak/P95/power
+  limit, measured/estimated/active/inactive energy, graphs/kJ, J/graph, dual g/J
+  and g/kWh efficiency, daily projection and cost; the legacy `Yield` label is
+  gone. Board energy is explicitly not total system electricity, and differing
+  session/device average-power windows are still reported without silent
+  reconciliation. Currency uses concise two-decimal `$` formatting for USD.
 - `S` shows Session and Worker columns at 60+ columns with a documented
   acceptance denominator; zero rejected/stale/lost values use neutral color
   while nonzero counts are highlighted. `Accepted shares are pool shares, not

@@ -609,8 +609,11 @@ int main(int argc, char** argv) {
             if (argc < 4) throw std::runtime_error("usage: --preview-panel KEY WIDTH [single|multi|missing|partial|thermal|recovery|fans|owner] [ascii]");
             const char key = argv[2][0];
             const unsigned width = static_cast<unsigned>(std::stoul(argv[3]));
-            const std::string scenario = argc >= 5 && std::string_view(argv[4]) != "ascii"
+            std::string scenario = argc >= 5 && std::string_view(argv[4]) != "ascii"
                 ? std::string(argv[4]) : std::string("single");
+            const bool compact_preview = scenario.ends_with("-compact");
+            if (compact_preview)
+                scenario.resize(scenario.size() - std::string("-compact").size());
             const bool multi = scenario == "multi";
             const bool ascii_preview = argc >= 5 && std::string_view(argv[argc - 1]) == "ascii";
             set_columns(std::to_string(width));
@@ -635,7 +638,7 @@ int main(int argc, char** argv) {
             context.unicode = !ascii_preview;
             context.accepted_notifications = true;
             context.job_notifications = false;
-            context.compact = false;
+            context.compact = compact_preview;
             context.verbosity = "normal";
             const unsigned count = (scenario == "multi" || scenario == "partial") ? 2u : 1u;
             const std::string envelope_scenario = (scenario == "single" || scenario == "multi")
@@ -1677,11 +1680,111 @@ int main(int argc, char** argv) {
                   fan_text.find("Fan Fan") == std::string::npos,
                   "summary fan row duplicated its label");
         }
+        // TST-UI-001R1: compact Energy panel is a balanced operator view with
+        // no repeated single-GPU energy and detailed telemetry retained below.
+        {
+            PanelContext compact_energy = rich;
+            compact_energy.compact = true;
+            compact_energy.width = 100;
+            compact_energy.unicode = true;
+            const auto single = flatten_colored(
+                render_panel('E', preview_envelope(1), compact_energy, options()), false);
+            for (const auto* label : {"Session Energy", "GPU 0", "Consumed", "Daily est.",
+                                      "Energy cost", "Electricity", "Coverage", "Power",
+                                      "Average", "Efficiency", "Source"})
+                check(single.find(label) != std::string::npos,
+                      "compact energy panel missing required field");
+            check(line_contains_both(single, "Session Energy", "GPU 0") &&
+                  line_contains_both(single, "Consumed", "342 / 350 W") &&
+                  line_contains_both(single, "Daily est.", "7.48 kWh") &&
+                  line_contains_both(single, "Electricity", "$0.25/kWh") &&
+                  line_contains_both(single, "Coverage", "Complete") &&
+                  line_contains_both(single, "Efficiency", "0.046 g/J"),
+                  "compact energy panel balance or values changed");
+            check(single.find("Device energy") == std::string::npos,
+                  "compact single-GPU energy repeated the identical device energy");
+            for (const auto* detailed : {"Instantaneous", "Driver avg", "Observed peak",
+                                         "P95", "Active energy", "Inactive GPU",
+                                         "Graphs/kJ", "J/Graph", "Board power"})
+                check(single.find(detailed) == std::string::npos,
+                      "compact energy panel retained detailed-only telemetry");
+            const auto single_colored = flatten_colored(
+                render_panel('E', preview_envelope(1), compact_energy, options()), true);
+            check(contains_colored(single_colored, style::peach, "342 / 350 W") &&
+                  contains_colored(single_colored, style::blue, "7.48 kWh") &&
+                  contains_colored(single_colored, style::teal, "0.046 g/J") &&
+                  contains_colored(single_colored, style::green, "Complete"),
+                  "compact energy panel semantic colors missing");
+
+            const auto multi = flatten_colored(
+                render_panel('E', preview_envelope(2), compact_energy, options()), false);
+            check(multi.find("GPU 0") != std::string::npos &&
+                  multi.find("GPU 1") != std::string::npos &&
+                  multi.find("Device energy") != std::string::npos &&
+                  multi.find("24.2 Wh") != std::string::npos,
+                  "compact multi-GPU energy lost per-device attribution");
+            check(multi.find("346 / 350 W") != std::string::npos,
+                  "compact multi-GPU energy lost later device fields");
+
+            auto differing = preview_envelope(1);
+            const auto device_section = differing.find("\"devices\"");
+            const auto board_energy = differing.find("\"board_energy_joules\":", device_section);
+            check(board_energy != std::string::npos, "fixture device energy missing");
+            const auto board_energy_end = differing.find_first_of(",}", board_energy);
+            differing.replace(board_energy, board_energy_end - board_energy,
+                              "\"board_energy_joules\":160000.0");
+            const auto differing_panel = flatten_colored(
+                render_panel('E', differing, compact_energy, options()), false);
+            check(differing_panel.find("Device energy") != std::string::npos &&
+                  differing_panel.find("44.4 Wh") != std::string::npos,
+                  "compact single-GPU energy hid a differing device energy");
+
+            const auto partial = flatten_colored(
+                render_panel('E', preview_envelope(1, "partial"), compact_energy, options()), false);
+            check(line_contains_both(partial, "Coverage", "Partial") &&
+                  line_contains_both(partial, "Device energy", "N/A"),
+                  "compact energy partial/unavailable state not explicit");
+
+            for (const unsigned width : {40u, 80u, 100u, 120u}) {
+                auto narrow = compact_energy;
+                narrow.width = width;
+                for (const auto* scenario : {"", "partial"}) {
+                    const auto panel = flatten_colored(
+                        render_panel('E', preview_envelope(1, scenario), narrow, options()), false);
+                    check(max_line_width(panel) <= width,
+                          "compact energy panel exceeds terminal width");
+                }
+            }
+        }
+
         const auto energy_panel = render_panel_text('E', enriched, rich, options());
         check(energy_panel.find("Board energy") != std::string::npos &&
               energy_panel.find("1.00 kWh") != std::string::npos &&
-              energy_panel.find("USD 0.2500") != std::string::npos,
+              energy_panel.find("$0.25") != std::string::npos &&
+              energy_panel.find("$0.25/kWh") != std::string::npos,
               "energy panel session cost");
+        {
+            PanelContext compact_h = rich;
+            compact_h.compact = true;
+            compact_h.width = 100;
+            compact_h.unicode = true;
+            const auto compact_performance = flatten_colored(
+                render_panel('H', preview_envelope(1), compact_h, options()), false);
+            check(compact_performance.find("Useful rate") != std::string::npos &&
+                  compact_performance.find("Current job") != std::string::npos &&
+                  compact_performance.find("Shares") != std::string::npos,
+                  "compact H panel dropped useful operator fields");
+            for (const auto* detailed : {"Solver rate", "Solver graphs", "Started",
+                                         "Completed", "Trim time", "Search time", "Recovery"})
+                check(compact_performance.find(detailed) == std::string::npos,
+                      "compact H panel retained developer-only fields");
+            const auto detailed_performance = flatten_colored(
+                render_panel('H', preview_envelope(1), rich, options()), false);
+            check(detailed_performance.find("Solver rate") != std::string::npos &&
+                  detailed_performance.find("Trim time") != std::string::npos,
+                  "detailed H panel lost diagnostic fields");
+        }
+
         const auto network_panel = render_panel_text('N', enriched, rich, options());
         check(network_panel.find("Pool") != std::string::npos &&
               network_panel.find("Height") != std::string::npos &&

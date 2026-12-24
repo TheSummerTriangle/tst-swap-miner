@@ -199,8 +199,11 @@ std::string fmt_wh(std::optional<double> joules) {
 }
 std::string fmt_money(std::optional<double> value, std::string_view currency) {
     if (!value || !std::isfinite(*value)) return "N/A";
+    const std::string_view code = currency.empty() ? "USD" : currency;
     std::ostringstream out;
-    out << (currency.empty() ? "USD" : currency) << ' ' << std::fixed << std::setprecision(4) << *value;
+    if (code == "USD") out << '$';
+    else out << code << ' ';
+    out << std::fixed << std::setprecision(2) << *value;
     return out.str();
 }
 std::string fmt_watts(std::optional<double> watts) {
@@ -211,6 +214,11 @@ std::string fmt_watts(std::optional<double> watts) {
         return out.str();
     }
     return style::value(watts, 0, " W");
+}
+std::string fmt_power_pair(std::optional<double> power, std::optional<double> limit) {
+    if (!power || !std::isfinite(*power)) return "N/A";
+    if (!limit || !std::isfinite(*limit)) return fmt_watts(power);
+    return fmt_number(power, 0, "") + " / " + fmt_watts(limit);
 }
 std::string fmt_temperature(std::optional<double> value, bool unicode) {
     if (!value) return "N/A";
@@ -386,16 +394,18 @@ Block performance_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
         out.section(have_session ? "Session" : "Worker");
         if (have_session || useful)
             out.field("Useful rate", fmt_number(number_field(useful, "rolling_graphs_per_second"), 2, " g/s"), blue);
-        if (have_session || solver)
+        if (!context.compact && (have_session || solver))
             out.field("Solver rate", fmt_number(number_field(solver, "rolling_graphs_per_second"), 2, " g/s"), blue);
         if (have_session) {
             out.field("Session avg", fmt_number(number_field(aggregate, "useful_graphs_per_second"), 2, " g/s"), blue);
             auto useful_graphs = count_field(aggregate, "useful_completed_graphs");
             if (!useful_graphs) useful_graphs = count_field(useful, "completed");
             out.field("Useful graphs", fmt_count(useful_graphs), text);
-            auto solver_graphs = count_field(aggregate, "solver_completed_graphs");
-            if (!solver_graphs) solver_graphs = count_field(solver, "completed");
-            out.field("Solver graphs", fmt_count(solver_graphs), text);
+            if (!context.compact) {
+                auto solver_graphs = count_field(aggregate, "solver_completed_graphs");
+                if (!solver_graphs) solver_graphs = count_field(solver, "completed");
+                out.field("Solver graphs", fmt_count(solver_graphs), text);
+            }
             out.field("Uptime", uptime(number_field(session, "uptime_seconds").value_or(0)), overlay);
             if (const auto rolling = number_field(useful, "rolling_seconds"))
                 out.field("Window", fmt_number(rolling, 1, " s"), overlay);
@@ -415,10 +425,12 @@ Block performance_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
         if (graph_counts) {
             if (const auto current = count_field(graph_counts, "useful_current_job"))
                 out.field("Current job", fmt_count(current), green);
-            if (const auto started = count_field(graph_counts, "started"))
-                out.field("Started", fmt_count(started), text);
-            if (const auto completed = count_field(graph_counts, "completed"))
-                out.field("Completed", fmt_count(completed), text);
+            if (!context.compact) {
+                if (const auto started = count_field(graph_counts, "started"))
+                    out.field("Started", fmt_count(started), text);
+                if (const auto completed = count_field(graph_counts, "completed"))
+                    out.field("Completed", fmt_count(completed), text);
+            }
             if (const auto stale = count_field(graph_counts, "stale_completed"))
                 out.field("Stale done", fmt_count(stale), semantic_count_color(stale, yellow));
             if (const auto discarded = count_field(graph_counts, "discarded"))
@@ -427,20 +439,23 @@ Block performance_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
             out.field("Current job", fmt_count(current), green);
         }
         if (job_switch) {
-            if (const auto replacements = count_field(job_switch, "replacements"))
+            if (const auto replacements = count_field(job_switch, "replacements");
+                replacements && (!context.compact || *replacements))
                 out.field("Job switches", fmt_count(replacements), semantic_count_color(replacements, yellow));
-            if (!graph_counts) {
+            if (!context.compact && !graph_counts) {
                 if (const auto stale = count_field(job_switch, "superseded_completed_graphs"))
                     out.field("Superseded", fmt_count(stale), semantic_count_color(stale, yellow));
                 if (const auto dropped = count_field(job_switch, "dropped_graphs"))
                     out.field("Dropped", fmt_count(dropped), semantic_count_color(dropped, red));
             }
-            if (const auto trim = number_field(job_switch, "trim_seconds"))
-                out.field("Trim time", fmt_number(trim, 2, " s"), overlay);
-            if (const auto search = number_field(job_switch, "search_seconds"))
-                out.field("Search time", fmt_number(search, 2, " s"), overlay);
-            if (const auto recovery = number_field(job_switch, "recovery_seconds"))
-                out.field("Recovery", fmt_number(recovery, 2, " s"), overlay);
+            if (!context.compact) {
+                if (const auto trim = number_field(job_switch, "trim_seconds"))
+                    out.field("Trim time", fmt_number(trim, 2, " s"), overlay);
+                if (const auto search = number_field(job_switch, "search_seconds"))
+                    out.field("Search time", fmt_number(search, 2, " s"), overlay);
+                if (const auto recovery = number_field(job_switch, "recovery_seconds"))
+                    out.field("Recovery", fmt_number(recovery, 2, " s"), overlay);
+            }
         }
     };
 
@@ -802,8 +817,116 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
     return b.finish();
 }
 
+Block compact_energy_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
+                           const PanelContext& context) {
+    Builder b(context.width, context.unicode);
+    yyjson_val* aggregate = envelope ? object_field(session, "aggregate") : nullptr;
+    yyjson_val* worker_boards = object_field(worker, "boards");
+    auto* devices = yyjson_obj_get(worker, "devices");
+    const auto device_count = yyjson_is_arr(devices) ? yyjson_arr_size(devices) : 0u;
+    const bool have_devices = device_count > 0;
+    const bool single_device = device_count == 1;
+    const auto source_color = [](std::string_view source) -> std::string_view {
+        if (source == "hardware_counter" || source == "measured") return green;
+        if (source == "integrated_power" || source == "estimated" || source == "mixed") return yellow;
+        return overlay;
+    };
+    std::optional<double> session_joules;
+    const auto append_session = [&](Builder& out) {
+        out.section("Session Energy");
+        bool complete = false;
+        std::string coverage_label = "Unavailable";
+        std::string_view coverage_rgb = overlay;
+        if (aggregate) {
+            complete = bool_field(aggregate, "energy_complete");
+            const auto coverage = text_field(aggregate, "energy_coverage");
+            const auto covered = number_field(aggregate, "board_energy_joules");
+            session_joules = covered ? covered : (complete ? number_field(aggregate, "energy_joules") : std::nullopt);
+            if (coverage.empty()) coverage_label = complete ? "Complete" : "Unknown";
+            else if (coverage == "complete") coverage_label = "Complete";
+            else if (coverage == "partial") coverage_label = "Partial";
+            else if (coverage == "unavailable") coverage_label = "Unavailable";
+            else coverage_label = coverage;
+            if (coverage_label == "Complete") coverage_rgb = green;
+            else if (coverage_label == "Partial") coverage_rgb = yellow;
+            else coverage_rgb = overlay;
+        }
+        out.field("Consumed", fmt_wh(session_joules),
+                  session_joules ? peach : yellow);
+        const auto daily = aggregate ? number_field(aggregate, "energy_daily_projection_kwh") : std::nullopt;
+        out.field("Daily est.", daily ? fmt_number(daily, 2, " kWh") : "N/A",
+                  daily ? blue : overlay);
+        if (context.electricity_rate_per_kwh) {
+            if (session_joules) {
+                const auto cost = (*session_joules / 3600000.0) * *context.electricity_rate_per_kwh;
+                out.field("Energy cost", fmt_money(std::optional<double>(cost), context.currency),
+                          complete ? green : yellow);
+            } else {
+                out.field("Energy cost", "N/A", yellow);
+            }
+            out.field("Electricity",
+                      fmt_money(context.electricity_rate_per_kwh, context.currency) + "/kWh",
+                      overlay);
+        } else {
+            out.field("Energy cost", "N/A", overlay);
+            out.field("Electricity", "Not configured", overlay);
+        }
+        out.field("Coverage", coverage_label, coverage_rgb);
+    };
+    const auto append_device = [&](Builder& out, yyjson_val* device, std::size_t index) {
+        const auto name = device_name(device, context.unicode);
+        out.section("GPU " + std::to_string(index) +
+                    (name.empty() || name == "N/A" ? std::string{} : dot(context.unicode) + name));
+        const auto power = number_field(device, "power_watts");
+        auto limit = number_field(device, "enforced_power_limit_w");
+        if (!limit) limit = number_field(device, "power_limit_w");
+        out.field("Power", power ? fmt_power_pair(power, limit) : "N/A",
+                  power ? peach : yellow);
+        auto average = number_field(device, "power_session_average_w");
+        if (!average) average = number_field(device, "power_average_w");
+        out.field("Average", average ? fmt_watts(average) : "N/A",
+                  average ? peach : yellow);
+        const auto efficiency = number_field(device, "rolling_useful_graphs_per_joule");
+        out.field("Efficiency", efficiency ? fmt_number(efficiency, 3, " g/J") : "N/A",
+                  efficiency ? teal : overlay);
+        const auto source = text_field(device, "energy_source");
+        out.field("Source", source.empty() ? "N/A" : energy_source_text(source),
+                  source.empty() ? overlay : source_color(source));
+        const auto device_energy = number_field(device, "board_energy_joules");
+        const bool duplicate_session = single_device && session_joules && device_energy &&
+            std::abs(*session_joules - *device_energy) <= 1.0;
+        if (!duplicate_session)
+            out.field("Device energy", device_energy ? fmt_wh(device_energy) : "N/A",
+                      device_energy ? peach : yellow);
+    };
+    if (b.width >= 80 && aggregate && worker && have_devices) {
+        Builder left(style::column_left_width(b.width), context.unicode);
+        Builder right(style::column_right_width(b.width), context.unicode);
+        append_session(left);
+        std::size_t index, max;
+        yyjson_val* device;
+        yyjson_arr_foreach(devices, index, max, device)
+            append_device(right, device, index);
+        b.lines = style::join_columns(std::move(left.lines), std::move(right.lines), b.width);
+    } else {
+        append_session(b);
+        if (have_devices) {
+            std::size_t index, max;
+            yyjson_val* device;
+            yyjson_arr_foreach(devices, index, max, device)
+                append_device(b, device, index);
+        }
+    }
+    if (!worker) add_telemetry_missing(b, "energy");
+    else if (!have_devices) b.note("No device telemetry available.", overlay);
+    b.blank();
+    b.note("GPU board energy only; total system electricity is not measured.", overlay);
+    return b.finish();
+}
+
 Block energy_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
                    const PanelContext& context) {
+    if (context.compact) return compact_energy_panel(worker, session, envelope, context);
     Builder b(context.width, context.unicode);
     yyjson_val* aggregate = envelope ? object_field(session, "aggregate") : nullptr;
     yyjson_val* worker_boards = object_field(worker, "boards");
@@ -874,17 +997,18 @@ Block energy_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
         if (const auto daily = number_field(aggregate, "energy_daily_projection_kwh"))
             out.field("Daily GPU est", fmt_number(daily, 2, " kWh"), overlay);
         if (context.electricity_rate_per_kwh) {
-            out.field("Rate", fmt_number(context.electricity_rate_per_kwh, 4,
-                                         " " + context.currency + "/kWh"), overlay);
+            out.field("Rate",
+                      fmt_money(context.electricity_rate_per_kwh, context.currency) + "/kWh",
+                      overlay);
             if (covered)
                 out.field("Energy cost",
                     fmt_money(std::optional((*covered / 3600000.0) * *context.electricity_rate_per_kwh),
-                              context.currency) + (complete ? "" : " (partial)"),
+                              context.currency),
                     complete ? green : yellow);
             else
                 out.field("Energy cost", "N/A (energy unavailable)", yellow);
         } else {
-            out.note("Electricity rate not configured.", overlay);
+            out.field("Rate", "Not configured", overlay);
         }
     };
     const auto append_devices = [&](Builder& out) {
