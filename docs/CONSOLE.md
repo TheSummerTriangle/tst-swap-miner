@@ -106,9 +106,9 @@ generated simulated example (sensor values are synthetic).
 
 
 
-## Mocha 2.2 output grammar
+## Output grammar
 
-Mocha 2.2 keeps the console scrolling and line-oriented. Routine output is a
+The console keeps scrolling and line-oriented. Routine output is a
 short event/GPU stream; a readable session block replaces the wide table every
 summary interval (default 3 minutes) and on exit. Accepted-share and new-job
 lines are off by default; `A`/`J` enable them, and the choice is persisted.

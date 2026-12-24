@@ -45,9 +45,12 @@ Zero developer fee. Cuckaroo29s for Swap (XWP). No account, telemetry,
 advertisement or mandatory proprietary service.
 
 Quick start:
-  tar --zstd -xf tst-swap-miner-linux-x86_64.tar.zst
-  cd tst-swap-miner-linux-x86_64
-  ./tst-swap-miner --run --pool HOST:PORT --login WALLET --pass x
+  mkdir tst-swap-miner
+  tar --zstd -xf tst-swap-miner-linux-x86_64.tar.zst -C tst-swap-miner
+  cd tst-swap-miner
+  ./tst-swap-miner --run --pool HOST:PORT --login LOGIN --pass x
+  LOGIN is a worker name for your own MicroPool, or a public wallet address if
+  the pool asks for one.
 
 Live pool mining continues until Ctrl+C/SIGTERM unless --duration-ms,
 --shares or --max-graphs sets a session limit. `./tst-swap-miner --help` lists all
