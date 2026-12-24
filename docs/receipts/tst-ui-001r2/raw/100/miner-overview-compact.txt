@@ -1,0 +1,15 @@
+── TST Swap Miner · Mining ─────────────────────────────────────────────────────────────────────────
+── Session ──────────────────────────────────────  ── Performance ──────────────────────────────────
+  Uptime         00:09:19                            Current rate   15.68 g/s
+  Device         RTX 3080                            Average rate   14.48 g/s
+  Engine         SCH1-64K                            Graphs         3850
+  Layout         12G                                 Efficiency     0.046 g/J
+  Guardian       Armed                               Power          342 W
+  Core           60°C                                Energy         48.43 Wh estimated
+  VRAM           78°C                                Fan            N/A
+
+── Shares ───────────────────────────────────────  ── Connection ───────────────────────────────────
+  Accepted       248                                 Pool           Connected
+  Rejected       0                                   Endpoint       N/A
+  Stale          0                                   Worker         N/A
+────────────────────────────────────────────────────────────────────────────────────────────────────

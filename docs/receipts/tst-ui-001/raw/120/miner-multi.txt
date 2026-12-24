@@ -1,0 +1,37 @@
+── TST Swap Miner · Mining ─────────────────────────────────────────────────────────────────────────────────────────────
+── Session ────────────────────────────────────────────────  ── Performance ────────────────────────────────────────────
+  Uptime         00:00:03                                      Current rate   0.66 g/s
+  Devices        2 GPUs                                        Average rate   0.66 g/s
+  Engine         SCH1-64K                                      Graphs         2
+  Layout         12G                                           Efficiency     0.000 g/J
+  Guardian       Armed                                         Power          680 W
+  Core           58°C                                          Energy         0.00 Wh
+  VRAM           68°C                                          Fan            75%
+
+── Shares ─────────────────────────────────────────────────  ── Connection ─────────────────────────────────────────────
+  Accepted       1                                             Pool           Connected
+  Rejected       0                                             Endpoint       127.0.0.1:46535
+  Stale          0                                             Worker         fixture
+
+── GPU 0 · RTX 3080 ────────────────────────────────────────────────────────────────────────────────────────────────────
+── Session ────────────────────────────────────────────────  ── Performance ────────────────────────────────────────────
+  State          Mining                                        Current rate   0.00 g/s
+  Guardian       Armed                                         Average rate   0.33 g/s
+  Core           58°C                                          Graphs         1
+  VRAM           68°C                                          Efficiency     N/A
+  Fan            75%                                           Power          340 W
+  Accepted       0                                             Energy         0.00 Wh
+  Rejected       0
+  Stale          0
+
+── GPU 1 · RTX 3080 ────────────────────────────────────────────────────────────────────────────────────────────────────
+── Session ────────────────────────────────────────────────  ── Performance ────────────────────────────────────────────
+  State          Mining                                        Current rate   0.00 g/s
+  Guardian       Armed                                         Average rate   0.33 g/s
+  Core           58°C                                          Graphs         1
+  VRAM           68°C                                          Efficiency     N/A
+  Fan            75%                                           Power          340 W
+  Accepted       1                                             Energy         0.00 Wh
+  Rejected       0
+  Stale          0
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

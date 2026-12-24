@@ -1,0 +1,15 @@
+ ▀▀█▀▀ █▀▀▀  ▀▀█▀▀   TST Swap Miner
+   █   ▀▀▀▀█   █     version 2.3.0-early-access
+   ▀    ▀▀▀▀   ▀     Mocha 2.3 · starting
+
+ ✓ Profile      profile: main (miner-config.json)
+ ✓ Engine       SWAP / CUCKAROO29S / SCH1-64K
+ ✓ GPU          RTX 3080 · 12g layout · sm_86 · 1 CPU workers
+ ✓ Driver       compatible (CUDA 13.5 (API 13050))
+ ✓ Physical     Native sm_86  -  physically qualified  (see --diagnostics)
+ ✓ Guardian     Armed  -  VRAM junction auto 95 C (sensor unavailable)
+ – Observatory  disabled
+ – Aurel        disabled
+ … Pool         connecting to 127.0.0.1:34799 · worker atlas · dev fee 0%
+ … Mining       waiting for the first pool job
+ Settings  login=<redacted> | password=<redacted> | console compact | stats off

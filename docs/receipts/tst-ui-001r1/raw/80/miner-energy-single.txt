@@ -1,0 +1,10 @@
+── Session Energy ─────────────────────  ── GPU 0 · RTX 3080 ───────────────────
+  Consumed       48.4 Wh                   Power          342 / 350 W
+  Daily est.     7.48 kWh                  Average        330 W
+  Energy cost    $0.01                     Efficiency     0.046 g/J
+  Electricity    $0.25/kWh                 Source         Integrated/est.
+  Coverage       Complete
+
+  GPU board energy only; total system electricity is not measured.
+
+────────────────────────────────────────────────────────────────────────────────

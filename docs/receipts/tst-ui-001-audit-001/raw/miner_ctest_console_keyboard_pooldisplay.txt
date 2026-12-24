@@ -1,0 +1,26 @@
+=== console-display
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+portable              =   1.67 sec*proc (1 test)
+sentinel-sanitizer    =   1.67 sec*proc (1 test)
+
+Total Test time (real) =   1.68 sec
+=== keyboard-controls
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+portable              =   0.00 sec*proc (1 test)
+sentinel-sanitizer    =   0.00 sec*proc (1 test)
+
+Total Test time (real) =   0.01 sec
+=== pool-display-cli
+Test project /home/gc/Projects/ui001-audit-miner-build
+    Start 18: pool-display-cli
+1/1 Test #18: pool-display-cli .................   Passed   11.22 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  11.22 sec

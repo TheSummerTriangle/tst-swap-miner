@@ -16,7 +16,10 @@ int tst_selftest_main(int, char**) { return 2; }
 tst::stratum::PoolPipeline standin_pipeline(std::function<void(tst::console::Device)> display) {
     return [display = std::move(display)](const tst::stratum::PoolHooks& hooks,
                                          std::optional<unsigned> limit, std::stop_token stop) {
-        if (display) display({"Fixture RTX 3080", "sm_86", {}, "12G"});
+        const char* pci = std::getenv("TST_DISPLAY_PCI");
+        const char* device_name = std::getenv("TST_DISPLAY_DEVICE_NAME");
+        if (display) display({device_name && *device_name ? device_name : "Fixture RTX 3080",
+                              "sm_86", pci ? pci : "", "12G"});
         std::ifstream fixture(TST_DISPLAY_FIXTURE);
         std::string header, nonce, proof;
         std::getline(fixture, header);

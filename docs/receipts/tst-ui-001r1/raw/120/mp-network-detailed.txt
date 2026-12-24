@@ -1,0 +1,29 @@
+── Node ───────────────────────────────────────────────────  ── Network ────────────────────────────────────────────────
+  Status              Synchronized                             Difficulty          8
+  Height              16330435                                 Network rate        17.067 g/s
+  RPC latency         1.8 ms                                   Time to find        18.5 s
+  Source              Mock RPC                                 Nettype             mock
+  Template            fresh                                    Top block           fc5cc39955a0…
+  Tip authority       authorized                               Template            mock-template-16276122
+  Nettype             mock                                     Reorgs (templates)  0
+  Timeouts/errors     0 / 0                                    Template adm/rej    5 / 0
+  Reorgs/tip changes  0 / 0
+
+── Reconciliation ──────────────────────────────────────────────────────────────────────────────────────────────────────
+  Pending rechecks      0
+  Genuine failures      0
+  Reconcile errors      0
+  Eligibility failures  0
+
+── Rewards & effort ────────────────────────────────────────────────────────────────────────────────────────────────────
+  Block reward       N/A
+  Est. gross/day     N/A
+  Reward source      N/A (no template reward)
+  Estimate basis     gross estimate from effective rate; not matured earnings
+  Current effort     N/A
+  Average effort     N/A
+  Completed rounds   0
+  Effort basis       accepted share work / job network difficulty
+  Round scope        pool block candidate completes a round; external blocks do not reset; orphaned blocks keep
+                     completed effort
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

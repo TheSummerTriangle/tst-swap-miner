@@ -459,6 +459,15 @@ Result run(Options options, std::stop_token external_stop) {
         startup.config_summary = tst::config::redacted_banner_summary(options.settings, nullptr);
         startup.memory_layout = options.mem_mode;
         startup.guardian_state = options.guardian_requested ? "Armed" : "Off";
+        startup.guardian_hysteresis_c = options.guardian.hysteresis;
+        if (options.guardian_requested) {
+            startup.guardian_limits = {options.guardian.limits[0],
+                options.guardian.limits[1], options.guardian.limits[2]};
+            startup.guardian_memory_junction_limit_c =
+                options.guardian.memory_junction_auto()
+                    ? tst::guardian::default_memory_junction_c
+                    : options.guardian.memory_junction_c;
+        }
         startup.observatory_state = options.monitor_port
             ? "127.0.0.1:" + std::to_string(options.monitor_port) : "Off";
         startup.advanced_thermal_state = options.advanced_thermal
@@ -912,6 +921,8 @@ Result run(Options options, std::stop_token external_stop) {
                 if (display) display->message("CONTROL", "Graceful shutdown requested");
                 break;
             case console::Key::graph:
+                if (display) display->dashboard();
+                break;
             case console::Key::gpu:
             case console::Key::energy:
             case console::Key::shares:
@@ -922,7 +933,6 @@ Result run(Options options, std::stop_token external_stop) {
                 char character = '?';
                 const char* title = "HELP";
                 switch (key) {
-                case console::Key::graph: character = 'H'; title = "PERFORMANCE"; break;
                 case console::Key::gpu: character = 'G'; title = "GPU"; break;
                 case console::Key::energy: character = 'E'; title = "ENERGY"; break;
                 case console::Key::shares: character = 'S'; title = "SHARES"; break;
@@ -935,9 +945,18 @@ Result run(Options options, std::stop_token external_stop) {
                 context.profile = options.settings.profile;
                 context.config_path = options.config_path;
                 context.cpu_workers = options.run.cpu_workers;
+                if (!options.run.pools.empty())
+                    context.endpoint = options.run.pools.front().host + ":" +
+                        std::to_string(options.run.pools.front().port);
+                context.worker = options.run.protocol.credentials.login;
                 context.memory_layout = options.mem_mode;
                 context.guardian_enabled = options.guardian_requested;
                 context.guardian_limits = {options.guardian.limits[0], options.guardian.limits[1], options.guardian.limits[2]};
+                context.guardian_memory_junction_limit_c = options.guardian_requested
+                    ? (options.guardian.memory_junction_auto()
+                        ? tst::guardian::default_memory_junction_c
+                        : options.guardian.memory_junction_c) : 0;
+                context.guardian_hysteresis_c = options.guardian.hysteresis;
                 context.watchdog_enabled = true;
                 context.interactive = true;
                 context.supervised = true;
@@ -983,6 +1002,62 @@ Result run(Options options, std::stop_token external_stop) {
                 }
                 break;
             }
+            case console::Key::verbosity_cycle:
+                options.console.verbosity = options.console.verbosity == console::Verbosity::quiet
+                    ? console::Verbosity::normal
+                    : options.console.verbosity == console::Verbosity::normal
+                        ? console::Verbosity::verbose
+                        : console::Verbosity::quiet;
+                options.console.event_verbosity = options.console.verbosity;
+                if (display) {
+                    display->set_event_verbosity(options.console.verbosity);
+                    display->message("CONSOLE", std::string("Verbosity ") +
+                        (options.console.verbosity == console::Verbosity::quiet ? "quiet" :
+                         options.console.verbosity == console::Verbosity::normal ? "normal" : "verbose"));
+                }
+                if (!options.preferences_path.empty()) {
+                    tst::config::Preferences prefs;
+                    prefs.profile = options.settings.profile;
+                    prefs.output = options.console.output;
+                    prefs.color = options.console.color;
+                    prefs.unicode = options.console.unicode;
+                    prefs.verbosity = options.console.verbosity == console::Verbosity::quiet ? "quiet" :
+                        options.console.verbosity == console::Verbosity::verbose ? "verbose" : "normal";
+                    prefs.event_verbosity = options.console.event_verbosity == console::Verbosity::quiet ? "quiet" :
+                        options.console.event_verbosity == console::Verbosity::verbose ? "verbose" : "normal";
+                    prefs.compact = options.console.compact;
+                    prefs.accepted_notifications = options.console.accepted_notifications;
+                    prefs.job_notifications = options.console.job_notifications;
+                    std::string error;
+                    if (!tst::config::write_preferences(options.preferences_path, prefs, error) && display)
+                        display->message("WARNING", "Preferences could not be saved: " + error);
+                }
+                break;
+            case console::Key::compact_toggle:
+                options.console.compact = !options.console.compact;
+                if (display) {
+                    display->set_compact(options.console.compact);
+                    display->message("CONSOLE", std::string("Display ") +
+                        (options.console.compact ? "compact" : "detailed"));
+                }
+                if (!options.preferences_path.empty()) {
+                    tst::config::Preferences prefs;
+                    prefs.profile = options.settings.profile;
+                    prefs.output = options.console.output;
+                    prefs.color = options.console.color;
+                    prefs.unicode = options.console.unicode;
+                    prefs.verbosity = options.console.verbosity == console::Verbosity::quiet ? "quiet" :
+                        options.console.verbosity == console::Verbosity::verbose ? "verbose" : "normal";
+                    prefs.event_verbosity = options.console.event_verbosity == console::Verbosity::quiet ? "quiet" :
+                        options.console.event_verbosity == console::Verbosity::verbose ? "verbose" : "normal";
+                    prefs.compact = options.console.compact;
+                    prefs.accepted_notifications = options.console.accepted_notifications;
+                    prefs.job_notifications = options.console.job_notifications;
+                    std::string error;
+                    if (!tst::config::write_preferences(options.preferences_path, prefs, error) && display)
+                        display->message("WARNING", "Preferences could not be saved: " + error);
+                }
+                break;
             default: break;
             }
         });

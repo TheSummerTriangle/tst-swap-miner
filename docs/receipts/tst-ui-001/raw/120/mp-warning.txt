@@ -1,0 +1,17 @@
+── TST Swap MicroPool · MOCK · PAUSED ──────────────────────────────────────────────────────────────────────────────────
+── Pool ───────────────────────────────────────────────────  ── Performance ────────────────────────────────────────────
+  Uptime         05:08:07                                      Effective rate  13.82 g/s
+  Workers        2 connected                                   Rolling rate    13.88 g/s
+  Endpoint       127.0.0.1:41235                               Network rate    17.067 g/s
+  Node           Synchronized                                  Time to find    18.5 s
+  Height         16276122                                      Block reward    0.09 XWP
+  Difficulty     8                                             Est. gross/day  419.78 XWP
+  Persistence    Healthy                                       Block effort    67% · avg 98%
+
+── Shares ─────────────────────────────────────────────────  ── Blocks ─────────────────────────────────────────────────
+  Accepted       7965                                          Confirmed      1
+  Rejected       0                                             Matured        0
+  Stale          0 (0.0%)                                      Orphaned       0
+  Paused         candidate ledger backpressure
+  Node error     rpc timeout
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

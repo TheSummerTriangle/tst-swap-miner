@@ -406,10 +406,15 @@ with tempfile.TemporaryDirectory(prefix="tst-constellation-session-") as tempora
                           ("graphs_completed", "useful_graphs_completed", "stale_graphs", "discarded_graphs")),
                       f"{label}: JSON summary differs from final report: {summary}")
             else:
+                # TST-UI-001: the shared dashboard carries `EXIT` in its header rule and
+                # reports the aggregate `Graphs` / `Average rate` rows beneath it; the
+                # aggregate block precedes any per-device `GPU N` block.
                 exit_text = completed.stderr.rsplit("EXIT", 1)[-1]
-                match = re.search(r"(\d+) graphs.*?([0-9.]+) g/s avg", exit_text, re.DOTALL)
-                check(match is not None and int(match[1]) == total and
-                      abs(float(match[2]) - total / result["elapsed_seconds"]) <= 0.01,
+                graphs = re.search(r"\bGraphs\s+([0-9,]+)\b", exit_text)
+                rate = re.search(r"\bAverage rate\s+([0-9.]+) g/s", exit_text)
+                check(graphs is not None and rate is not None and
+                      int(graphs[1].replace(",", "")) == total and
+                      abs(float(rate[1]) - total / result["elapsed_seconds"]) <= 0.01,
                       f"{label}: EXIT useful count/rate inconsistent: {exit_text}")
 
     # Per-device Guardian monitors independently pause each GPU when thermal

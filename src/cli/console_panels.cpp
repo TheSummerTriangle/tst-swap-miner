@@ -134,13 +134,6 @@ std::string_view friendly_state_color(std::string_view state) {
     return overlay;
 }
 
-std::string_view temperature_color(std::optional<double> value) {
-    if (!value || !std::isfinite(*value)) return overlay;
-    if (*value >= 80.0) return red;
-    if (*value >= 70.0) return yellow;
-    return text;
-}
-
 std::string fmt_number(std::optional<double> value, int precision, std::string_view unit = {}) {
     return style::value(value, precision, unit);
 }
@@ -206,8 +199,11 @@ std::string fmt_wh(std::optional<double> joules) {
 }
 std::string fmt_money(std::optional<double> value, std::string_view currency) {
     if (!value || !std::isfinite(*value)) return "N/A";
+    const std::string_view code = currency.empty() ? "USD" : currency;
     std::ostringstream out;
-    out << (currency.empty() ? "USD" : currency) << ' ' << std::fixed << std::setprecision(4) << *value;
+    if (code == "USD") out << '$';
+    else out << code << ' ';
+    out << std::fixed << std::setprecision(2) << *value;
     return out.str();
 }
 std::string fmt_watts(std::optional<double> watts) {
@@ -218,6 +214,11 @@ std::string fmt_watts(std::optional<double> watts) {
         return out.str();
     }
     return style::value(watts, 0, " W");
+}
+std::string fmt_power_pair(std::optional<double> power, std::optional<double> limit) {
+    if (!power || !std::isfinite(*power)) return "N/A";
+    if (!limit || !std::isfinite(*limit)) return fmt_watts(power);
+    return fmt_number(power, 0, "") + " / " + fmt_watts(limit);
 }
 std::string fmt_temperature(std::optional<double> value, bool unicode) {
     if (!value) return "N/A";
@@ -376,133 +377,6 @@ std::string device_state(yyjson_val* device) {
     return state.empty() ? std::string("active") : state;
 }
 
-Block performance_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
-                        const PanelContext& context) {
-    Builder b(context.width, context.unicode);
-    yyjson_val* aggregate = object_field(session, "aggregate");
-    yyjson_val* throughput = object_field(worker, "throughput");
-    yyjson_val* useful = object_field(throughput, "useful");
-    yyjson_val* solver = object_field(throughput, "solver");
-    yyjson_val* graph_counts = object_field(worker, "graph_counts");
-    yyjson_val* job_switch = object_field(worker, "job_switch");
-    yyjson_val* boards = object_field(worker, "boards");
-    const bool have_session = envelope && aggregate;
-    const bool have_window = graph_counts || job_switch || useful;
-
-    const auto append_session = [&](Builder& out) {
-        out.section(have_session ? "Session" : "Worker");
-        if (have_session || useful)
-            out.field("Useful rate", fmt_number(number_field(useful, "rolling_graphs_per_second"), 2, " g/s"), blue);
-        if (have_session || solver)
-            out.field("Solver rate", fmt_number(number_field(solver, "rolling_graphs_per_second"), 2, " g/s"), blue);
-        if (have_session) {
-            out.field("Session avg", fmt_number(number_field(aggregate, "useful_graphs_per_second"), 2, " g/s"), blue);
-            auto useful_graphs = count_field(aggregate, "useful_completed_graphs");
-            if (!useful_graphs) useful_graphs = count_field(useful, "completed");
-            out.field("Useful graphs", fmt_count(useful_graphs), text);
-            auto solver_graphs = count_field(aggregate, "solver_completed_graphs");
-            if (!solver_graphs) solver_graphs = count_field(solver, "completed");
-            out.field("Solver graphs", fmt_count(solver_graphs), text);
-            out.field("Uptime", uptime(number_field(session, "uptime_seconds").value_or(0)), overlay);
-            if (const auto rolling = number_field(useful, "rolling_seconds"))
-                out.field("Window", fmt_number(rolling, 1, " s"), overlay);
-        } else if (const auto rolling = number_field(useful, "rolling_seconds")) {
-            out.field("Window", fmt_number(rolling, 1, " s"), overlay);
-        }
-        if (const auto board_power = number_field(boards, "power_watts"))
-            out.field("Board power", fmt_watts(board_power), peach);
-        if (have_session)
-            if (const auto graphs_kj = number_field(aggregate, "session_graphs_per_kj"))
-                out.field("Graphs/kJ", fmt_number(graphs_kj, 2, ""), teal);
-    };
-
-    const auto append_window = [&](Builder& out) {
-        if (!have_window) return;
-        out.section("Current window");
-        if (graph_counts) {
-            if (const auto current = count_field(graph_counts, "useful_current_job"))
-                out.field("Current job", fmt_count(current), green);
-            if (const auto started = count_field(graph_counts, "started"))
-                out.field("Started", fmt_count(started), text);
-            if (const auto completed = count_field(graph_counts, "completed"))
-                out.field("Completed", fmt_count(completed), text);
-            if (const auto stale = count_field(graph_counts, "stale_completed"))
-                out.field("Stale done", fmt_count(stale), semantic_count_color(stale, yellow));
-            if (const auto discarded = count_field(graph_counts, "discarded"))
-                out.field("Discarded", fmt_count(discarded), semantic_count_color(discarded, red));
-        } else if (const auto current = count_field(useful, "completed")) {
-            out.field("Current job", fmt_count(current), green);
-        }
-        if (job_switch) {
-            if (const auto replacements = count_field(job_switch, "replacements"))
-                out.field("Job switches", fmt_count(replacements), semantic_count_color(replacements, yellow));
-            if (!graph_counts) {
-                if (const auto stale = count_field(job_switch, "superseded_completed_graphs"))
-                    out.field("Superseded", fmt_count(stale), semantic_count_color(stale, yellow));
-                if (const auto dropped = count_field(job_switch, "dropped_graphs"))
-                    out.field("Dropped", fmt_count(dropped), semantic_count_color(dropped, red));
-            }
-            if (const auto trim = number_field(job_switch, "trim_seconds"))
-                out.field("Trim time", fmt_number(trim, 2, " s"), overlay);
-            if (const auto search = number_field(job_switch, "search_seconds"))
-                out.field("Search time", fmt_number(search, 2, " s"), overlay);
-            if (const auto recovery = number_field(job_switch, "recovery_seconds"))
-                out.field("Recovery", fmt_number(recovery, 2, " s"), overlay);
-        }
-    };
-
-    const auto append_shares = [&](Builder& out) {
-        out.section("Shares");
-        const auto accepted = count_field(aggregate, "accepted");
-        const auto rejected = count_field(aggregate, "rejected");
-        const auto stale = count_field(aggregate, "stale");
-        out.field("Accepted", fmt_count(accepted), semantic_count_color(accepted, green));
-        out.field("Rejected", fmt_count(rejected), semantic_count_color(rejected, red));
-        out.field("Stale", fmt_count(stale), semantic_count_color(stale, yellow));
-    };
-
-    if (b.width >= 84 && worker && have_window) {
-        Builder left(style::column_left_width(b.width), context.unicode);
-        Builder right(style::column_right_width(b.width), context.unicode);
-        append_session(left);
-        append_window(right);
-        if (have_session) {
-            right.blank();
-            append_shares(right);
-        }
-        if (left.lines.empty()) b.lines = std::move(right.lines);
-        else if (right.lines.empty()) b.lines = std::move(left.lines);
-        else b.lines = join_columns(std::move(left.lines), std::move(right.lines), b.width);
-    } else {
-        if (have_session || worker) append_session(b);
-        append_window(b);
-        if (have_session) append_shares(b);
-    }
-    if (!worker) {
-        add_telemetry_missing(b, "worker");
-        return b.finish();
-    }
-    auto* devices = yyjson_obj_get(worker, "devices");
-    if (yyjson_is_arr(devices) && yyjson_arr_size(devices) > 1) {
-        std::size_t index, max;
-        yyjson_val* device;
-        yyjson_arr_foreach(devices, index, max, device) {
-            const auto device_throughput = object_field(device, "throughput");
-            const auto device_useful = object_field(device_throughput, "useful");
-            const auto device_counts = object_field(device, "graph_counts");
-            b.section("GPU " + std::to_string(index) + dot(context.unicode) +
-                      device_name(device, context.unicode));
-            b.field("Rolling", fmt_number(number_field(device_useful, "rolling_graphs_per_second"), 2, " g/s"), blue);
-            b.field("Average", fmt_number(number_field(device_useful, "cumulative_graphs_per_second"), 2, " g/s"), blue);
-            if (const auto current = count_field(device_counts, "useful_current_job"))
-                b.field("Current job", fmt_count(current), green);
-            if (const auto util = number_field(device, "utilization_percent"))
-                b.field("Utilization", fmt_number(util, 0, "%"), text);
-        }
-    }
-    return b.finish();
-}
-
 Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& context) {
     Builder b(context.width, context.unicode);
     if (!worker) {
@@ -555,22 +429,38 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
                 b.note(protection, friendly_state_color(guardian_state));
         }
 
+        yyjson_val* vram_status = object_field(device, "vram_protection");
+        if (!vram_status && yyjson_is_obj(guardian))
+            vram_status = object_field(guardian, "vram_protection");
+        const auto guardian_limit = [&](std::size_t index) -> unsigned {
+            return context.guardian_enabled ? context.guardian_limits[index] : 0u;
+        };
+        unsigned junction_limit = context.guardian_enabled
+            ? context.guardian_memory_junction_limit_c : 0u;
+        if (vram_status) {
+            const auto state = text_field(vram_status, "state");
+            const auto limit = count_field(vram_status, "limit_c");
+            if ((state == "armed" || state == "cooling") && limit && *limit)
+                junction_limit = static_cast<unsigned>(*limit);
+        }
+        const unsigned margin = context.guardian_hysteresis_c;
         bt.section("Thermals and cooling");
         const auto core = number_field(device, "core_temperature_c");
         const auto junction = number_field(device, "memory_junction_temperature_c");
         const auto hotspot = number_field(device, "hotspot_temperature_c");
         const auto memory = number_field(device, "memory_temperature_c");
         const auto thermal_field = [&](const char* label, std::optional<double> reading,
-                                       const char* sensor) {
+                                       const char* sensor, unsigned limit) {
             if (reading) {
-                bt.field(label, fmt_temperature(reading, context.unicode), temperature_color(reading));
+                bt.field(label, fmt_temperature(reading, context.unicode),
+                         temperature_color(reading, limit, margin));
             } else {
                 bt.field(label, unavailable_sensor_text(sensor_validity(device, sensor)), yellow);
             }
         };
-        thermal_field("Core", core, "core_temperature");
-        thermal_field("VRAM junction", junction, "memory_junction_temperature");
-        thermal_field("Hotspot", hotspot, "hotspot_temperature");
+        thermal_field("Core", core, "core_temperature", guardian_limit(0));
+        thermal_field("VRAM junction", junction, "memory_junction_temperature", junction_limit);
+        thermal_field("Hotspot", hotspot, "hotspot_temperature", guardian_limit(1));
         const auto memory_validity = sensor_validity(device, "memory_temperature");
         // A directly measured memory temperature is distinct from junction telemetry.
         // Unsupported optional sensors need a row only when no junction reading exists
@@ -579,7 +469,7 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
         if (memory || memory_guarded || !junction ||
             (!memory_validity.empty() && memory_validity != "valid" &&
              memory_validity != "unsupported" && memory_validity != "missing_symbol"))
-            thermal_field("Memory temp", memory, "memory_temperature");
+            thermal_field("Memory temp", memory, "memory_temperature", guardian_limit(2));
 
         bg.section("Protection");
         const auto slowdown = number_field(device, "slowdown_temperature_c")
@@ -590,10 +480,7 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
                 if (context.guardian_limits[limit])
                     bg.field(names[limit], fmt_temperature(std::optional<double>(context.guardian_limits[limit]),
                                                           context.unicode), green);
-            yyjson_val* vram = object_field(device, "vram_protection");
-            if (!vram && yyjson_is_obj(guardian))
-                vram = object_field(guardian, "vram_protection");
-            if (vram) {
+            if (auto* vram = vram_status; vram) {
                 const auto state = text_field(vram, "state");
                 const auto mode = text_field(vram, "mode");
                 const auto reason = text_field(vram, "reason");
@@ -645,7 +532,7 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
                 const auto policy = text_field(fan_val, "control_policy");
                 const auto validity = text_field(fan_val, "validity");
                 Line reading;
-                if (percent) reading.push_back({fan_percent_text(percent), sapphire});
+                if (percent) reading.push_back({fan_percent_text(percent), teal});
                 else if (rpm || target) reading.push_back({"N/A", overlay});
                 if (percent || rpm) {
                     if (!reading.empty()) reading.push_back({"  ", text});
@@ -687,7 +574,7 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
         } else {
             const auto board_fan = number_field(device, "fan_speed_percent");
             if (board_fan) {
-                bt.field("Fan", fan_percent_text(board_fan), sapphire);
+                bt.field("Fan", fan_percent_text(board_fan), teal);
             } else if (const auto count = count_field(device, "fan_count"); count && *count == 0) {
                 bt.field("Fan", "None reported", overlay);
             } else if (const auto validity = sensor_validity(device, "fan_speed");
@@ -796,8 +683,116 @@ Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& co
     return b.finish();
 }
 
+Block compact_energy_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
+                           const PanelContext& context) {
+    Builder b(context.width, context.unicode);
+    yyjson_val* aggregate = envelope ? object_field(session, "aggregate") : nullptr;
+    yyjson_val* worker_boards = object_field(worker, "boards");
+    auto* devices = yyjson_obj_get(worker, "devices");
+    const auto device_count = yyjson_is_arr(devices) ? yyjson_arr_size(devices) : 0u;
+    const bool have_devices = device_count > 0;
+    const bool single_device = device_count == 1;
+    const auto source_color = [](std::string_view source) -> std::string_view {
+        if (source == "hardware_counter" || source == "measured") return green;
+        if (source == "integrated_power" || source == "estimated" || source == "mixed") return yellow;
+        return overlay;
+    };
+    std::optional<double> session_joules;
+    const auto append_session = [&](Builder& out) {
+        out.section("Session Energy");
+        bool complete = false;
+        std::string coverage_label = "Unavailable";
+        std::string_view coverage_rgb = overlay;
+        if (aggregate) {
+            complete = bool_field(aggregate, "energy_complete");
+            const auto coverage = text_field(aggregate, "energy_coverage");
+            const auto covered = number_field(aggregate, "board_energy_joules");
+            session_joules = covered ? covered : (complete ? number_field(aggregate, "energy_joules") : std::nullopt);
+            if (coverage.empty()) coverage_label = complete ? "Complete" : "Unknown";
+            else if (coverage == "complete") coverage_label = "Complete";
+            else if (coverage == "partial") coverage_label = "Partial";
+            else if (coverage == "unavailable") coverage_label = "Unavailable";
+            else coverage_label = coverage;
+            if (coverage_label == "Complete") coverage_rgb = green;
+            else if (coverage_label == "Partial") coverage_rgb = yellow;
+            else coverage_rgb = overlay;
+        }
+        out.field("Consumed", fmt_wh(session_joules),
+                  session_joules ? peach : yellow);
+        const auto daily = aggregate ? number_field(aggregate, "energy_daily_projection_kwh") : std::nullopt;
+        out.field("Daily est.", daily ? fmt_number(daily, 2, " kWh") : "N/A",
+                  daily ? blue : overlay);
+        if (context.electricity_rate_per_kwh) {
+            if (session_joules) {
+                const auto cost = (*session_joules / 3600000.0) * *context.electricity_rate_per_kwh;
+                out.field("Energy cost", fmt_money(std::optional<double>(cost), context.currency),
+                          complete ? green : yellow);
+            } else {
+                out.field("Energy cost", "N/A", yellow);
+            }
+            out.field("Electricity",
+                      fmt_money(context.electricity_rate_per_kwh, context.currency) + "/kWh",
+                      overlay);
+        } else {
+            out.field("Energy cost", "N/A", overlay);
+            out.field("Electricity", "Not configured", overlay);
+        }
+        out.field("Coverage", coverage_label, coverage_rgb);
+    };
+    const auto append_device = [&](Builder& out, yyjson_val* device, std::size_t index) {
+        const auto name = device_name(device, context.unicode);
+        out.section("GPU " + std::to_string(index) +
+                    (name.empty() || name == "N/A" ? std::string{} : dot(context.unicode) + name));
+        const auto power = number_field(device, "power_watts");
+        auto limit = number_field(device, "enforced_power_limit_w");
+        if (!limit) limit = number_field(device, "power_limit_w");
+        out.field("Power", power ? fmt_power_pair(power, limit) : "N/A",
+                  power ? peach : yellow);
+        auto average = number_field(device, "power_session_average_w");
+        if (!average) average = number_field(device, "power_average_w");
+        out.field("Average", average ? fmt_watts(average) : "N/A",
+                  average ? peach : yellow);
+        const auto efficiency = number_field(device, "rolling_useful_graphs_per_joule");
+        out.field("Efficiency", efficiency ? fmt_number(efficiency, 3, " g/J") : "N/A",
+                  efficiency ? teal : overlay);
+        const auto source = text_field(device, "energy_source");
+        out.field("Source", source.empty() ? "N/A" : energy_source_text(source),
+                  source.empty() ? overlay : source_color(source));
+        const auto device_energy = number_field(device, "board_energy_joules");
+        const bool duplicate_session = single_device && session_joules && device_energy &&
+            std::abs(*session_joules - *device_energy) <= 1.0;
+        if (!duplicate_session)
+            out.field("Device energy", device_energy ? fmt_wh(device_energy) : "N/A",
+                      device_energy ? peach : yellow);
+    };
+    if (b.width >= 80 && aggregate && worker && have_devices) {
+        Builder left(style::column_left_width(b.width), context.unicode);
+        Builder right(style::column_right_width(b.width), context.unicode);
+        append_session(left);
+        std::size_t index, max;
+        yyjson_val* device;
+        yyjson_arr_foreach(devices, index, max, device)
+            append_device(right, device, index);
+        b.lines = style::join_columns(std::move(left.lines), std::move(right.lines), b.width);
+    } else {
+        append_session(b);
+        if (have_devices) {
+            std::size_t index, max;
+            yyjson_val* device;
+            yyjson_arr_foreach(devices, index, max, device)
+                append_device(b, device, index);
+        }
+    }
+    if (!worker) add_telemetry_missing(b, "energy");
+    else if (!have_devices) b.note("No device telemetry available.", overlay);
+    b.blank();
+    b.note("GPU board energy only; total system electricity is not measured.", overlay);
+    return b.finish();
+}
+
 Block energy_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
                    const PanelContext& context) {
+    if (context.compact) return compact_energy_panel(worker, session, envelope, context);
     Builder b(context.width, context.unicode);
     yyjson_val* aggregate = envelope ? object_field(session, "aggregate") : nullptr;
     yyjson_val* worker_boards = object_field(worker, "boards");
@@ -868,17 +863,18 @@ Block energy_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
         if (const auto daily = number_field(aggregate, "energy_daily_projection_kwh"))
             out.field("Daily GPU est", fmt_number(daily, 2, " kWh"), overlay);
         if (context.electricity_rate_per_kwh) {
-            out.field("Rate", fmt_number(context.electricity_rate_per_kwh, 4,
-                                         " " + context.currency + "/kWh"), overlay);
+            out.field("Rate",
+                      fmt_money(context.electricity_rate_per_kwh, context.currency) + "/kWh",
+                      overlay);
             if (covered)
                 out.field("Energy cost",
                     fmt_money(std::optional((*covered / 3600000.0) * *context.electricity_rate_per_kwh),
-                              context.currency) + (complete ? "" : " (partial)"),
+                              context.currency),
                     complete ? green : yellow);
             else
                 out.field("Energy cost", "N/A (energy unavailable)", yellow);
         } else {
-            out.note("Electricity rate not configured.", overlay);
+            out.field("Rate", "Not configured", overlay);
         }
     };
     const auto append_devices = [&](Builder& out) {
@@ -1284,7 +1280,7 @@ Block help_panel(const PanelContext& context) {
     Builder b(context.width, context.unicode);
     b.section("Panels");
     std::vector<Shortcut> panel_keys;
-    panel_keys.push_back({'H', "Performance", ""});
+    panel_keys.push_back({'H', "Overview", ""});
     panel_keys.push_back({'G', "GPU details", ""});
     panel_keys.push_back({'E', "Energy", ""});
     panel_keys.push_back({'S', "Shares", ""});
@@ -1295,8 +1291,8 @@ Block help_panel(const PanelContext& context) {
     std::vector<Shortcut> console_keys;
     console_keys.push_back({'A', "Accepted shares", on_off(context.accepted_notifications)});
     console_keys.push_back({'J', "New jobs", on_off(context.job_notifications)});
-    console_keys.push_back({'V', "Verbosity " + context.verbosity, ""});
-    console_keys.push_back({'C', "Display " + std::string(context.compact ? "compact" : "detailed"), ""});
+    console_keys.push_back({'V', "Verbosity", context.verbosity});
+    console_keys.push_back({'C', "Display", context.compact ? "compact" : "detailed"});
     shortcuts(b, console_keys);
     b.section("Session");
     std::vector<Shortcut> session_keys;
@@ -1346,7 +1342,28 @@ style::Block render_panel(char key, std::string_view telemetry_json,
         worker = root;
     }
     switch (upper) {
-    case 'H': return performance_panel(worker, session, envelope, context);
+    case 'H': {
+        const auto snapshot = snapshot_from_telemetry_json(telemetry_json);
+        if (!snapshot) {
+            Builder b(context.width, context.unicode);
+            b.note("Waiting for telemetry.", overlay);
+            return b.finish();
+        }
+        Startup startup;
+        startup.engine = context.engine;
+        startup.pool = context.endpoint;
+        startup.worker = context.worker;
+        startup.cpu_workers = context.cpu_workers;
+        startup.profile = context.profile;
+        startup.config_path = context.config_path;
+        startup.memory_layout = context.memory_layout;
+        startup.guardian_state = context.guardian_enabled ? "armed" : "disabled";
+        startup.guardian_limits = context.guardian_limits;
+        startup.guardian_memory_junction_limit_c = context.guardian_memory_junction_limit_c;
+        startup.guardian_hysteresis_c = context.guardian_hysteresis_c;
+        return render_dashboard(*snapshot, startup, !snapshot->exit_reason.empty(),
+                                context.width, context.unicode, context.compact);
+    }
     case 'G': return gpu_panel(worker, guardian, context);
     case 'E': return energy_panel(worker, session, envelope, context);
     case 'S': return shares_panel(worker, session, envelope, context);

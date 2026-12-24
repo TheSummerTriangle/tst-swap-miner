@@ -1,0 +1,19 @@
+  EVENT: 12:15:10  CONSOLE   Accepted shares On
+  EVENT: 12:15:11  CONSOLE   New jobs On
+  EVENT: 12:15:12  CONSOLE   Verbosity verbose
+  EVENT: 12:15:12  CONSOLE   Verbosity quiet
+  EVENT: 12:15:13  CONSOLE   Display detailed
+  EVENT: 12:15:15  CONSOLE   Display compact
+  EVENT: 12:15:15  CONSOLE   Monitor closed; pool continues
+  rc = 0
+  prefs after session 1: {'schema_version': 1, 'verbosity': 'quiet', 'compact': True, 'accepted_notifications': True, 'job_notifications': True}
+  session 2 (reload) first lines:
+    ]0;TST Swap MicroPool
+     ▀▀█▀▀ █▀▀▀  ▀▀█▀▀   TST Swap MicroPool
+       █   ▀▀▀▀█   █     version 0.1.0-early-access
+  prefs after session 2: {'schema_version': 1, 'verbosity': 'quiet', 'compact': True, 'accepted_notifications': True, 'job_notifications': True}
+  help panel labels:
+    H  Overview                                        A  Accepted shares  On
+    S  Shares and workers                              J  New jobs  On
+    B  Block history                                   V  Verbosity  quiet
+    N  Network and node                                C  Display  compact

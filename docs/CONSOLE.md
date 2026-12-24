@@ -10,9 +10,9 @@ session is attached to an interactive terminal with human output.
 
 | Key | Action |
 | --- | --- |
-| `H` | Graph rate and current-window performance (worker/session rates, current-job and discarded/stale graph counters, job-switch timing, shares, and per-device rolling/average rates). Uses side-by-side Session/Current window columns on wide terminals. |
+| `H` | Overview: the same structured dashboard used by periodic and exit summaries (`Session` / `Performance` over `Shares` / `Connection`, plus one `GPU N · <name>` block per device in multi-GPU runs). Compact mode keeps operator fields; detailed mode adds `Throughput diagnostics` (solver rate/graphs, window, started/completed) and `Job diagnostics` (stale done, discarded, job switches, trim/search/recovery time) below the overview. |
 | `G` | GPU health and performance (temperatures, cooling, Guardian protection, graph rate, one board-power reading with its limit, efficiency, utilization and hardware). |
-| `E` | Energy and efficiency (session board energy/coverage/provenance and active/inactive split, session average power with source, board power/rolling/P95, dual-unit g/J and g/kWh efficiency, daily projection, optional cost, per-device power/peak/P95/limit/energy/coverage, and explicit board-energy-only and differing-average notes). Uses adaptive double columns. |
+| `E` | Compact operator view with balanced `Session Energy` (consumed board energy, daily estimate, energy cost, electricity rate, coverage) and `GPU N · <name>` (power/limit, average, efficiency, source, device energy where distinct) columns. Single-GPU identical device energy is not repeated; detailed mode retains board/instantaneous/driver/session average/peak/P95/limit power, active/inactive and measured/estimated energy, g/J and g/kWh efficiency, and differing-average diagnostics. |
 | `S` | Share statistics (session/worker columns, accepted/rejected/stale/lost counts, submitted/verified, conditional queue/stale-drop/pending, latency, per-device counts, and acceptance percentage with the explicit accepted/(accepted+rejected+stale) denominator; unavailable with no eligible shares). |
 | `N` | Network and pool/node/protection statistics (pool state, connections, reconnects/failovers, failures, timeouts, protocol/auth failures, pending submissions and latency; optional Swap node sync/height/target/peers/network/blocks and dynamic block-candidate status/count; Guardian/Watchdog/session state). Uses adaptive double columns; candidate availability is not claimed when the node reports unavailable or error. |
 | `T` | Engine and tuning information in Configuration/Runtime columns (selected engine, qualification, profile, layout, CPU workers, fixed tuning, fallback, statistics and history). Recognized-but-unimplemented engines are not listed; one explicit note states that only SCH1-64K is implemented. |
@@ -120,34 +120,51 @@ are labels and semantic values, not wide `key=value` strings, and are designed
 for roughly 40–60 columns with graceful ASCII/colorless fallbacks.
 
 ```text
-13:14:00  ACCEPT   #454 | 11 ms
+13:14:00  ACCEPT   #454 · 11 ms
 13:14:05  GPU 0    RTX 3080  15.68 g/s | 341 W | 61 C | 0.046 g/J
 13:14:08  JOB      Height 16284342 | Diff 1
 
--- SESSION --------------------------------------------------------------------
- 02:03:04 uptime | 11324 graphs | 15.11 g/s avg
- Reason  duration_limit
+── TST Swap Miner · Mining ───────────────────────────────────────────────────
+── Session ───────────────────────────────  ── Performance ─────────────────────
+  Uptime         05:08:07                    Current rate   13.88 g/s
+  Device         RTX 3080                    Average rate   13.74 g/s
+  Engine         SCH1-64K                    Graphs         253,982
+  Layout         12G                         Efficiency     0.057 g/J
+  Guardian       Armed                       Power          261 W
+  Core           46°C                        Energy         1234.67 Wh
+  VRAM           76°C                        Fan            86%
 
- RTX 3080 | sch1-64k | 12G
-  Rate  15.68 g/s                 Average  15.11 g/s
-  Shares  459 / 0 / 0             Power  341 W
-  Guardian  armed
-  Efficiency  0.046 g/J           Temp  61 C
-  VRAM  8.8 / 12.0 GiB            Latency  11 ms
- Board energy  1.33 Wh measured
- GPU board energy only; total system electricity is not measured
-------------------------------------------------------------------------------
+── Shares ────────────────────────────────  ── Connection ──────────────────────
+  Accepted       7965                        Pool           Connected
+  Rejected       0                           Endpoint       pool.example:14650
+  Stale          0                           Worker         atlas
+──────────────────────────────────────────────────────────────────────────────
 ```
+
+The same layout is used for periodic summaries and on exit, and mirrors
+MicroPool's overview geometry. The illustrative values are not fixture data.
+The shared palette, column widths and event contract are in
+[TST-UI-001-MOCHA-DESIGN.md](TST-UI-001-MOCHA-DESIGN.md).
 
 Design rules:
 
-- Values and states carry colour: graph rate blue, power peach, efficiency
-  teal, accepted shares green, rejected shares red, warnings yellow, jobs and
-  network events sapphire, session headings mauve, secondary labels overlay.
+- Values and states carry colour: rates blue, power and energy peach, efficiency
+  and fan readings teal, accepted shares green, rejected shares red, failures
+  red, warnings yellow, branding/headings mauve, labels/timestamps/separators
+  overlay.
 - GPU names are shortened only from vendor prefixes (`NVIDIA GeForce RTX 3080`
   becomes `RTX 3080`), never to a PCI address or a meaningless fragment.
-- Single-GPU output omits a redundant aggregate row. Multi-GPU output keeps one
-  line per device plus one `ALL` aggregate line.
+- A single-GPU summary has seven upper rows in each column and three lower rows
+  in each column, with `Shares` and `Connection` aligned on the same row.
+  Multi-GPU keeps the same aggregate dashboard and adds one `GPU N · <name>`
+  block per device with per-device state, Guardian, temperatures, fan, shares,
+  rates, graphs, efficiency, power and energy. Per-device Guardian conditions
+  are never hidden to satisfy symmetry.
+- Temperature colors follow the applicable Guardian limits and actual telemetry
+  availability: red at/above the configured limit, yellow inside the configured
+  hysteresis warning band, green below it; unavailable sensors show explicit
+  yellow `N/A`. With Guardian disabled or no applicable limit, readings remain
+  neutral body text. These are not arbitrary universal temperature bands.
 - Routine lines select their layout from terminal width, never from fluctuating
   telemetry availability, and continuation lines indent without repeating the
   timestamp. At 48+ columns the layout uses fixed metric groups; 100+ columns
@@ -160,12 +177,12 @@ Design rules:
 - Compact routine rows show timestamp, GPU identity, graph rate, labelled `Core`
   and `VRAM` temperatures, fan and non-active state; they omit
   wattage, efficiency and session average. Detailed mode retains power,
-  efficiency and average where width permits. Multi-GPU output preserves
-  per-device attribution and an `ALL` aggregate row (`ALL` keeps rate only in
-  compact mode).
-- The detailed session block reports GPU board energy separately from total
-  system electricity. Estimated board energy is labelled `estimated`; partial
-  historical coverage is labelled by coverage state.
+  efficiency and average where width permits. Multi-GPU routine output preserves
+  per-device attribution and an `ALL` aggregate row.
+- The summary `Energy` row reports GPU board energy separately from total system
+  electricity. Estimated board energy is labelled `estimated`; mixed sources
+  are labelled `mixed`; partial historical coverage is labelled
+  `partial (N/M GPUs)` in yellow. Unavailable energy remains `N/A`.
 
 ### Interactive panels
 
@@ -230,17 +247,20 @@ modes, events, notifications and single/multi-GPU layouts are in
   fault events remain visible under the notification filters.
 - `console.compact`: true (default) shows compact per-device routine rows
   (timestamp, identity, rate, core and VRAM junction temperature, fan, state),
-  a reduced session summary and a compact `ALL` aggregate row for multi-GPU
-  runs. Press `G` for full GPU details or `C` to toggle detailed routine rows
-  with power, efficiency and session average. `false` selects detailed mode.
+  the shared structured session dashboard and a compact `ALL` aggregate row for
+  multi-GPU runs. Press `G` for full GPU details or `C` to toggle detailed
+  routine rows with power, efficiency and session average. `false` selects
+  detailed mode.
 - `console.accepted_notifications` / `console.job_notifications`: default
   `false`; equivalent to `A`/`J` (also in Constellation human mode) and
   persisted in preferences.
 - `console.report_interval_ms` (1000–3600000): telemetry sampling/publication and
   detailed table cadence.
 - `console.summary_interval_ms` (1000–3600000): long-form summary cadence. A
-  graceful exit always prints the session summary (`EXIT`, reason, graphs,
-  session rate, uptime, board energy, shares, devices, clocks, VRAM, latency).
+  graceful exit always prints the structured session dashboard under
+  `TST Swap Miner · EXIT · <reason>` with final uptime, device/engine/layout,
+  Guardian/temperature, rates, graphs, efficiency, power/energy, fan, shares
+  and connection; multi-GPU adds per-device blocks.
 - `logging.event_verbosity` / `--event-verbosity`: `quiet` shows reject/stale and
   control warnings while suppressing accepted/job chatter; `normal` shows the
   standard event stream; `verbose` adds raw event detail. `--verbosity` remains
@@ -279,15 +299,19 @@ colors.
 
 - `H` separates Session and Current window/Shares on wide terminals and keeps
   per-GPU rolling/average/current-job/utilization sections for multi-GPU runs.
-  Missing counters are omitted rather than fabricated.
-- `E` presents session energy/efficiency on the left and per-device power
-  measurements on the right at 100 columns, collapsing to one column when
-  narrow. Efficiency is shown in both `g/J` and `g/kWh` and no longer uses the
-  legacy `Yield` label. Board energy, provenance, coverage, active/inactive
-  energy, graphs/kJ, J/graph, daily projection and optional cost remain clearly
-  attributed; board energy is explicitly not total system electricity. When
-  session average power differs from the sum of per-device session averages the
-  panel states both values and does not silently reconcile them.
+  Missing counters are omitted rather than fabricated. Compact mode keeps
+  operator fields and hides solver-rate/graph, started/completed and
+  job-switch timing detail; detailed mode retains them.
+- `E` compact mode presents a balanced `Session Energy` / `GPU 0 · RTX 3080`
+  layout: consumed/daily/energy-cost/electricity/coverage on the left and
+  power/limit, average, efficiency, source and (when needed) device energy on
+  the right. Identical single-GPU device energy is not repeated. Detailed mode
+  retains board/instantaneous/driver/session average/observed peak/P95/power
+  limit, measured/estimated/active/inactive energy, graphs/kJ, J/graph, dual g/J
+  and g/kWh efficiency, daily projection and cost; the legacy `Yield` label is
+  gone. Board energy is explicitly not total system electricity, and differing
+  session/device average-power windows are still reported without silent
+  reconciliation. Currency uses concise two-decimal `$` formatting for USD.
 - `S` shows Session and Worker columns at 60+ columns with a documented
   acceptance denominator; zero rejected/stale/lost values use neutral color
   while nonzero counts are highlighted. `Accepted shares are pool shares, not
@@ -360,8 +384,9 @@ refinement pass over the frozen release candidate.
 - Startup summary is structured into Profile, Engine, GPU, Driver, Physical,
   State (Guardian/Observatory/Aurel), Pool and Settings fields while preserving
   the redacted `profile:`/`login=`/`password=` tokens.
-- Shutdown summary reports partial GPU board-energy coverage explicitly and
-  compact mode retains rate, temperature, efficiency, shares and board energy.
+- Shutdown summary uses the same structured dashboard as the periodic summary,
+  reports partial GPU board-energy coverage explicitly, and retains rate,
+  temperature, efficiency, shares, power and board energy.
 - Setup and diagnostics distinguish unavailable/unsupported drivers from
   compatible-but-physically-unqualified states, stack fields at narrow widths,
   disclose unavailable autotuning/Aurel boundaries, and keep Windows multi-GPU

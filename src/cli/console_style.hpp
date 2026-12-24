@@ -328,6 +328,32 @@ inline std::string value(std::optional<double> number, int precision, std::strin
     return out.str();
 }
 
+inline std::string_view temperature_color(std::optional<double> value,
+                                          unsigned guardian_limit_c,
+                                          unsigned margin_c = 5) {
+    if (!value || !std::isfinite(*value)) return overlay;
+    if (!guardian_limit_c) return text;
+    const double limit = static_cast<double>(guardian_limit_c);
+    const double margin = static_cast<double>(margin_c);
+    const double warning = limit > margin ? limit - margin : limit;
+    if (*value >= limit) return red;
+    if (*value >= warning) return yellow;
+    return green;
+}
+
+inline std::string format_count(std::uint64_t number) {
+    const std::string digits = std::to_string(number);
+    if (number < 10000) return digits;
+    std::string out;
+    out.reserve(digits.size() + digits.size() / 3);
+    const auto first = digits.size() % 3;
+    for (std::size_t i = 0; i < digits.size(); ++i) {
+        if (i > 0 && i >= first && (i - first) % 3 == 0) out += ',';
+        out += digits[i];
+    }
+    return out;
+}
+
 inline std::string uptime(double seconds) {
     if (!std::isfinite(seconds) || seconds < 0) return "N/A";
     const auto whole = static_cast<std::uint64_t>(seconds);

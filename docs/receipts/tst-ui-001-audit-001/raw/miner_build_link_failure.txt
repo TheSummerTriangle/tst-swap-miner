@@ -1,0 +1,4 @@
+FAILED: [code=1] tst-telemetry-tests 
+console_panels.cpp:(.text+0x1cb98): undefined reference to `tst::console::snapshot_from_telemetry_json(std::basic_string_view<char, std::char_traits<char> >)'
+/usr/bin/x86_64-linux-gnu-ld.bfd: console_panels.cpp:(.text+0x1cff8): undefined reference to `tst::console::render_dashboard(tst::observatory::Snapshot const&, tst::console::Startup const&, bool, unsigned int, bool, bool)'
+MINER_BUILD_RC=1

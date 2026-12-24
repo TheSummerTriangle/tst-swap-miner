@@ -101,7 +101,7 @@ def machine(stdout, stderr):
 def human(stdout, stderr):
     assert not stdout
     for phrase in ("TST Swap Miner", "Fixture RTX 3080", "sm_86", "12G layout", "3 CPU workers", "worker fixture",
-                   "dev fee 0%", "Rate", "g/s avg", "GPU Board Energy", "EXIT"):
+                   "dev fee 0%", "Current rate", "Average rate", "Efficiency", "Energy", "EXIT"):
         assert phrase in stderr, (phrase, stderr)
 
 

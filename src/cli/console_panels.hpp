@@ -12,11 +12,15 @@ struct PanelContext {
     std::string engine = "sch1";
     std::string profile = "default";
     std::string config_path;
+    std::string endpoint;
+    std::string worker;
     unsigned cpu_workers = 0;
     std::string memory_layout = "auto";
     bool guardian_enabled = false;
     std::string guardian_directory;
     std::array<unsigned, 3> guardian_limits{};   // configured Guardian core/hotspot/memory limits (C); 0 = unset
+    unsigned guardian_memory_junction_limit_c = 0;
+    unsigned guardian_hysteresis_c = 5;
     bool watchdog_enabled = true;
     bool interactive = false;
     bool supervised = false;

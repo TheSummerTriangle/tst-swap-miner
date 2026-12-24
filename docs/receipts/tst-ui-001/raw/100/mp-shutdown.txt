@@ -1,0 +1,15 @@
+── TST Swap MicroPool · MOCK · Stopped ─────────────────────────────────────────────────────────────
+── Pool ─────────────────────────────────────────  ── Performance ──────────────────────────────────
+  Uptime         00:00:01                            Effective rate  N/A
+  Workers        0 connected                         Rolling rate    N/A
+  Endpoint       127.0.0.1:39555                     Network rate    4.267 g/s
+  Node           Not attached                        Time to find    N/A
+  Height         16276122                            Block reward    N/A
+  Difficulty     2                                   Est. gross/day  N/A
+  Persistence    Disabled                            Block effort    0% · avg N/A
+
+── Shares ───────────────────────────────────────  ── Blocks ───────────────────────────────────────
+  Accepted       0                                   Confirmed      0
+  Rejected       0                                   Matured        0
+  Stale          0 (N/A)                             Orphaned       0
+────────────────────────────────────────────────────────────────────────────────────────────────────

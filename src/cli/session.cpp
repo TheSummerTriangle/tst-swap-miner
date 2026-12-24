@@ -1190,6 +1190,15 @@ int main(int argc, char** argv) {
                 startup.driver_compatibility = "unavailable (" + std::string(error.what()) + ")";
                 startup.qualification = "physical qualification not established";
             }
+            startup.guardian_hysteresis_c = guardian_options.hysteresis;
+            if (guardian_requested) {
+                startup.guardian_limits = {guardian_options.limits[0],
+                    guardian_options.limits[1], guardian_options.limits[2]};
+                startup.guardian_memory_junction_limit_c =
+                    guardian_options.memory_junction_auto()
+                        ? tst::guardian::default_memory_junction_c
+                        : guardian_options.memory_junction_c;
+            }
             if (guardian_requested && !tst::deviceselect::constellation_requested(settings)) {
                 // Effective protection: which configured limits have a readable sensor right now.
                 const auto coverage = tst::console::probe_guardian_thermal(guardian_options.pci);
@@ -1442,10 +1451,18 @@ int main(int argc, char** argv) {
             panel_context.profile = settings.profile;
             panel_context.config_path = loaded.used_config ? loaded.config_path.string() : std::string{};
             panel_context.cpu_workers = config.cpu_workers;
+            panel_context.endpoint = live ? config.pool_host + ":" + std::to_string(config.port)
+                                              : std::string("localhost simulation");
+            panel_context.worker = config.protocol.credentials.login;
             panel_context.memory_layout = memory_layout;
             panel_context.guardian_enabled = guardian_requested;
             if (guardian) panel_context.guardian_directory = guardian->directory().string();
             panel_context.guardian_limits = {guardian_options.limits[0], guardian_options.limits[1], guardian_options.limits[2]};
+            panel_context.guardian_memory_junction_limit_c = guardian_requested
+                ? (guardian_options.memory_junction_auto()
+                    ? tst::guardian::default_memory_junction_c
+                    : guardian_options.memory_junction_c) : 0;
+            panel_context.guardian_hysteresis_c = guardian_options.hysteresis;
             panel_context.watchdog_enabled = !no_watchdog;
             panel_context.interactive = true;
             panel_context.supervised = true;
@@ -1465,7 +1482,6 @@ int main(int argc, char** argv) {
             tst::console::Keyboard keyboard([&](tst::console::Key key) {
                 const auto title = [&](const char* fallback) {
                     switch (key) {
-                    case tst::console::Key::graph: return std::string("PERFORMANCE");
                     case tst::console::Key::gpu: return std::string("GPU");
                     case tst::console::Key::energy: return std::string("ENERGY");
                     case tst::console::Key::shares: return std::string("SHARES");
@@ -1477,6 +1493,12 @@ int main(int argc, char** argv) {
                 };
                 switch (key) {
                 case tst::console::Key::graph:
+                    if (display) {
+                        const auto telemetry = store ? store->response(observatory_state) : std::string{};
+                        if (telemetry.empty()) display->dashboard();
+                        else display->dashboard(telemetry);
+                    }
+                    break;
                 case tst::console::Key::gpu:
                 case tst::console::Key::energy:
                 case tst::console::Key::shares:
@@ -1484,9 +1506,8 @@ int main(int argc, char** argv) {
                 case tst::console::Key::tuning:
                 case tst::console::Key::help: {
                     if (!display) break;
-                    char character = 'H';
+                    char character = 'G';
                     switch (key) {
-                    case tst::console::Key::graph: character = 'H'; break;
                     case tst::console::Key::gpu: character = 'G'; break;
                     case tst::console::Key::energy: character = 'E'; break;
                     case tst::console::Key::shares: character = 'S'; break;
@@ -1547,7 +1568,7 @@ int main(int argc, char** argv) {
                     if (display) {
                         display->set_compact(console.compact);
                         display->message("CONSOLE", std::string("Display ") +
-                            (console.compact ? "Compact" : "Detailed"));
+                            (console.compact ? "compact" : "detailed"));
                     }
                     sync_console_state();
                     persist_console_preferences();
@@ -1793,9 +1814,17 @@ int main(int argc, char** argv) {
         panel_context.profile = settings.profile;
         panel_context.config_path = loaded.used_config ? loaded.config_path.string() : std::string{};
         panel_context.cpu_workers = config.cpu_workers;
+        panel_context.endpoint = live ? config.pool_host + ":" + std::to_string(config.port)
+                                          : std::string("localhost simulation");
+        panel_context.worker = config.protocol.credentials.login;
         panel_context.memory_layout = memory_layout;
         panel_context.guardian_enabled = guardian_requested;
         panel_context.guardian_limits = {guardian_options.limits[0], guardian_options.limits[1], guardian_options.limits[2]};
+        panel_context.guardian_memory_junction_limit_c = guardian_requested
+            ? (guardian_options.memory_junction_auto()
+                ? tst::guardian::default_memory_junction_c
+                : guardian_options.memory_junction_c) : 0;
+        panel_context.guardian_hysteresis_c = guardian_options.hysteresis;
         panel_context.watchdog_enabled = !no_watchdog;
         panel_context.interactive = true;
         panel_context.supervised = false;
@@ -1809,6 +1838,17 @@ int main(int argc, char** argv) {
         tst::console::Keyboard keyboard([&](tst::console::Key key) {
             switch (key) {
             case tst::console::Key::graph:
+                if (display) {
+                    std::string telemetry;
+                    if (store) telemetry = store->response();
+                    else {
+                        std::lock_guard lock(latest_mutex);
+                        telemetry = latest_telemetry;
+                    }
+                    if (telemetry.empty()) display->dashboard();
+                    else display->dashboard(telemetry);
+                }
+                break;
             case tst::console::Key::gpu:
             case tst::console::Key::energy:
             case tst::console::Key::shares:
@@ -1816,10 +1856,9 @@ int main(int argc, char** argv) {
             case tst::console::Key::tuning:
             case tst::console::Key::help: {
                 if (!display) break;
-                char character = 'H';
+                char character = 'G';
                 const char* title = "INFO";
                 switch (key) {
-                case tst::console::Key::graph: character = 'H'; title = "PERFORMANCE"; break;
                 case tst::console::Key::gpu: character = 'G'; title = "GPU"; break;
                 case tst::console::Key::energy: character = 'E'; title = "ENERGY"; break;
                 case tst::console::Key::shares: character = 'S'; title = "SHARES"; break;
@@ -1897,7 +1936,7 @@ int main(int argc, char** argv) {
                 if (display) {
                     display->set_compact(console.compact);
                     display->message("CONSOLE", std::string("Display ") +
-                        (console.compact ? "Compact" : "Detailed"));
+                        (console.compact ? "compact" : "detailed"));
                 }
                 {
                     std::string error;

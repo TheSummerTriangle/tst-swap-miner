@@ -1,0 +1,5 @@
+22:27:03  ERROR     synthetic restart fixture
+22:27:03  GUARD     worker_exit · gpu_or_solver_fault
+22:27:03  WATCH     Restart 1 in 1000 ms
+22:27:05  GUARD     worker_exit · duration_limit
+22:27:06  GUARD     exit · duration_limit · 1 accepted · 0 rejected · 1 restarts
