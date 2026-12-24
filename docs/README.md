@@ -67,6 +67,7 @@ Records of what was tested and when, kept as written. They describe the build at
 | [Sentinel QA](SENTINEL.md) | Failure-resilience testing |
 | [Two-screen wizard](MOCHA-006-WIZARD.md), [wizard previews](MOCHA-006-WIZARD-PREVIEWS.md) | The current setup flow and its terminal captures |
 | [Starlight console presentation](MOCHA-003-STARLIGHT.md), [Mocha 2.3](MOCHA-2.3.md) | Console design record |
+| [Unified Mocha design](TST-UI-001-MOCHA-DESIGN.md), [screenshots](TST-UI-001-SCREENSHOTS.md), [R1 gallery](TST-UI-001R1-GALLERY.md), [R2 gallery](TST-UI-001R2-GALLERY.md) | Shared dashboard design, captured screens and panel galleries |
 | [Routine console previews](MOCHA-008-R1-PREVIEWS.md), [Panel refinement previews](MOCHA-009-PREVIEWS.md) | Captures of the routine display and adaptive panels |
 | [Release notes 2.3](RELEASE-NOTES-2.3.md) | What is in the release and its known limitations |
 | [Research notes](../research/) | Solver research and build qualification |

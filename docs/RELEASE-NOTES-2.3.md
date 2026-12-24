@@ -1,17 +1,52 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# TST Swap Miner 2.3 Early Access release notes — Revision 3
+# TST Swap Miner 2.3 Early Access release notes — Revision 4
 
 Mocha 2.3 is a usability and first-run reliability release on top of the Mocha
-2.2 console and standalone-launcher integration. **Revision 3**
-(`v2.3.0-early-access-r3`) packages the reliability corrections and
-documentation improvements since Revision 2. It is an unsigned Early Access
-preview, not production-ready.
+2.2 console and standalone-launcher integration. **Revision 4**
+(`v2.3.0-early-access-r4`) packages the unified Mocha dashboard and console
+presentation with its independent audit-remediation fixes on top of Revision 3's
+reliability corrections. It is an unsigned Early Access preview, not
+production-ready.
 
 ## Downloads
 
 Packages, `SHA256SUMS`, the provenance ZIP and the corresponding source are on the
-[release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r3).
+[release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r4).
 Both platform packages are built from the same verified source revision.
+
+## What changed in Revision 4 (`TST-UI-001`)
+
+- **Unified Mocha dashboard and console presentation.** The Overview (`H`)
+  renders the same shared two-column dashboard as periodic summaries and
+  shutdown output, with compact and detailed modes, multi-GPU per-device blocks
+  preserving state, Guardian state/reason, temperatures, fan, shares, rates,
+  graphs, efficiency, power and energy. Guardian threshold/hysteresis-aware
+  temperature coloring uses the effective console policy; unavailable sensors
+  remain explicit yellow `N/A`. Shared semantic Mocha colors, Help labels
+  (`Overview`, `Accepted shares`, `New jobs`, `Verbosity`, `Display`) and
+  notification feedback are unified. JSON/ANSI/ASCII fallbacks, keyboard
+  controls and preferences are preserved.
+- **Independent audit remediation.** `pool_display.cpp` is linked into the
+  telemetry and Aurel test targets; per-device Energy is reported in Wh
+  (`joules / 3600`); the constellation session EXIT parser matches the shared
+  layout; aggregate Core range uses the Guardian core limit; exit failure
+  reasons distinguish lost/reconnect/timeout faults; JSON overviews no longer
+  present an average as the current rate and report unknown uptime as `N/A`;
+  Overview endpoint/worker context is honored; `CONSOLE.md` documents the `H`
+  Overview. Regression tests cover each finding, and the build-input inventory
+  was refreshed.
+- **Retained Revision 3 reliability fixes.** Epoch-telemetry hardening and
+  stale-job-generation rejection (`MINER-REL-004R1`), qualified VRAM authority
+  reporting and automatic protection states (`MINER-THERMAL-001R1`), SeedA fault
+  reset, bounded solver recovery and Guardian VRAM protection
+  (`MINER-REL-003`).
+- **Known non-blocking test exception.** The `setup-wizard-aurel` test fails
+  identically on the Revision 3 base and Revision 4 head due to an outdated
+  fixture, not an identified production defect. It is documented in
+  `docs/receipts/tst-ui-001r3/PRE-EXISTING-ISSUES.md`; Guardian and its tests
+  were not changed, and the exception is accepted for Early Access.
+- **Deferred cosmetic item.** The miner uptime text color/readability
+  improvement is deferred to the first post-1.0 update.
 
 ## What changed in Revision 3
 
@@ -50,12 +85,34 @@ Both platform packages are built from the same verified source revision.
 
 ## Quality
 
-- 65/65 CPU tests pass, including SeedA fault-lifecycle, productive-health,
-  Guardian automatic VRAM protection, VRAM authority classification, epoch
-  telemetry, stale-generation rejection, launcher dispatch, diagnostics
-  redaction, manifest integrity and terminal fallback tests.
-- Packaged binaries carry the required reliability markers on both Linux and
-  Windows and preserve the qualified CUDA SASS/PTX identities.
+- 65 of 66 CPU tests pass on the Revision 4 candidate; the only failure is the
+  documented pre-existing `setup-wizard-aurel` fixture exception above.
+  Regression coverage includes the shared dashboard, multi-GPU attribution,
+  Guardian-aware coloring, energy conversion, constellation EXIT layout, failure
+  needles, `N/A` uptime, endpoint/worker context, launcher dispatch, diagnostics
+  redaction, manifest integrity and terminal fallback checks.
+- Package verification passed 9,453 combined checks (9,341 Linux, 9,266 native
+  Windows), including corresponding-source, feature-marker and CUDA identity
+  checks.
+- Packaged binaries carry the required Revision 2/3 reliability markers on both
+  Linux and Windows and preserve the qualified CUDA SASS/PTX identities.
+
+## Live smoke observation (2026-12-24)
+
+A 5-cycle live smoke ran for 335 s on one Windows RTX 3080 12 GB miner paired
+with the upgraded Polaris MicroPool:
+
+- 128 shares accepted by both miner and pool, 0 rejected and 0 stale; 14 pool
+  blocks confirmed; miner 4,614 graphs completed at 13.724 g/s.
+- Guardian remained armed with the GPU power limit unchanged; configuration,
+  database integrity and live service processes were preserved.
+- Two pre-smoke transport errors from aborted clean-start attempts occurred
+  before the smoke session and remained constant across all five cycles.
+
+This is a short smoke and deployment check, not an endurance or production
+qualification. The tested production source is the UI-001R3 revision; the
+subsequent MicroPool test-only Windows assertion change does not alter miner
+binaries.
 
 ## 24-hour live observation (2026-12-22)
 
@@ -75,14 +132,16 @@ one NVIDIA GeForce RTX 3080 12 GB (driver 621.01) against TST Swap MicroPool
 - Scope: the tested package was the installed `MINER-REL-003` candidate built
   from commit `7d79114800eef4037b7d48a4ce6b2a37888d3a02`, before
   `MINER-REL-004R1` and `MINER-THERMAL-001R1`. This observation does not
-  qualify the final Revision 3 binaries, close seven-day endurance, or replace
-  restart/failure/power-loss drills and other-card qualification.
+  qualify the final Revision 3 or later binaries, close seven-day endurance, or
+  replace restart/failure/power-loss drills and other-card qualification.
 
 ## Limitations and not included
 
 - Early Access packages are unsigned. Qualification remains limited to the
-  existing ten-minute live sessions on one RTX 3080 12 GB; long-duration
-  endurance, restart/failure drills and other RTX 30/40/50 cards are not fully
+  existing ten-minute live sessions on one RTX 3080 12 GB, the scoped 24-hour
+  observation on the `MINER-REL-003` candidate and the 5-cycle live smoke on the
+  UI-001 candidate; long-duration qualification of the final Revision 4
+  binaries, restart/failure drills and other RTX 30/40/50 cards are not fully
   qualified.
 - Native Windows build and package verification are performed, but broad native
   Windows hardware qualification is not complete.
