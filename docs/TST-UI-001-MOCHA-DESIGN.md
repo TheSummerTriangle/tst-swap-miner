@@ -421,3 +421,33 @@ Both products use the same operator-facing names and confirmation text:
 - Compact/detailed mode continues to control density across dashboards, panels
   and applicable event lines; no safety warning, Guardian state, stale condition
   or failure message is hidden by compact mode.
+
+## 13. TST-UI-001R3 audit remediation (clarifications only)
+
+R3 resolves the findings of the independent TST-UI-001-AUDIT-001 review
+([`receipts/tst-ui-001-audit-001`](receipts/tst-ui-001-audit-001/README.md)). It
+adds no feature and changes no panel; each item restates an existing rule that
+the R0–R2 implementation did not meet.
+
+- **Energy units (§5).** Every `Energy` value, aggregate or per-device, is
+  `joules / 3600` in `Wh`. Per-device rows sum to the aggregate whenever every
+  device is covered; a partial aggregate keeps the `partial (N/M GPUs)` suffix.
+- **Aggregate temperatures (§6.4).** The multi-GPU aggregate `Core` range uses the
+  Guardian core limit exactly like the per-device rows (worst device decides the
+  color); without an applicable limit it stays neutral text.
+- **Exit state (§3).** An exit reason is red when it names a failure: `fail`,
+  `error`, `fault`, `exhaust`, `abort`, `corrupt`, `denied`, `crash`, `lost`,
+  `reconnect` or `timeout`. Configured run limits (`duration_limit`,
+  `graph_limit`, `submission_limit`) and operator interrupts stay neutral.
+- **Unavailable values (§4).** When a telemetry JSON payload carries no uptime
+  the overview shows `N/A`; when it carries no rolling rate `Current rate` is
+  `N/A` — the session average is never shown as the current rate. The overview
+  panel context carries the configured pool endpoint and worker.
+- **Counters (§5).** MicroPool share counters (`Accepted`, `Rejected`, `Stale`,
+  `Duplicate`, `Mismatched`, `Predecessor`) and block counters are grouped with
+  commas from 10,000 upward in the Overview, Shares and Blocks panels and event
+  lines; heights, difficulty and ports stay exact digits. JSON is unchanged.
+- **RPC latency (§11.2).** Exactly 5 ms is healthy (green); only `> 5 ms` is
+  elevated.
+- **Build contract.** Every executable that compiles `console_panels.cpp` also
+  compiles `pool_display.cpp` (the shared overview renderer).

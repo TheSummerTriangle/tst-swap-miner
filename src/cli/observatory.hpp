@@ -55,6 +55,9 @@ struct Snapshot {
     std::uint64_t sequence = 0;
     std::int64_t sampled_unix_ms = 0;
     std::string guardian_state = "disabled", guardian_reason;
+    // Presentation only: false when a telemetry JSON payload carried no uptime,
+    // so the overview shows N/A rather than 00:00:00.
+    bool uptime_known = true;
 };
 struct AttemptTotals {
     std::uint64_t graphs_completed = 0, solver_completed = 0;

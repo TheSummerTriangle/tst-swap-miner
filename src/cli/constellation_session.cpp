@@ -945,6 +945,10 @@ Result run(Options options, std::stop_token external_stop) {
                 context.profile = options.settings.profile;
                 context.config_path = options.config_path;
                 context.cpu_workers = options.run.cpu_workers;
+                if (!options.run.pools.empty())
+                    context.endpoint = options.run.pools.front().host + ":" +
+                        std::to_string(options.run.pools.front().port);
+                context.worker = options.run.protocol.credentials.login;
                 context.memory_layout = options.mem_mode;
                 context.guardian_enabled = options.guardian_requested;
                 context.guardian_limits = {options.guardian.limits[0], options.guardian.limits[1], options.guardian.limits[2]};

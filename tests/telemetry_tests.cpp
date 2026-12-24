@@ -2054,6 +2054,13 @@ void mocha_and_api() {
             check(gpu.find(field) != std::string::npos, field);
         }
         check(gpu.find("-- Hardware") == std::string::npos, "empty hardware section omitted");
+        // TST-UI-001R3 (AUDIT-001 H-1): this binary links the shared overview renderer
+        // (console_panels.cpp -> pool_display.cpp); H must render the dashboard.
+        const auto overview = tst::console::render_panel_text('H', response, context, options);
+        check(overview.find("Session") != std::string::npos &&
+              overview.find("Performance") != std::string::npos &&
+              overview.find("Current rate") != std::string::npos &&
+              overview.find("Shares") != std::string::npos, "H overview dashboard renders in telemetry tests");
         const auto energy = tst::console::render_panel_text('E', response, context, options);
         check(energy.find("Board energy") != std::string::npos &&
               energy.find("Instantaneous") != std::string::npos &&

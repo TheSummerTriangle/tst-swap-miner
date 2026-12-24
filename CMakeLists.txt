@@ -546,7 +546,7 @@ if(BUILD_TESTING)
         add_executable(tst-telemetry-tests tests/telemetry_tests.cpp
             src/cli/energy_accounting.cpp src/cli/pool_telemetry.cpp
             src/cli/aurel_thermal.cpp src/cli/aurel_installer.cpp src/cli/sha256.cpp
-            src/cli/observatory.cpp src/cli/console_panels.cpp)
+            src/cli/observatory.cpp src/cli/console_panels.cpp src/cli/pool_display.cpp)
         target_include_directories(tst-telemetry-tests PRIVATE src/cli include third_party/yyjson)
         target_link_libraries(tst-telemetry-tests PRIVATE tst_config tst_stratum tst_yyjson Threads::Threads ${CMAKE_DL_LIBS})
         add_dependencies(tst-telemetry-tests tst_fake_nvml tst_fake_nvml_partial tst_fake_nvml_no_shutdown tst_fake_nvml_no_fans)
@@ -572,7 +572,7 @@ if(BUILD_TESTING)
         add_executable(tst-aurel-tests tests/aurel_thermal_tests.cpp
             src/cli/aurel_thermal.cpp src/cli/aurel_installer.cpp src/cli/sha256.cpp src/cli/pool_telemetry.cpp
             src/cli/energy_accounting.cpp src/cli/observatory.cpp
-            src/cli/console_panels.cpp src/cli/guardian.cpp)
+            src/cli/console_panels.cpp src/cli/pool_display.cpp src/cli/guardian.cpp)
         target_include_directories(tst-aurel-tests PRIVATE src/cli include third_party/yyjson)
         target_link_libraries(tst-aurel-tests PRIVATE tst_config tst_stratum tst_yyjson Threads::Threads ${CMAKE_DL_LIBS})
         add_dependencies(tst-aurel-tests tst_fake_nvml tst_fake_nvapi tst_fake_nvapi_no_query)

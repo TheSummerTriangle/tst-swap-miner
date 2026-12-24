@@ -6,11 +6,13 @@
 #include "diagnostics.hpp"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <regex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -647,6 +649,38 @@ int main(int argc, char** argv) {
                                          !ascii_preview);
             return 0;
         }
+        // TST-UI-001R3 gallery fixtures: shared dashboard with Guardian limits and
+        // nonzero energy. KIND: multi-hot | multi-warn | multi-ok | exit-lost | exit-limit,
+        // optionally suffixed "-compact".
+        if (argc >= 4 && std::string_view(argv[1]) == "--preview-dashboard") {
+            std::string kind(argv[2]);
+            const unsigned width = static_cast<unsigned>(std::stoul(argv[3]));
+            const bool compact_preview = kind.ends_with("-compact");
+            if (compact_preview) kind.resize(kind.size() - std::string("-compact").size());
+            set_columns(std::to_string(width));
+            tst::console::Startup st;
+            st.pool = "pool.example:14650";
+            st.worker = "rig7";
+            st.guardian_state = "Armed";
+            st.guardian_limits = {80, 95, 95};
+            st.guardian_memory_junction_limit_c = 95;
+            st.guardian_hysteresis_c = 5;
+            const bool is_exit = kind.starts_with("exit");
+            auto snapshot = preview_snapshot(kind.starts_with("multi") ? 2u : 1u, is_exit);
+            snapshot.mining.pool_state = tst::stratum::PoolState::active;
+            if (kind.starts_with("multi")) {
+                snapshot.devices[0].board.joules = 7200.0;   // 2.00 Wh
+                snapshot.devices[1].board.joules = 1800.0;   // 0.50 Wh
+                snapshot.devices[0].board.temperature =
+                    kind == "multi-hot" ? 85.0 : kind == "multi-warn" ? 76.0 : 62.0;
+                snapshot.devices[1].board.temperature = 61.0;
+            }
+            if (kind == "exit-lost") snapshot.exit_reason = "device_lost";
+            if (kind == "exit-limit") snapshot.exit_reason = "duration_limit";
+            std::cout << flatten_colored(
+                render_dashboard(snapshot, st, is_exit, width, true, compact_preview), true);
+            return 0;
+        }
         if (argc >= 3 && std::string_view(argv[1]) == "--preview-sequence") {
             if (argc < 4 || argc > 5)
                 throw std::runtime_error("usage: --preview-sequence KIND WIDTH [COUNT]");
@@ -1029,6 +1063,152 @@ int main(int argc, char** argv) {
             check(contains_colored(gpu_panel, style::red, "86°C") &&
                   contains_colored(gpu_panel, style::red, "98°C"),
                   "GPU panel temperature color ignored Guardian thresholds");
+        }
+
+        // TST-UI-001R3 (AUDIT-001 H-2): per-device and aggregate Energy use the same
+        // unit. Nonzero, distinct fixtures: 7200 J = 2.00 Wh and 1800 J = 0.50 Wh.
+        {
+            const auto energy_values = [](const std::string& text) {
+                std::vector<double> values;
+                const std::regex pattern(R"(Energy +([0-9]+\.[0-9]{2}) Wh)");
+                for (auto it = std::sregex_iterator(text.begin(), text.end(), pattern);
+                     it != std::sregex_iterator(); ++it)
+                    values.push_back(std::stod((*it)[1]));
+                return values;
+            };
+            tst::console::Startup st;
+            st.guardian_limits = {80, 95, 95};
+            st.guardian_memory_junction_limit_c = 95;
+            auto multi = preview_snapshot(2, false);
+            multi.devices[0].board.joules = 7200.0;
+            multi.devices[1].board.joules = 1800.0;
+            for (const bool compact_mode : {true, false}) {
+                const auto plain = flatten_colored(
+                    render_dashboard(multi, st, false, 100, true, compact_mode), false);
+                const auto values = energy_values(plain);
+                check(values.size() == 3u, "R3: expected aggregate plus two device Energy rows");
+                check(std::abs(values[0] - 2.50) < 0.006, "R3: aggregate Energy is not 2.50 Wh");
+                check((std::abs(values[1] - 2.00) < 0.006 && std::abs(values[2] - 0.50) < 0.006) ||
+                      (std::abs(values[1] - 0.50) < 0.006 && std::abs(values[2] - 2.00) < 0.006),
+                      "R3: per-device Energy is not joules/3600 (expected 2.00 and 0.50 Wh)");
+                check(std::abs(values[0] - (values[1] + values[2])) < 0.011,
+                      "R3: aggregate Energy differs from the sum of device Energy");
+                check(plain.find("7200") == std::string::npos &&
+                      plain.find("1800.00") == std::string::npos,
+                      "R3: raw joules leaked into a Wh field");
+            }
+            auto single = preview_snapshot(1, false);
+            single.devices[0].board.joules = 3600.0;
+            const auto single_plain = flatten_colored(
+                render_dashboard(single, st, false, 100, true, true), false);
+            check(std::regex_search(single_plain, std::regex(R"(Energy +1\.00 Wh)")),
+                  "R3: 3600 J single-GPU Energy is not 1.00 Wh");
+            // The JSON overview path (supervised H) obeys the same invariant on the
+            // canonical two-device envelope (nonzero board_energy_joules).
+            tst::console::PanelContext json_context;
+            json_context.width = 100;
+            json_context.unicode = true;
+            json_context.compact = false;
+            const auto json_h = flatten_colored(
+                render_panel('H', preview_envelope(2), json_context, options()), false);
+            const auto json_values = energy_values(json_h);
+            check(json_values.size() == 3u && json_values[0] > 1.0 &&
+                  std::abs(json_values[0] - (json_values[1] + json_values[2])) < 0.011,
+                  "R3: JSON overview Energy aggregate differs from the device sum");
+        }
+
+        // TST-UI-001R3 (AUDIT-001 M-2): the multi-GPU aggregate Core range follows the
+        // Guardian core limit (red at/above, yellow in the hysteresis band, green below,
+        // neutral text without an applicable limit).
+        {
+            tst::console::Startup st;
+            st.guardian_state = "Armed";
+            st.guardian_limits = {80, 95, 95};
+            st.guardian_memory_junction_limit_c = 95;
+            st.guardian_hysteresis_c = 5;
+            const auto aggregate_core = [&](double hot, double cool, const tst::console::Startup& startup) {
+                auto s = preview_snapshot(2, false);
+                s.devices[0].board.temperature = hot;
+                s.devices[1].board.temperature = cool;
+                return flatten_colored(render_dashboard(s, startup, false, 100, true, true), true);
+            };
+            auto out = aggregate_core(85.0, 60.0, st);
+            check(contains_colored(out, style::red, "60–85°C"),
+                  "R3: aggregate Core above the Guardian limit is not red");
+            check(contains_colored(out, style::red, "85°C"),
+                  "R3: per-device Core above the Guardian limit is not red");
+            out = aggregate_core(80.0, 60.0, st);
+            check(contains_colored(out, style::red, "60–80°C"),
+                  "R3: aggregate Core exactly at the Guardian limit is not red");
+            out = aggregate_core(76.0, 60.0, st);
+            check(contains_colored(out, style::yellow, "60–76°C"),
+                  "R3: aggregate Core in the hysteresis band is not yellow");
+            out = aggregate_core(62.0, 61.0, st);
+            check(contains_colored(out, style::green, "61–62°C"),
+                  "R3: aggregate Core below the warning band is not green");
+            auto none = st;
+            none.guardian_limits = {};
+            out = aggregate_core(85.0, 60.0, none);
+            check(contains_colored(out, style::text, "60–85°C"),
+                  "R3: aggregate Core without a Guardian limit is not neutral text");
+        }
+
+        // TST-UI-001R3 (AUDIT-001 L-2): failure-like exit reasons are red; normal limits
+        // remain neutral.
+        {
+            tst::console::Startup st;
+            for (const char* reason : {"device_lost", "gpu_lost", "reconnect_limit",
+                                       "authentication_failed", "internal_error"}) {
+                auto s = preview_snapshot(1, true);
+                s.exit_reason = reason;
+                const auto out = flatten_colored(render_dashboard(s, st, true, 100, true, true), true);
+                check(contains_colored(out, style::red, reason), "R3: failure-like exit reason is not red");
+            }
+            for (const char* reason : {"duration_limit", "graph_limit", "submission_limit", "user_interrupt"}) {
+                auto s = preview_snapshot(1, true);
+                s.exit_reason = reason;
+                const auto out = flatten_colored(render_dashboard(s, st, true, 100, true, true), true);
+                check(contains_colored(out, style::overlay, reason) &&
+                      !contains_colored(out, style::red, reason),
+                      "R3: normal exit reason is not neutral");
+            }
+        }
+
+        // TST-UI-001R3 (AUDIT-001 L-3, L-4): the JSON overview never presents the session
+        // average as the current rate, shows N/A for unknown uptime, and carries the
+        // configured endpoint/worker when the caller provides them.
+        {
+            const std::string sparse =
+                R"({"worker":{"throughput":{"useful":{"cumulative_graphs_per_second":14.5}},"devices":[]},)"
+                R"("session":{"aggregate":{"useful_graphs_per_second":14.5}}})";
+            const auto snapshot = snapshot_from_telemetry_json(sparse);
+            check(snapshot.has_value(), "R3: sparse telemetry JSON did not parse");
+            const auto plain = flatten_colored(
+                render_dashboard(*snapshot, tst::console::Startup{}, false, 100, true, true), false);
+            check(std::regex_search(plain, std::regex(R"(Current rate +N/A)")),
+                  "R3: missing rolling rate did not render N/A");
+            check(std::regex_search(plain, std::regex(R"(Average rate +14\.50 g/s)")),
+                  "R3: session average rate missing");
+            check(std::regex_search(plain, std::regex(R"(Uptime +N/A)")),
+                  "R3: unknown uptime did not render N/A");
+            const std::string known =
+                R"({"worker":{"devices":[]},"session":{"uptime_seconds":75}})";
+            const auto known_snapshot = snapshot_from_telemetry_json(known);
+            check(known_snapshot.has_value(), "R3: uptime telemetry JSON did not parse");
+            const auto known_plain = flatten_colored(
+                render_dashboard(*known_snapshot, tst::console::Startup{}, false, 100, true, true), false);
+            check(std::regex_search(known_plain, std::regex(R"(Uptime +00:01:15)")),
+                  "R3: known uptime not rendered");
+            tst::console::PanelContext context;
+            context.width = 100;
+            context.unicode = true;
+            context.endpoint = "pool.example:14650";
+            context.worker = "rig7";
+            const auto h = flatten_colored(
+                render_panel('H', preview_envelope(1), context, options()), false);
+            check(std::regex_search(h, std::regex(R"(Endpoint +pool\.example:14650)")) &&
+                  std::regex_search(h, std::regex(R"(Worker +rig7)")),
+                  "R3: H overview ignored PanelContext endpoint/worker");
         }
 
         // MOCHA-008-R1: stable routine layouts, consecutive samples and explicit N/A.

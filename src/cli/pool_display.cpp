@@ -252,7 +252,8 @@ bool failure_exit_reason(std::string_view reason) {
     for (auto& c : lowered)
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     for (const std::string_view needle : {"fail", "error", "fault", "exhaust", "abort",
-                                          "corrupt", "denied", "crash"})
+                                          "corrupt", "denied", "crash", "lost", "reconnect",
+                                          "timeout"})
         if (lowered.find(needle) != std::string::npos) return true;
     return false;
 }
@@ -392,7 +393,9 @@ Block render_dashboard_block(const observatory::Snapshot& snapshot,
         const auto& stats = snapshot.mining.statistics;
         const bool multi = sorted.size() > 1;
         const DeviceSample* primary = sorted.empty() ? nullptr : &sorted.front();
-        const auto elapsed_text = uptime(static_cast<double>(snapshot.mining.elapsed_ms) / 1000.0);
+        const auto elapsed_text = snapshot.uptime_known
+            ? uptime(static_cast<double>(snapshot.mining.elapsed_ms) / 1000.0)
+            : std::string("N/A");
 
         struct GuardianInfo { std::string state, reason; };
         const auto guardian_for = [&](const DeviceSample* sample) -> GuardianInfo {
@@ -456,7 +459,7 @@ Block render_dashboard_block(const observatory::Snapshot& snapshot,
         };
         const auto device_energy_line = [&](const DeviceSample& sample) -> Line {
             if (!sample.board.joules) return Line{{"N/A", overlay}};
-            Line line{{value(sample.board.joules, 2, " Wh"), peach}};
+            Line line{{value(std::optional<double>(*sample.board.joules / 3600.0), 2, " Wh"), peach}};
             const auto source = sample.board.energy_source;
             if (source == "mixed") line.push_back({" mixed", yellow});
             else if (sample.board.estimated_energy || source == "estimated" ||
@@ -653,7 +656,8 @@ Block render_dashboard_block(const observatory::Snapshot& snapshot,
                     vrams.push_back(vram_reading_for(&sample));
                     vram_limits.push_back(vram_limit_for(&sample));
                 }
-                const auto core = range_temperature(cores, {});
+                const auto core = range_temperature(
+                    cores, std::vector<unsigned>(cores.size(), startup.guardian_limits[0]));
                 panel.field("Core", core.text, core.rgb);
                 const auto vram = range_temperature(vrams, vram_limits);
                 panel.field("VRAM", vram.text, vram.rgb);
@@ -2089,6 +2093,7 @@ std::optional<observatory::Snapshot> snapshot_from_telemetry_json(std::string_vi
     const auto uptime_seconds = session ? number(session, "uptime_seconds") : number(worker, "uptime_seconds");
     snapshot.mining.elapsed_ms = uptime_seconds
         ? static_cast<std::uint64_t>(std::llround(std::max(0.0, *uptime_seconds) * 1000.0)) : 0u;
+    snapshot.uptime_known = uptime_seconds.has_value();
     snapshot.exit_reason = session ? text(session, "exit_reason") : text(worker, "exit_reason");
     if (auto* pool = object(worker, "pool"))
         snapshot.mining.pool_state = parse_pool_state(text(pool, "state"));
@@ -2129,8 +2134,9 @@ std::optional<observatory::Snapshot> snapshot_from_telemetry_json(std::string_vi
         stats.solver_graphs_completed = integer(aggregate, "solver_completed_graphs").value_or(0);
     }
     if (!snapshot.useful.rolling && aggregate) {
+        // The aggregate carries only a session average: never present it as the
+        // current (rolling) rate.
         const auto average = number(aggregate, "useful_graphs_per_second");
-        if (average) snapshot.useful.rolling = average;
         if (!snapshot.useful.cumulative) snapshot.useful.cumulative = average;
     }
     if (auto* graph_counts = object(worker, "graph_counts")) {

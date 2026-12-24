@@ -1451,6 +1451,9 @@ int main(int argc, char** argv) {
             panel_context.profile = settings.profile;
             panel_context.config_path = loaded.used_config ? loaded.config_path.string() : std::string{};
             panel_context.cpu_workers = config.cpu_workers;
+            panel_context.endpoint = live ? config.pool_host + ":" + std::to_string(config.port)
+                                              : std::string("localhost simulation");
+            panel_context.worker = config.protocol.credentials.login;
             panel_context.memory_layout = memory_layout;
             panel_context.guardian_enabled = guardian_requested;
             if (guardian) panel_context.guardian_directory = guardian->directory().string();
@@ -1811,6 +1814,9 @@ int main(int argc, char** argv) {
         panel_context.profile = settings.profile;
         panel_context.config_path = loaded.used_config ? loaded.config_path.string() : std::string{};
         panel_context.cpu_workers = config.cpu_workers;
+        panel_context.endpoint = live ? config.pool_host + ":" + std::to_string(config.port)
+                                          : std::string("localhost simulation");
+        panel_context.worker = config.protocol.credentials.login;
         panel_context.memory_layout = memory_layout;
         panel_context.guardian_enabled = guardian_requested;
         panel_context.guardian_limits = {guardian_options.limits[0], guardian_options.limits[1], guardian_options.limits[2]};
