@@ -311,9 +311,9 @@ Tools:
   components are included.
 
 Verify:
-  Get-FileHash -Algorithm SHA256 * ; compare with SHA256SUMS (or use Python
-  tools/verify-release.py). .\tst-swap-miner.exe --help and
-  .\tst-cli.exe --list-profiles run without a GPU driver.
+  Get-FileHash -Algorithm SHA256 * ; compare with SHA256SUMS.
+  .\tst-swap-miner.exe --help and .\tst-cli.exe --list-profiles run without a
+  GPU driver.
 
 Corresponding source:
   Complete corresponding source for this release and the pinned third-party
