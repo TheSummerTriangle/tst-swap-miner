@@ -51,6 +51,10 @@ public:
     void device(Device);
     void event(std::string_view json);
     void stats(const observatory::Snapshot& snapshot);
+    // Request the same overview dashboard used by periodic summaries and exit.
+    // The JSON overload is for supervisor consoles that only have telemetry JSON.
+    void dashboard();
+    void dashboard(std::string_view telemetry_json);
     void message(std::string_view label, std::string_view text);
     // Startup failure block: cause, whether mining started, and a recommended next step.
     void startup_failure(std::string_view cause, std::string_view recommendation);
@@ -65,4 +69,11 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
+// Shared overview dashboard renderer used by periodic summaries, H/Overview and
+// shutdown output. `snapshot_from_telemetry_json` converts the existing
+// Observatory envelope/worker JSON for panel callers that only have JSON.
+style::Block render_dashboard(const observatory::Snapshot& snapshot,
+                              const Startup& startup, bool exit,
+                              unsigned width, bool unicode, bool compact);
+std::optional<observatory::Snapshot> snapshot_from_telemetry_json(std::string_view json);
 } // namespace tst::console

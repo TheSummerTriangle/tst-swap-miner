@@ -831,6 +831,20 @@ with tempfile.TemporaryDirectory(prefix="tst-presentation-") as temporary:
             check(wait_for("Accepted shares On"), "Constellation A toggle confirmation missing")
             os.write(master, b"J")
             check(wait_for("New jobs On"), "Constellation J toggle confirmation missing")
+            os.write(master, b"V")
+            check(wait_for("Verbosity verbose"), "Constellation V toggle confirmation missing")
+            os.write(master, b"V")
+            check(wait_for("Verbosity quiet"), "Constellation V quiet confirmation missing")
+            os.write(master, b"V")
+            check(wait_for("Verbosity normal"), "Constellation V normal confirmation missing")
+            os.write(master, b"C")
+            check(wait_for("Display compact"), "Constellation C compact confirmation missing")
+            os.write(master, b"C")
+            check(wait_for("Display detailed"), "Constellation C detailed confirmation missing")
+            time.sleep(0.3)
+            os.write(master, b"H")
+            check(wait_for("Throughput diagnostics") and wait_for("Job diagnostics"),
+                  "Constellation detailed H dashboard missing")
             pool.gate.set()
             check(wait_for("JOB", timeout=5), "Constellation J notification not emitted after toggle")
             check(wait_for("ACCEPT", timeout=5), "Constellation A notification not emitted after toggle")
@@ -844,7 +858,8 @@ with tempfile.TemporaryDirectory(prefix="tst-presentation-") as temporary:
         assert_no_leaked_protocol_json(text, "constellation keyboard", strict=True)
         check(prefs_path.exists(), "Constellation A/J toggles did not persist preferences")
         saved = json.loads(prefs_path.read_text())
-        check(saved.get("accepted_notifications") is True and saved.get("job_notifications") is True,
+        check(saved.get("accepted_notifications") is True and saved.get("job_notifications") is True and
+              saved.get("compact") is False and saved.get("verbosity") == "normal",
               f"Constellation persisted preferences wrong: {saved}")
 
 

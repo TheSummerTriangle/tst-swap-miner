@@ -377,140 +377,6 @@ std::string device_state(yyjson_val* device) {
     return state.empty() ? std::string("active") : state;
 }
 
-Block performance_panel(yyjson_val* worker, yyjson_val* session, bool envelope,
-                        const PanelContext& context) {
-    Builder b(context.width, context.unicode);
-    yyjson_val* aggregate = object_field(session, "aggregate");
-    yyjson_val* throughput = object_field(worker, "throughput");
-    yyjson_val* useful = object_field(throughput, "useful");
-    yyjson_val* solver = object_field(throughput, "solver");
-    yyjson_val* graph_counts = object_field(worker, "graph_counts");
-    yyjson_val* job_switch = object_field(worker, "job_switch");
-    yyjson_val* boards = object_field(worker, "boards");
-    const bool have_session = envelope && aggregate;
-    const bool have_window = graph_counts || job_switch || useful;
-
-    const auto append_session = [&](Builder& out) {
-        out.section(have_session ? "Session" : "Worker");
-        if (have_session || useful)
-            out.field("Useful rate", fmt_number(number_field(useful, "rolling_graphs_per_second"), 2, " g/s"), blue);
-        if (!context.compact && (have_session || solver))
-            out.field("Solver rate", fmt_number(number_field(solver, "rolling_graphs_per_second"), 2, " g/s"), blue);
-        if (have_session) {
-            out.field("Session avg", fmt_number(number_field(aggregate, "useful_graphs_per_second"), 2, " g/s"), blue);
-            auto useful_graphs = count_field(aggregate, "useful_completed_graphs");
-            if (!useful_graphs) useful_graphs = count_field(useful, "completed");
-            out.field("Useful graphs", fmt_count(useful_graphs), text);
-            if (!context.compact) {
-                auto solver_graphs = count_field(aggregate, "solver_completed_graphs");
-                if (!solver_graphs) solver_graphs = count_field(solver, "completed");
-                out.field("Solver graphs", fmt_count(solver_graphs), text);
-            }
-            out.field("Uptime", uptime(number_field(session, "uptime_seconds").value_or(0)), overlay);
-            if (const auto rolling = number_field(useful, "rolling_seconds"))
-                out.field("Window", fmt_number(rolling, 1, " s"), overlay);
-        } else if (const auto rolling = number_field(useful, "rolling_seconds")) {
-            out.field("Window", fmt_number(rolling, 1, " s"), overlay);
-        }
-        if (const auto board_power = number_field(boards, "power_watts"))
-            out.field("Board power", fmt_watts(board_power), peach);
-        if (have_session)
-            if (const auto graphs_kj = number_field(aggregate, "session_graphs_per_kj"))
-                out.field("Graphs/kJ", fmt_number(graphs_kj, 2, ""), teal);
-    };
-
-    const auto append_window = [&](Builder& out) {
-        if (!have_window) return;
-        out.section("Current window");
-        if (graph_counts) {
-            if (const auto current = count_field(graph_counts, "useful_current_job"))
-                out.field("Current job", fmt_count(current), green);
-            if (!context.compact) {
-                if (const auto started = count_field(graph_counts, "started"))
-                    out.field("Started", fmt_count(started), text);
-                if (const auto completed = count_field(graph_counts, "completed"))
-                    out.field("Completed", fmt_count(completed), text);
-            }
-            if (const auto stale = count_field(graph_counts, "stale_completed"))
-                out.field("Stale done", fmt_count(stale), semantic_count_color(stale, yellow));
-            if (const auto discarded = count_field(graph_counts, "discarded"))
-                out.field("Discarded", fmt_count(discarded), semantic_count_color(discarded, red));
-        } else if (const auto current = count_field(useful, "completed")) {
-            out.field("Current job", fmt_count(current), green);
-        }
-        if (job_switch) {
-            if (const auto replacements = count_field(job_switch, "replacements");
-                replacements && (!context.compact || *replacements))
-                out.field("Job switches", fmt_count(replacements), semantic_count_color(replacements, yellow));
-            if (!context.compact && !graph_counts) {
-                if (const auto stale = count_field(job_switch, "superseded_completed_graphs"))
-                    out.field("Superseded", fmt_count(stale), semantic_count_color(stale, yellow));
-                if (const auto dropped = count_field(job_switch, "dropped_graphs"))
-                    out.field("Dropped", fmt_count(dropped), semantic_count_color(dropped, red));
-            }
-            if (!context.compact) {
-                if (const auto trim = number_field(job_switch, "trim_seconds"))
-                    out.field("Trim time", fmt_number(trim, 2, " s"), overlay);
-                if (const auto search = number_field(job_switch, "search_seconds"))
-                    out.field("Search time", fmt_number(search, 2, " s"), overlay);
-                if (const auto recovery = number_field(job_switch, "recovery_seconds"))
-                    out.field("Recovery", fmt_number(recovery, 2, " s"), overlay);
-            }
-        }
-    };
-
-    const auto append_shares = [&](Builder& out) {
-        out.section("Shares");
-        const auto accepted = count_field(aggregate, "accepted");
-        const auto rejected = count_field(aggregate, "rejected");
-        const auto stale = count_field(aggregate, "stale");
-        out.field("Accepted", fmt_count(accepted), semantic_count_color(accepted, green));
-        out.field("Rejected", fmt_count(rejected), semantic_count_color(rejected, red));
-        out.field("Stale", fmt_count(stale), semantic_count_color(stale, yellow));
-    };
-
-    if (b.width >= 84 && worker && have_window) {
-        Builder left(style::column_left_width(b.width), context.unicode);
-        Builder right(style::column_right_width(b.width), context.unicode);
-        append_session(left);
-        append_window(right);
-        if (have_session) {
-            right.blank();
-            append_shares(right);
-        }
-        if (left.lines.empty()) b.lines = std::move(right.lines);
-        else if (right.lines.empty()) b.lines = std::move(left.lines);
-        else b.lines = join_columns(std::move(left.lines), std::move(right.lines), b.width);
-    } else {
-        if (have_session || worker) append_session(b);
-        append_window(b);
-        if (have_session) append_shares(b);
-    }
-    if (!worker) {
-        add_telemetry_missing(b, "worker");
-        return b.finish();
-    }
-    auto* devices = yyjson_obj_get(worker, "devices");
-    if (yyjson_is_arr(devices) && yyjson_arr_size(devices) > 1) {
-        std::size_t index, max;
-        yyjson_val* device;
-        yyjson_arr_foreach(devices, index, max, device) {
-            const auto device_throughput = object_field(device, "throughput");
-            const auto device_useful = object_field(device_throughput, "useful");
-            const auto device_counts = object_field(device, "graph_counts");
-            b.section("GPU " + std::to_string(index) + dot(context.unicode) +
-                      device_name(device, context.unicode));
-            b.field("Rolling", fmt_number(number_field(device_useful, "rolling_graphs_per_second"), 2, " g/s"), blue);
-            b.field("Average", fmt_number(number_field(device_useful, "cumulative_graphs_per_second"), 2, " g/s"), blue);
-            if (const auto current = count_field(device_counts, "useful_current_job"))
-                b.field("Current job", fmt_count(current), green);
-            if (const auto util = number_field(device, "utilization_percent"))
-                b.field("Utilization", fmt_number(util, 0, "%"), text);
-        }
-    }
-    return b.finish();
-}
-
 Block gpu_panel(yyjson_val* worker, yyjson_val* guardian, const PanelContext& context) {
     Builder b(context.width, context.unicode);
     if (!worker) {
@@ -1414,7 +1280,7 @@ Block help_panel(const PanelContext& context) {
     Builder b(context.width, context.unicode);
     b.section("Panels");
     std::vector<Shortcut> panel_keys;
-    panel_keys.push_back({'H', "Performance", ""});
+    panel_keys.push_back({'H', "Overview", ""});
     panel_keys.push_back({'G', "GPU details", ""});
     panel_keys.push_back({'E', "Energy", ""});
     panel_keys.push_back({'S', "Shares", ""});
@@ -1425,8 +1291,8 @@ Block help_panel(const PanelContext& context) {
     std::vector<Shortcut> console_keys;
     console_keys.push_back({'A', "Accepted shares", on_off(context.accepted_notifications)});
     console_keys.push_back({'J', "New jobs", on_off(context.job_notifications)});
-    console_keys.push_back({'V', "Verbosity " + context.verbosity, ""});
-    console_keys.push_back({'C', "Display " + std::string(context.compact ? "compact" : "detailed"), ""});
+    console_keys.push_back({'V', "Verbosity", context.verbosity});
+    console_keys.push_back({'C', "Display", context.compact ? "compact" : "detailed"});
     shortcuts(b, console_keys);
     b.section("Session");
     std::vector<Shortcut> session_keys;
@@ -1476,7 +1342,28 @@ style::Block render_panel(char key, std::string_view telemetry_json,
         worker = root;
     }
     switch (upper) {
-    case 'H': return performance_panel(worker, session, envelope, context);
+    case 'H': {
+        const auto snapshot = snapshot_from_telemetry_json(telemetry_json);
+        if (!snapshot) {
+            Builder b(context.width, context.unicode);
+            b.note("Waiting for telemetry.", overlay);
+            return b.finish();
+        }
+        Startup startup;
+        startup.engine = context.engine;
+        startup.pool = context.endpoint;
+        startup.worker = context.worker;
+        startup.cpu_workers = context.cpu_workers;
+        startup.profile = context.profile;
+        startup.config_path = context.config_path;
+        startup.memory_layout = context.memory_layout;
+        startup.guardian_state = context.guardian_enabled ? "armed" : "disabled";
+        startup.guardian_limits = context.guardian_limits;
+        startup.guardian_memory_junction_limit_c = context.guardian_memory_junction_limit_c;
+        startup.guardian_hysteresis_c = context.guardian_hysteresis_c;
+        return render_dashboard(*snapshot, startup, !snapshot->exit_reason.empty(),
+                                context.width, context.unicode, context.compact);
+    }
     case 'G': return gpu_panel(worker, guardian, context);
     case 'E': return energy_panel(worker, session, envelope, context);
     case 'S': return shares_panel(worker, session, envelope, context);

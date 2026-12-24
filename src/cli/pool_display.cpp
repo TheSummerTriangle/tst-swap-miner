@@ -381,6 +381,502 @@ Line pad(Line line, unsigned width) { return style::pad_line(std::move(line), wi
 Line join(const Line& left, const Line& right, unsigned column) {
     return style::join_lines(left, right, column);
 }
+Block render_dashboard_block(const observatory::Snapshot& snapshot,
+                             const std::vector<DeviceSample>& sorted,
+                             const Startup& startup, bool exit,
+                             unsigned width, bool unicode, bool compact_mode) {
+        const bool uni = unicode;
+        const bool detailed = !compact_mode;
+        const std::string dot = uni ? " \u00b7 " : " | ";
+        const std::string range_sep = uni ? "\u2013" : "-";
+        const auto& stats = snapshot.mining.statistics;
+        const bool multi = sorted.size() > 1;
+        const DeviceSample* primary = sorted.empty() ? nullptr : &sorted.front();
+        const auto elapsed_text = uptime(static_cast<double>(snapshot.mining.elapsed_ms) / 1000.0);
+
+        struct GuardianInfo { std::string state, reason; };
+        const auto guardian_for = [&](const DeviceSample* sample) -> GuardianInfo {
+            GuardianInfo out;
+            if (sample && !sample->guardian_state.empty()) {
+                out.state = sample->guardian_state;
+                out.reason = sample->guardian_reason;
+            } else {
+                out.state = snapshot.guardian_state;
+                out.reason = snapshot.guardian_reason;
+            }
+            return out;
+        };
+        const auto device_state_of = [&](const DeviceSample* sample) -> std::string {
+            return sample ? device_state(snapshot, *sample) : std::string("unavailable");
+        };
+        const auto device_name_of = [&](const DeviceSample* sample) -> std::string {
+            if (!sample) return "N/A";
+            const auto name = clean(short_gpu_name(sample->identity.name), uni);
+            return name == "N/A" ? std::string("N/A") : name;
+        };
+
+        struct EnergyStats {
+            std::optional<double> joules;
+            bool any = false, complete = true, measured = false, estimated = false, mixed = false;
+            std::size_t covered = 0;
+        };
+        EnergyStats energy;
+        double joule_sum = 0.0;
+        for (const auto& sample : sorted) {
+            if (!sample.board.joules) {
+                energy.complete = false;
+                continue;
+            }
+            energy.any = true;
+            ++energy.covered;
+            joule_sum += *sample.board.joules;
+            const auto source = sample.board.energy_source;
+            const bool measured = source == "measured" || source == "hardware_counter" ||
+                (source.empty() && !sample.board.estimated_energy);
+            const bool estimated = sample.board.estimated_energy || source == "estimated" ||
+                source == "integrated_power";
+            if (source == "mixed") { energy.measured = true; energy.estimated = true; energy.mixed = true; }
+            if (measured) energy.measured = true;
+            if (estimated) energy.estimated = true;
+        }
+        if (energy.any) energy.joules = joule_sum;
+
+        const auto energy_line = [&]() -> Line {
+            if (!energy.joules) return Line{{"N/A", overlay}};
+            Line line{{value(std::optional<double>(*energy.joules / 3600.0), 2, " Wh"), peach}};
+            if (!energy.complete) {
+                line.push_back({" partial (" + std::to_string(energy.covered) + "/" +
+                    std::to_string(sorted.size()) + " GPUs)", yellow});
+            } else if (energy.mixed) {
+                line.push_back({" mixed", yellow});
+            } else if (energy.estimated) {
+                line.push_back({" estimated", yellow});
+            }
+            return line;
+        };
+        const auto device_energy_line = [&](const DeviceSample& sample) -> Line {
+            if (!sample.board.joules) return Line{{"N/A", overlay}};
+            Line line{{value(sample.board.joules, 2, " Wh"), peach}};
+            const auto source = sample.board.energy_source;
+            if (source == "mixed") line.push_back({" mixed", yellow});
+            else if (sample.board.estimated_energy || source == "estimated" ||
+                     source == "integrated_power") line.push_back({" estimated", yellow});
+            return line;
+        };
+
+        const auto color_rank = [](std::string_view rgb) {
+            if (rgb == red) return 4;
+            if (rgb == yellow) return 3;
+            if (rgb == green) return 2;
+            if (rgb == text) return 1;
+            return 0;
+        };
+        const auto worse = [&](std::string_view a, std::string_view b) {
+            return color_rank(b) > color_rank(a) ? b : a;
+        };
+
+        auto engine_text = std::string("N/A");
+        std::string_view engine_rgb = overlay;
+        auto layout_text = std::string("N/A");
+        std::string_view layout_rgb = overlay;
+        if (!sorted.empty()) {
+            bool same_engine = true, same_layout = true;
+            for (std::size_t i = 1; i < sorted.size(); ++i) {
+                same_engine = same_engine && sorted[i].identity.engine == sorted[0].identity.engine;
+                same_layout = same_layout && sorted[i].identity.layout == sorted[0].identity.layout;
+            }
+            if (multi && !same_engine) {
+                engine_text = "Mixed";
+                engine_rgb = yellow;
+            } else {
+                engine_text = summary_engine(sorted.front().identity.engine);
+                engine_rgb = engine_text == "N/A" ? overlay : text;
+            }
+            const auto layout = sorted.front().identity.layout.empty()
+                ? startup.memory_layout : sorted.front().identity.layout;
+            if (multi && !same_layout) {
+                layout_text = "Mixed";
+                layout_rgb = yellow;
+            } else {
+                layout_text = layout.empty() ? "N/A" : clean(layout, uni);
+                layout_rgb = layout.empty() ? overlay : text;
+            }
+        }
+
+        auto guardian_text_value = std::string("Off");
+        std::string_view guardian_rgb = overlay;
+        if (multi) {
+            std::vector<GuardianInfo> infos;
+            infos.reserve(sorted.size());
+            bool all_same = true;
+            for (const auto& sample : sorted) infos.push_back(guardian_for(&sample));
+            for (std::size_t i = 1; i < infos.size(); ++i)
+                all_same = all_same && infos[i].state == infos[0].state &&
+                           infos[i].reason == infos[0].reason;
+            if (all_same && !infos.empty()) {
+                guardian_text_value = summary_guardian_text(infos[0].state, infos[0].reason, uni);
+                guardian_rgb = summary_guardian_color(infos[0].state);
+            } else if (!infos.empty()) {
+                std::size_t worst_index = 0;
+                int worst_rank = -1;
+                const auto rank = [](std::string_view state) {
+                    if (state == "stopped" || state == "quarantined" ||
+                        state == "unavailable" || state == "fault" || state == "error") return 3;
+                    if (state == "paused" || state == "recovering" || state == "checking") return 2;
+                    if (state == "armed" || state == "active" || state == "mining") return 1;
+                    if (state.empty() || state == "disabled" || state == "off") return 0;
+                    return 1;
+                };
+                for (std::size_t i = 0; i < infos.size(); ++i) {
+                    const int r = rank(infos[i].state);
+                    if (r > worst_rank) { worst_rank = r; worst_index = i; }
+                }
+                if (worst_rank >= 2) {
+                    std::size_t count = 0;
+                    for (const auto& info : infos)
+                        if (rank(info.state) == worst_rank) ++count;
+                    guardian_text_value = summary_guardian_text(
+                        infos[worst_index].state, infos[worst_index].reason, uni) +
+                        dot + std::to_string(count) + "/" + std::to_string(infos.size());
+                    guardian_rgb = summary_guardian_color(infos[worst_index].state);
+                } else {
+                    std::size_t armed = 0;
+                    for (const auto& info : infos)
+                        if (info.state == "armed" || info.state == "active" || info.state == "mining")
+                            ++armed;
+                    guardian_text_value = "Mixed" + dot + std::to_string(armed) + "/" +
+                        std::to_string(infos.size()) + " armed";
+                    guardian_rgb = yellow;
+                }
+            }
+        } else {
+            const auto info = guardian_for(primary);
+            guardian_text_value = summary_guardian_text(info.state, info.reason, uni);
+            guardian_rgb = summary_guardian_color(info.state);
+        }
+
+        const auto core_rgb_for = [&](std::optional<double> reading) {
+            return style::temperature_color(reading, startup.guardian_limits[0],
+                                            startup.guardian_hysteresis_c);
+        };
+        const auto vram_reading_for = [&](const DeviceSample* sample) -> std::optional<double> {
+            if (!sample) return {};
+            if (sample->board.memory_junction_c) return sample->board.memory_junction_c;
+            return sample->board.memory_c;
+        };
+        const auto vram_limit_for = [&](const DeviceSample* sample) -> unsigned {
+            if (sample && sample->board.memory_junction_c)
+                return startup.guardian_memory_junction_limit_c;
+            return startup.guardian_limits[2];
+        };
+        const auto range_temperature = [&](const std::vector<std::optional<double>>& readings,
+                                           const std::vector<unsigned>& limits) {
+            struct Out { std::string text; std::string_view rgb; };
+            std::vector<double> values;
+            std::string_view worst_rgb = text;
+            for (std::size_t i = 0; i < readings.size(); ++i) {
+                if (!readings[i]) continue;
+                values.push_back(*readings[i]);
+                const unsigned limit = i < limits.size() ? limits[i] : 0u;
+                worst_rgb = worse(worst_rgb,
+                    style::temperature_color(readings[i], limit, startup.guardian_hysteresis_c));
+            }
+            if (values.empty()) return Out{"N/A", yellow};
+            const auto [min_it, max_it] = std::minmax_element(values.begin(), values.end());
+            if (*min_it == *max_it) return Out{temperature_text(*min_it, uni), worst_rgb};
+            return Out{value(*min_it, 0, "") +
+                       range_sep + temperature_text(*max_it, uni), worst_rgb};
+        };
+        const auto add_temperature = [&](SummaryPanel& panel, std::string_view label,
+                                         std::optional<double> reading, unsigned limit) {
+            if (!reading) {
+                panel.field(label, "N/A", yellow);
+            } else {
+                panel.field_line(label, Line{{temperature_text(reading, uni),
+                    style::temperature_color(reading, limit, startup.guardian_hysteresis_c)}});
+            }
+        };
+
+        const auto fan_values = [&]() {
+            std::vector<double> values;
+            for (const auto& sample : sorted)
+                if (const auto fan = compact_fan_percent(sample.board)) values.push_back(*fan);
+            return values;
+        }();
+        const auto fan_range = [&]() -> SummaryValue {
+            if (fan_values.empty()) return {"N/A", yellow};
+            const auto [min_it, max_it] = std::minmax_element(fan_values.begin(), fan_values.end());
+            if (*min_it == *max_it) return {value(*min_it, 0, "%"), teal};
+            return {value(*min_it, 0, "") + range_sep + value(*max_it, 0, "%"), teal};
+        }();
+
+        std::optional<double> current_rate = snapshot.useful.rolling;
+        std::optional<double> average_rate = snapshot.useful.cumulative;
+        if (!multi && primary) {
+            if (primary->useful.rolling) current_rate = primary->useful.rolling;
+            if (primary->useful.cumulative) average_rate = primary->useful.cumulative;
+        }
+        const auto rate_text = [](std::optional<double> rate) {
+            return style::value(rate, 2, " g/s");
+        };
+        std::optional<double> power = multi
+            ? sum_optional(sorted, &BoardSample::watts)
+            : (primary ? primary->board.watts : std::nullopt);
+        const auto efficiency = aggregate_efficiency(snapshot);
+        const auto graphs_text = format_count(stats.useful_graphs_completed);
+
+        const auto append_session = [&](SummaryPanel& panel) {
+            panel.header("Session", overlay);
+            panel.field("Uptime", elapsed_text, overlay);
+            if (multi) {
+                panel.field("Devices", std::to_string(sorted.size()) +
+                    (sorted.size() == 1 ? " GPU" : " GPUs"), text);
+            } else if (primary) {
+                Line device{{device_name_of(primary), text}};
+                const auto state = device_state_of(primary);
+                if (state != "active" && !state.empty()) {
+                    device.push_back({dot, surface});
+                    device.push_back({summary_device_state(state), summary_device_color(state)});
+                }
+                panel.field_line("Device", device);
+            } else {
+                panel.field("Device", "N/A", overlay);
+            }
+            panel.field("Engine", engine_text, engine_rgb);
+            panel.field("Layout", layout_text, layout_rgb);
+            panel.field("Guardian", guardian_text_value, guardian_rgb);
+            if (multi) {
+                std::vector<std::optional<double>> cores, vrams;
+                std::vector<unsigned> vram_limits;
+                for (const auto& sample : sorted) {
+                    cores.push_back(sample.board.temperature);
+                    vrams.push_back(vram_reading_for(&sample));
+                    vram_limits.push_back(vram_limit_for(&sample));
+                }
+                const auto core = range_temperature(cores, {});
+                panel.field("Core", core.text, core.rgb);
+                const auto vram = range_temperature(vrams, vram_limits);
+                panel.field("VRAM", vram.text, vram.rgb);
+            } else if (primary) {
+                add_temperature(panel, "Core", primary->board.temperature,
+                                startup.guardian_limits[0]);
+                add_temperature(panel, "VRAM", vram_reading_for(primary),
+                                vram_limit_for(primary));
+            } else {
+                panel.field("Core", "N/A", yellow);
+                panel.field("VRAM", "N/A", yellow);
+            }
+        };
+
+        const auto append_performance = [&](SummaryPanel& panel) {
+            panel.header("Performance", overlay);
+            panel.field("Current rate", rate_text(current_rate),
+                        current_rate ? blue : overlay);
+            panel.field("Average rate", rate_text(average_rate),
+                        average_rate ? blue : overlay);
+            panel.field("Graphs", graphs_text, text);
+            panel.field("Efficiency",
+                        efficiency ? style::value(efficiency, 3, " g/J") : "N/A",
+                        efficiency ? teal : overlay);
+            const auto power_text = watts_text(power);
+            panel.field("Power", power_text.empty() ? "N/A" : power_text,
+                        power_text.empty() ? overlay : peach);
+            panel.field_line("Energy", energy_line());
+            const auto fan = multi ? fan_range : SummaryValue{
+                (primary && compact_fan_percent(primary->board))
+                    ? value(compact_fan_percent(primary->board), 0, "%") : std::string("N/A"),
+                (primary && compact_fan_percent(primary->board)) ? teal : yellow};
+            panel.field("Fan", fan.text, fan.rgb);
+        };
+
+        const auto append_shares = [&](SummaryPanel& panel) {
+            panel.subheader("Shares");
+            panel.field("Accepted", format_count(stats.accepted),
+                        stats.accepted ? green : overlay);
+            panel.field("Rejected", format_count(stats.rejected),
+                        stats.rejected ? red : overlay);
+            panel.field("Stale", format_count(stats.remote_stale),
+                        stats.remote_stale ? yellow : overlay);
+        };
+
+        const auto append_connection = [&](SummaryPanel& panel) {
+            panel.subheader("Connection");
+            const auto pool = summary_pool_state(snapshot.mining.pool_state);
+            panel.field("Pool", pool.text, pool.rgb);
+            panel.field("Endpoint", startup.pool.empty() ? "N/A" : startup.pool,
+                        startup.pool.empty() ? overlay : text);
+            panel.field("Worker", startup.worker.empty() ? "N/A" : startup.worker,
+                        startup.worker.empty() ? overlay : text);
+        };
+
+        Block out;
+        const std::string state = exit ? "EXIT" : "Mining";
+        const std::string reason = exit ? snapshot.exit_reason : std::string{};
+        const std::string_view state_rgb = exit
+            ? (failure_exit_reason(reason) ? red : overlay) : green;
+        out.push_back(summary_header_line(width, uni, state, state_rgb, reason));
+
+        constexpr unsigned gap = 2;
+        if (width >= 80) {
+            SummaryPanel left(style::column_left_width(width, gap), uni);
+            SummaryPanel right(style::column_right_width(width, gap), uni);
+            append_session(left);
+            append_performance(right);
+            const auto upper_height = std::max(left.height(), right.height());
+            left.pad_to(upper_height);
+            right.pad_to(upper_height);
+            append_shares(left);
+            append_connection(right);
+            auto joined = style::join_columns(left.take(), right.take(), width, gap);
+            out.insert(out.end(), joined.begin(), joined.end());
+        } else {
+            SummaryPanel single(width, uni);
+            append_session(single);
+            append_performance(single);
+            append_shares(single);
+            append_connection(single);
+            auto body = single.take();
+            out.insert(out.end(), body.begin(), body.end());
+        }
+
+        for (std::size_t index = 0; index < sorted.size() && multi; ++index) {
+            const auto& sample = sorted[index];
+            out.push_back(Line{});
+            out.push_back(rule_line("GPU " + std::to_string(index) + dot +
+                device_name_of(&sample), mauve, width, uni));
+            const auto guardian = guardian_for(&sample);
+            const auto device_state_value = device_state_of(&sample);
+            const auto device_fan = compact_fan_percent(sample.board);
+            const auto append_device_session = [&](SummaryPanel& panel) {
+                panel.header("Session", overlay);
+                panel.field("State", summary_device_state(device_state_value),
+                            summary_device_color(device_state_value));
+                panel.field("Guardian",
+                    summary_guardian_text(guardian.state, guardian.reason, uni),
+                    summary_guardian_color(guardian.state));
+                add_temperature(panel, "Core", sample.board.temperature,
+                                startup.guardian_limits[0]);
+                add_temperature(panel, "VRAM", vram_reading_for(&sample),
+                                vram_limit_for(&sample));
+                panel.field("Fan",
+                    device_fan ? value(device_fan, 0, "%") : std::string("N/A"),
+                    device_fan ? teal : yellow);
+                panel.field("Accepted",
+                    sample.accepted ? format_count(*sample.accepted) : std::string("N/A"),
+                    sample.accepted ? ( *sample.accepted ? green : overlay) : overlay);
+                panel.field("Rejected",
+                    sample.rejected ? format_count(*sample.rejected) : std::string("N/A"),
+                    sample.rejected && *sample.rejected ? red : overlay);
+                panel.field("Stale",
+                    sample.stale ? format_count(*sample.stale) : std::string("N/A"),
+                    sample.stale && *sample.stale ? yellow : overlay);
+            };
+            const auto append_device_performance = [&](SummaryPanel& panel) {
+                panel.header("Performance", overlay);
+                const auto rate = sample.useful.rolling;
+                const auto average = sample.useful.cumulative;
+                panel.field("Current rate", rate_text(rate), rate ? blue : overlay);
+                panel.field("Average rate", rate_text(average), average ? blue : overlay);
+                panel.field("Graphs",
+                    sample.useful_completed ? format_count(*sample.useful_completed)
+                                            : std::string("N/A"),
+                    sample.useful_completed ? text : overlay);
+                panel.field("Efficiency",
+                    sample.useful_graphs_per_joule
+                        ? style::value(sample.useful_graphs_per_joule, 3, " g/J") : "N/A",
+                    sample.useful_graphs_per_joule ? teal : overlay);
+                const auto watts = watts_text(sample.board.watts);
+                panel.field("Power", watts.empty() ? "N/A" : watts,
+                            watts.empty() ? overlay : peach);
+                panel.field_line("Energy", device_energy_line(sample));
+                if (detailed && sample.board.utilization) {
+                    panel.field("Utilization",
+                                style::value(sample.board.utilization, 0, "%"), text);
+                }
+            };
+            if (width >= 80) {
+                SummaryPanel left(style::column_left_width(width, gap), uni);
+                SummaryPanel right(style::column_right_width(width, gap), uni);
+                append_device_session(left);
+                append_device_performance(right);
+                auto joined = style::join_columns(left.take(), right.take(), width, gap);
+                out.insert(out.end(), joined.begin(), joined.end());
+            } else {
+                SummaryPanel single(width, uni);
+                append_device_session(single);
+                append_device_performance(single);
+                auto body = single.take();
+                out.insert(out.end(), body.begin(), body.end());
+            }
+        }
+
+        if (detailed) {
+            const auto append_throughput = [&](SummaryPanel& panel) {
+                panel.subheader("Throughput diagnostics");
+                const auto solver_rate = snapshot.solver.rolling;
+                panel.field("Solver rate", rate_text(solver_rate),
+                            solver_rate ? blue : overlay);
+                panel.field("Solver graphs", format_count(stats.solver_graphs_completed), text);
+                panel.field("Window",
+                            snapshot.rolling_seconds
+                                ? style::value(snapshot.rolling_seconds, 1, " s") : "N/A",
+                            overlay);
+                panel.field("Started", format_count(stats.graphs_started), text);
+                panel.field("Completed", format_count(stats.graphs_completed), text);
+            };
+            const auto append_job_diagnostics = [&](SummaryPanel& panel) {
+                panel.subheader("Job diagnostics");
+                panel.field("Stale done", format_count(stats.switched_graphs_completed),
+                            stats.switched_graphs_completed ? yellow : overlay);
+                panel.field("Discarded", format_count(stats.switched_graphs_dropped),
+                            stats.switched_graphs_dropped ? red : overlay);
+                panel.field("Job switches", format_count(stats.replacements),
+                            stats.replacements ? yellow : overlay);
+                const bool timings = snapshot.mining.job_switch_timings;
+                panel.field("Trim time",
+                            timings ? style::value(stats.superseded_trim_seconds, 2, " s") : "N/A",
+                            overlay);
+                panel.field("Search time",
+                            timings ? style::value(stats.superseded_search_seconds, 2, " s") : "N/A",
+                            overlay);
+                panel.field("Recovery",
+                            timings ? style::value(stats.superseded_recovery_seconds, 2, " s") : "N/A",
+                            overlay);
+            };
+            constexpr unsigned dgap = 2;
+            if (width >= 80) {
+                SummaryPanel left(style::column_left_width(width, dgap), uni);
+                SummaryPanel right(style::column_right_width(width, dgap), uni);
+                append_throughput(left);
+                append_job_diagnostics(right);
+                auto joined = style::join_columns(left.take(), right.take(), width, dgap);
+                out.insert(out.end(), joined.begin(), joined.end());
+            } else {
+                SummaryPanel single(width, uni);
+                append_throughput(single);
+                append_job_diagnostics(single);
+                auto body = single.take();
+                out.insert(out.end(), body.begin(), body.end());
+            }
+        }
+
+        out.push_back(rule_line("", surface, width, uni));
+        return out;
+    }
+
+
+
+
+Block render_dashboard_block_sorted(const observatory::Snapshot& snapshot,
+                                    const Startup& startup, bool exit,
+                                    unsigned width, bool unicode, bool compact_mode) {
+    auto sorted = snapshot.devices;
+    std::stable_sort(sorted.begin(), sorted.end(), [](const DeviceSample& a, const DeviceSample& b) {
+        return device_key(a) < device_key(b);
+    });
+    return render_dashboard_block(snapshot, sorted, startup, exit, width, unicode, compact_mode);
+}
+
 } // namespace
 
 bool human_output(const Options& options) {
@@ -392,9 +888,10 @@ struct Display::Impl {
     struct Message { std::string label, text; };
     struct Panel { std::string title, body; };
     struct PanelBlock { std::string title; style::Block body; };
+    struct Dashboard { style::Block body; };
     struct Entry {
         Wall::time_point time;
-        std::variant<std::string, Message, Panel, PanelBlock, observatory::Snapshot> content;
+        std::variant<std::string, Message, Panel, PanelBlock, Dashboard, observatory::Snapshot> content;
     };
     const Startup startup;
     const Options options;
@@ -416,6 +913,7 @@ struct Display::Impl {
     std::condition_variable changed;
     std::deque<Entry> queue;
     std::optional<Device> device;
+    std::optional<observatory::Snapshot> latest_snapshot;
     std::uint64_t dropped = 0;
     bool closing = false;
     double next_summary = 0;
@@ -1144,428 +1642,38 @@ struct Display::Impl {
     std::vector<Line> summary_lines(const observatory::Snapshot& snapshot,
                                     const std::vector<DeviceSample>& sorted,
                                     bool exit) const {
-        const bool uni = unicode;
-        const std::string dot = uni ? " \u00b7 " : " | ";
-        const std::string range_sep = uni ? "\u2013" : "-";
-        const auto& stats = snapshot.mining.statistics;
-        const bool multi = sorted.size() > 1;
-        const DeviceSample* primary = sorted.empty() ? nullptr : &sorted.front();
-        const auto elapsed_text = uptime(static_cast<double>(snapshot.mining.elapsed_ms) / 1000.0);
+        return render_dashboard_block(snapshot, sorted, startup, exit, width, unicode,
+                                      compact.load());
+    }
 
-        struct GuardianInfo { std::string state, reason; };
-        const auto guardian_for = [&](const DeviceSample* sample) -> GuardianInfo {
-            GuardianInfo out;
-            if (sample && !sample->guardian_state.empty()) {
-                out.state = sample->guardian_state;
-                out.reason = sample->guardian_reason;
-            } else {
-                out.state = snapshot.guardian_state;
-                out.reason = snapshot.guardian_reason;
-            }
-            return out;
-        };
-        const auto device_state_of = [&](const DeviceSample* sample) -> std::string {
-            return sample ? device_state(snapshot, *sample) : std::string("unavailable");
-        };
-        const auto device_name_of = [&](const DeviceSample* sample) -> std::string {
-            if (!sample) return "N/A";
-            const auto name = clean(short_gpu_name(sample->identity.name), uni);
-            return name == "N/A" ? std::string("N/A") : name;
-        };
-
-        struct EnergyStats {
-            std::optional<double> joules;
-            bool any = false, complete = true, measured = false, estimated = false, mixed = false;
-            std::size_t covered = 0;
-        };
-        EnergyStats energy;
-        double joule_sum = 0.0;
-        for (const auto& sample : sorted) {
-            if (!sample.board.joules) {
-                energy.complete = false;
-                continue;
-            }
-            energy.any = true;
-            ++energy.covered;
-            joule_sum += *sample.board.joules;
-            const auto source = sample.board.energy_source;
-            const bool measured = source == "measured" || source == "hardware_counter" ||
-                (source.empty() && !sample.board.estimated_energy);
-            const bool estimated = sample.board.estimated_energy || source == "estimated" ||
-                source == "integrated_power";
-            if (source == "mixed") { energy.measured = true; energy.estimated = true; energy.mixed = true; }
-            if (measured) energy.measured = true;
-            if (estimated) energy.estimated = true;
+    void dashboard() {
+        std::optional<observatory::Snapshot> snapshot;
+        {
+            std::lock_guard lock(mutex);
+            snapshot = latest_snapshot;
         }
-        if (energy.any) energy.joules = joule_sum;
-
-        const auto energy_line = [&]() -> Line {
-            if (!energy.joules) return Line{{"N/A", overlay}};
-            Line line{{value(std::optional<double>(*energy.joules / 3600.0), 2, " Wh"), peach}};
-            if (!energy.complete) {
-                line.push_back({" partial (" + std::to_string(energy.covered) + "/" +
-                    std::to_string(sorted.size()) + " GPUs)", yellow});
-            } else if (energy.mixed) {
-                line.push_back({" mixed", yellow});
-            } else if (energy.estimated) {
-                line.push_back({" estimated", yellow});
-            }
-            return line;
-        };
-        const auto device_energy_line = [&](const DeviceSample& sample) -> Line {
-            if (!sample.board.joules) return Line{{"N/A", overlay}};
-            Line line{{value(sample.board.joules, 2, " Wh"), peach}};
-            const auto source = sample.board.energy_source;
-            if (source == "mixed") line.push_back({" mixed", yellow});
-            else if (sample.board.estimated_energy || source == "estimated" ||
-                     source == "integrated_power") line.push_back({" estimated", yellow});
-            return line;
-        };
-
-        const auto color_rank = [](std::string_view rgb) {
-            if (rgb == red) return 4;
-            if (rgb == yellow) return 3;
-            if (rgb == green) return 2;
-            if (rgb == text) return 1;
-            return 0;
-        };
-        const auto worse = [&](std::string_view a, std::string_view b) {
-            return color_rank(b) > color_rank(a) ? b : a;
-        };
-
-        auto engine_text = std::string("N/A");
-        std::string_view engine_rgb = overlay;
-        auto layout_text = std::string("N/A");
-        std::string_view layout_rgb = overlay;
-        if (!sorted.empty()) {
-            bool same_engine = true, same_layout = true;
-            for (std::size_t i = 1; i < sorted.size(); ++i) {
-                same_engine = same_engine && sorted[i].identity.engine == sorted[0].identity.engine;
-                same_layout = same_layout && sorted[i].identity.layout == sorted[0].identity.layout;
-            }
-            if (multi && !same_engine) {
-                engine_text = "Mixed";
-                engine_rgb = yellow;
-            } else {
-                engine_text = summary_engine(sorted.front().identity.engine);
-                engine_rgb = engine_text == "N/A" ? overlay : text;
-            }
-            const auto layout = sorted.front().identity.layout.empty()
-                ? startup.memory_layout : sorted.front().identity.layout;
-            if (multi && !same_layout) {
-                layout_text = "Mixed";
-                layout_rgb = yellow;
-            } else {
-                layout_text = layout.empty() ? "N/A" : clean(layout, uni);
-                layout_rgb = layout.empty() ? overlay : text;
-            }
+        if (snapshot) {
+            dashboard_snapshot(*snapshot);
+            return;
         }
+        line(Wall::now(), "INFO", "Waiting for telemetry.", overlay);
+    }
 
-        auto guardian_text_value = std::string("Off");
-        std::string_view guardian_rgb = overlay;
-        if (multi) {
-            std::vector<GuardianInfo> infos;
-            infos.reserve(sorted.size());
-            bool all_same = true;
-            for (const auto& sample : sorted) infos.push_back(guardian_for(&sample));
-            for (std::size_t i = 1; i < infos.size(); ++i)
-                all_same = all_same && infos[i].state == infos[0].state &&
-                           infos[i].reason == infos[0].reason;
-            if (all_same && !infos.empty()) {
-                guardian_text_value = summary_guardian_text(infos[0].state, infos[0].reason, uni);
-                guardian_rgb = summary_guardian_color(infos[0].state);
-            } else if (!infos.empty()) {
-                std::size_t worst_index = 0;
-                int worst_rank = -1;
-                const auto rank = [](std::string_view state) {
-                    if (state == "stopped" || state == "quarantined" ||
-                        state == "unavailable" || state == "fault" || state == "error") return 3;
-                    if (state == "paused" || state == "recovering" || state == "checking") return 2;
-                    if (state == "armed" || state == "active" || state == "mining") return 1;
-                    if (state.empty() || state == "disabled" || state == "off") return 0;
-                    return 1;
-                };
-                for (std::size_t i = 0; i < infos.size(); ++i) {
-                    const int r = rank(infos[i].state);
-                    if (r > worst_rank) { worst_rank = r; worst_index = i; }
-                }
-                if (worst_rank >= 2) {
-                    std::size_t count = 0;
-                    for (const auto& info : infos)
-                        if (rank(info.state) == worst_rank) ++count;
-                    guardian_text_value = summary_guardian_text(
-                        infos[worst_index].state, infos[worst_index].reason, uni) +
-                        dot + std::to_string(count) + "/" + std::to_string(infos.size());
-                    guardian_rgb = summary_guardian_color(infos[worst_index].state);
-                } else {
-                    std::size_t armed = 0;
-                    for (const auto& info : infos)
-                        if (info.state == "armed" || info.state == "active" || info.state == "mining")
-                            ++armed;
-                    guardian_text_value = "Mixed" + dot + std::to_string(armed) + "/" +
-                        std::to_string(infos.size()) + " armed";
-                    guardian_rgb = yellow;
-                }
-            }
-        } else {
-            const auto info = guardian_for(primary);
-            guardian_text_value = summary_guardian_text(info.state, info.reason, uni);
-            guardian_rgb = summary_guardian_color(info.state);
+    void dashboard(std::string_view telemetry_json) {
+        if (auto snapshot = snapshot_from_telemetry_json(telemetry_json)) {
+            dashboard_snapshot(*snapshot);
+            return;
         }
+        dashboard();
+    }
 
-        const auto core_rgb_for = [&](std::optional<double> reading) {
-            return style::temperature_color(reading, startup.guardian_limits[0],
-                                            startup.guardian_hysteresis_c);
-        };
-        const auto vram_reading_for = [&](const DeviceSample* sample) -> std::optional<double> {
-            if (!sample) return {};
-            if (sample->board.memory_junction_c) return sample->board.memory_junction_c;
-            return sample->board.memory_c;
-        };
-        const auto vram_limit_for = [&](const DeviceSample* sample) -> unsigned {
-            if (sample && sample->board.memory_junction_c)
-                return startup.guardian_memory_junction_limit_c;
-            return startup.guardian_limits[2];
-        };
-        const auto range_temperature = [&](const std::vector<std::optional<double>>& readings,
-                                           const std::vector<unsigned>& limits) {
-            struct Out { std::string text; std::string_view rgb; };
-            std::vector<double> values;
-            std::string_view worst_rgb = text;
-            for (std::size_t i = 0; i < readings.size(); ++i) {
-                if (!readings[i]) continue;
-                values.push_back(*readings[i]);
-                const unsigned limit = i < limits.size() ? limits[i] : 0u;
-                worst_rgb = worse(worst_rgb,
-                    style::temperature_color(readings[i], limit, startup.guardian_hysteresis_c));
-            }
-            if (values.empty()) return Out{"N/A", yellow};
-            const auto [min_it, max_it] = std::minmax_element(values.begin(), values.end());
-            if (*min_it == *max_it) return Out{temperature_text(*min_it, uni), worst_rgb};
-            return Out{value(*min_it, 0, "") +
-                       range_sep + temperature_text(*max_it, uni), worst_rgb};
-        };
-        const auto add_temperature = [&](SummaryPanel& panel, std::string_view label,
-                                         std::optional<double> reading, unsigned limit) {
-            if (!reading) {
-                panel.field(label, "N/A", yellow);
-            } else {
-                panel.field_line(label, Line{{temperature_text(reading, uni),
-                    style::temperature_color(reading, limit, startup.guardian_hysteresis_c)}});
-            }
-        };
-
-        const auto fan_values = [&]() {
-            std::vector<double> values;
-            for (const auto& sample : sorted)
-                if (const auto fan = compact_fan_percent(sample.board)) values.push_back(*fan);
-            return values;
-        }();
-        const auto fan_range = [&]() -> SummaryValue {
-            if (fan_values.empty()) return {"N/A", yellow};
-            const auto [min_it, max_it] = std::minmax_element(fan_values.begin(), fan_values.end());
-            if (*min_it == *max_it) return {value(*min_it, 0, "%"), teal};
-            return {value(*min_it, 0, "") + range_sep + value(*max_it, 0, "%"), teal};
-        }();
-
-        std::optional<double> current_rate = snapshot.useful.rolling;
-        std::optional<double> average_rate = snapshot.useful.cumulative;
-        if (!multi && primary) {
-            if (primary->useful.rolling) current_rate = primary->useful.rolling;
-            if (primary->useful.cumulative) average_rate = primary->useful.cumulative;
-        }
-        const auto rate_text = [](std::optional<double> rate) {
-            return style::value(rate, 2, " g/s");
-        };
-        std::optional<double> power = multi
-            ? sum_optional(sorted, &BoardSample::watts)
-            : (primary ? primary->board.watts : std::nullopt);
-        const auto efficiency = aggregate_efficiency(snapshot);
-        const auto graphs_text = format_count(stats.useful_graphs_completed);
-
-        const auto append_session = [&](SummaryPanel& panel) {
-            panel.header("Session", overlay);
-            panel.field("Uptime", elapsed_text, overlay);
-            if (multi) {
-                panel.field("Devices", std::to_string(sorted.size()) +
-                    (sorted.size() == 1 ? " GPU" : " GPUs"), text);
-            } else if (primary) {
-                Line device{{device_name_of(primary), text}};
-                const auto state = device_state_of(primary);
-                if (state != "active" && !state.empty()) {
-                    device.push_back({dot, surface});
-                    device.push_back({summary_device_state(state), summary_device_color(state)});
-                }
-                panel.field_line("Device", device);
-            } else {
-                panel.field("Device", "N/A", overlay);
-            }
-            panel.field("Engine", engine_text, engine_rgb);
-            panel.field("Layout", layout_text, layout_rgb);
-            panel.field("Guardian", guardian_text_value, guardian_rgb);
-            if (multi) {
-                std::vector<std::optional<double>> cores, vrams;
-                std::vector<unsigned> vram_limits;
-                for (const auto& sample : sorted) {
-                    cores.push_back(sample.board.temperature);
-                    vrams.push_back(vram_reading_for(&sample));
-                    vram_limits.push_back(vram_limit_for(&sample));
-                }
-                const auto core = range_temperature(cores, {});
-                panel.field("Core", core.text, core.rgb);
-                const auto vram = range_temperature(vrams, vram_limits);
-                panel.field("VRAM", vram.text, vram.rgb);
-            } else if (primary) {
-                add_temperature(panel, "Core", primary->board.temperature,
-                                startup.guardian_limits[0]);
-                add_temperature(panel, "VRAM", vram_reading_for(primary),
-                                vram_limit_for(primary));
-            } else {
-                panel.field("Core", "N/A", yellow);
-                panel.field("VRAM", "N/A", yellow);
-            }
-        };
-
-        const auto append_performance = [&](SummaryPanel& panel) {
-            panel.header("Performance", overlay);
-            panel.field("Current rate", rate_text(current_rate),
-                        current_rate ? blue : overlay);
-            panel.field("Average rate", rate_text(average_rate),
-                        average_rate ? blue : overlay);
-            panel.field("Graphs", graphs_text, text);
-            panel.field("Efficiency",
-                        efficiency ? style::value(efficiency, 3, " g/J") : "N/A",
-                        efficiency ? teal : overlay);
-            const auto power_text = watts_text(power);
-            panel.field("Power", power_text.empty() ? "N/A" : power_text,
-                        power_text.empty() ? overlay : peach);
-            panel.field_line("Energy", energy_line());
-            const auto fan = multi ? fan_range : SummaryValue{
-                (primary && compact_fan_percent(primary->board))
-                    ? value(compact_fan_percent(primary->board), 0, "%") : std::string("N/A"),
-                (primary && compact_fan_percent(primary->board)) ? teal : yellow};
-            panel.field("Fan", fan.text, fan.rgb);
-        };
-
-        const auto append_shares = [&](SummaryPanel& panel) {
-            panel.subheader("Shares");
-            panel.field("Accepted", format_count(stats.accepted),
-                        stats.accepted ? green : overlay);
-            panel.field("Rejected", format_count(stats.rejected),
-                        stats.rejected ? red : overlay);
-            panel.field("Stale", format_count(stats.remote_stale),
-                        stats.remote_stale ? yellow : overlay);
-        };
-
-        const auto append_connection = [&](SummaryPanel& panel) {
-            panel.subheader("Connection");
-            const auto pool = summary_pool_state(snapshot.mining.pool_state);
-            panel.field("Pool", pool.text, pool.rgb);
-            panel.field("Endpoint", startup.pool.empty() ? "N/A" : startup.pool,
-                        startup.pool.empty() ? overlay : text);
-            panel.field("Worker", startup.worker.empty() ? "N/A" : startup.worker,
-                        startup.worker.empty() ? overlay : text);
-        };
-
-        Block out;
-        const std::string state = exit ? "EXIT" : "Mining";
-        const std::string reason = exit ? snapshot.exit_reason : std::string{};
-        const std::string_view state_rgb = exit
-            ? (failure_exit_reason(reason) ? red : overlay) : green;
-        out.push_back(summary_header_line(width, uni, state, state_rgb, reason));
-
-        constexpr unsigned gap = 2;
-        if (width >= 80) {
-            SummaryPanel left(style::column_left_width(width, gap), uni);
-            SummaryPanel right(style::column_right_width(width, gap), uni);
-            append_session(left);
-            append_performance(right);
-            const auto upper_height = std::max(left.height(), right.height());
-            left.pad_to(upper_height);
-            right.pad_to(upper_height);
-            append_shares(left);
-            append_connection(right);
-            auto joined = style::join_columns(left.take(), right.take(), width, gap);
-            out.insert(out.end(), joined.begin(), joined.end());
-        } else {
-            SummaryPanel single(width, uni);
-            append_session(single);
-            append_performance(single);
-            append_shares(single);
-            append_connection(single);
-            auto body = single.take();
-            out.insert(out.end(), body.begin(), body.end());
-        }
-
-        for (std::size_t index = 0; index < sorted.size() && multi; ++index) {
-            const auto& sample = sorted[index];
-            out.push_back(Line{});
-            out.push_back(rule_line("GPU " + std::to_string(index) + dot +
-                device_name_of(&sample), mauve, width, uni));
-            const auto guardian = guardian_for(&sample);
-            const auto device_state_value = device_state_of(&sample);
-            const auto device_fan = compact_fan_percent(sample.board);
-            const auto append_device_session = [&](SummaryPanel& panel) {
-                panel.header("Session", overlay);
-                panel.field("State", summary_device_state(device_state_value),
-                            summary_device_color(device_state_value));
-                panel.field("Guardian",
-                    summary_guardian_text(guardian.state, guardian.reason, uni),
-                    summary_guardian_color(guardian.state));
-                add_temperature(panel, "Core", sample.board.temperature,
-                                startup.guardian_limits[0]);
-                add_temperature(panel, "VRAM", vram_reading_for(&sample),
-                                vram_limit_for(&sample));
-                panel.field("Fan",
-                    device_fan ? value(device_fan, 0, "%") : std::string("N/A"),
-                    device_fan ? teal : yellow);
-                panel.field("Accepted",
-                    sample.accepted ? format_count(*sample.accepted) : std::string("N/A"),
-                    sample.accepted ? ( *sample.accepted ? green : overlay) : overlay);
-                panel.field("Rejected",
-                    sample.rejected ? format_count(*sample.rejected) : std::string("N/A"),
-                    sample.rejected && *sample.rejected ? red : overlay);
-                panel.field("Stale",
-                    sample.stale ? format_count(*sample.stale) : std::string("N/A"),
-                    sample.stale && *sample.stale ? yellow : overlay);
-            };
-            const auto append_device_performance = [&](SummaryPanel& panel) {
-                panel.header("Performance", overlay);
-                const auto rate = sample.useful.rolling;
-                const auto average = sample.useful.cumulative;
-                panel.field("Current rate", rate_text(rate), rate ? blue : overlay);
-                panel.field("Average rate", rate_text(average), average ? blue : overlay);
-                panel.field("Graphs",
-                    sample.useful_completed ? format_count(*sample.useful_completed)
-                                            : std::string("N/A"),
-                    sample.useful_completed ? text : overlay);
-                panel.field("Efficiency",
-                    sample.useful_graphs_per_joule
-                        ? style::value(sample.useful_graphs_per_joule, 3, " g/J") : "N/A",
-                    sample.useful_graphs_per_joule ? teal : overlay);
-                const auto watts = watts_text(sample.board.watts);
-                panel.field("Power", watts.empty() ? "N/A" : watts,
-                            watts.empty() ? overlay : peach);
-                panel.field_line("Energy", device_energy_line(sample));
-            };
-            if (width >= 80) {
-                SummaryPanel left(style::column_left_width(width, gap), uni);
-                SummaryPanel right(style::column_right_width(width, gap), uni);
-                append_device_session(left);
-                append_device_performance(right);
-                auto joined = style::join_columns(left.take(), right.take(), width, gap);
-                out.insert(out.end(), joined.begin(), joined.end());
-            } else {
-                SummaryPanel single(width, uni);
-                append_device_session(single);
-                append_device_performance(single);
-                auto body = single.take();
-                out.insert(out.end(), body.begin(), body.end());
-            }
-        }
-
-        out.push_back(rule_line("", surface, width, uni));
-        return out;
+    void dashboard_snapshot(const observatory::Snapshot& snapshot) {
+        auto sorted = snapshot.devices;
+        std::stable_sort(sorted.begin(), sorted.end(), [](const DeviceSample& a, const DeviceSample& b) {
+            return device_key(a) < device_key(b);
+        });
+        post({Wall::now(), Dashboard{render_dashboard_block(snapshot, sorted, startup, false,
+                                                            width, unicode, compact.load())}});
     }
 
     void stats(Wall::time_point time, const observatory::Snapshot& snapshot) {
@@ -1860,6 +1968,8 @@ struct Display::Impl {
                     }
                     block(panel->body);
                 }
+                else if (const auto* dashboard = std::get_if<Dashboard>(&entry.content))
+                    block(dashboard->body);
                 else if (const auto* snapshot = std::get_if<observatory::Snapshot>(&entry.content))
                     stats(entry.time, *snapshot);
                 else
@@ -1885,7 +1995,15 @@ void Display::event(std::string_view json) {
 void Display::startup_failure(std::string_view cause, std::string_view recommendation) {
     impl_->failure(cause, recommendation);
 }
-void Display::stats(const observatory::Snapshot& snapshot) { impl_->post({Wall::now(), snapshot}); }
+void Display::stats(const observatory::Snapshot& snapshot) {
+    {
+        std::lock_guard lock(impl_->mutex);
+        impl_->latest_snapshot = snapshot;
+    }
+    impl_->post({Wall::now(), snapshot});
+}
+void Display::dashboard() { impl_->dashboard(); }
+void Display::dashboard(std::string_view telemetry_json) { impl_->dashboard(telemetry_json); }
 void Display::message(std::string_view label, std::string_view text) {
     impl_->post({Wall::now(), Impl::Message{std::string(label), std::string(text)}});
 }
@@ -1908,4 +2026,210 @@ void Display::set_state_path(std::filesystem::path path) {
     }
     impl_->refresh_state();
 }
+style::Block render_dashboard(const observatory::Snapshot& snapshot,
+                              const Startup& startup, bool exit,
+                              unsigned width, bool unicode, bool compact) {
+    return render_dashboard_block_sorted(snapshot, startup, exit, width, unicode, compact);
+}
+
+std::optional<observatory::Snapshot> snapshot_from_telemetry_json(std::string_view json) {
+    const std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)> document(
+        yyjson_read(json.data(), json.size(), 0), yyjson_doc_free);
+    if (!document) return std::nullopt;
+    auto* root = yyjson_doc_get_root(document.get());
+    if (!yyjson_is_obj(root)) return std::nullopt;
+    auto object = [](yyjson_val* parent, const char* key) -> yyjson_val* {
+        if (!yyjson_is_obj(parent)) return nullptr;
+        auto* value = yyjson_obj_get(parent, key);
+        return yyjson_is_obj(value) ? value : nullptr;
+    };
+    auto array = [](yyjson_val* parent, const char* key) -> yyjson_val* {
+        if (!yyjson_is_obj(parent)) return nullptr;
+        auto* value = yyjson_obj_get(parent, key);
+        return yyjson_is_arr(value) ? value : nullptr;
+    };
+    auto text = [](yyjson_val* parent, const char* key) -> std::string {
+        if (!yyjson_is_obj(parent)) return {};
+        auto* value = yyjson_obj_get(parent, key);
+        if (!yyjson_is_str(value)) return {};
+        return {yyjson_get_str(value), yyjson_get_len(value)};
+    };
+    auto number = [](yyjson_val* parent, const char* key) -> std::optional<double> {
+        if (!yyjson_is_obj(parent)) return std::nullopt;
+        auto* value = yyjson_obj_get(parent, key);
+        if (!yyjson_is_num(value)) return std::nullopt;
+        const double result = yyjson_get_num(value);
+        return std::isfinite(result) ? std::optional<double>(result) : std::nullopt;
+    };
+    auto integer = [](yyjson_val* parent, const char* key) -> std::optional<std::uint64_t> {
+        if (!yyjson_is_obj(parent)) return std::nullopt;
+        auto* value = yyjson_obj_get(parent, key);
+        if (yyjson_is_uint(value)) return yyjson_get_uint(value);
+        if (yyjson_is_sint(value) && yyjson_get_sint(value) >= 0)
+            return static_cast<std::uint64_t>(yyjson_get_sint(value));
+        return std::nullopt;
+    };
+    auto parse_pool_state = [](std::string_view value) -> stratum::PoolState {
+        if (value == "active") return stratum::PoolState::active;
+        if (value == "connecting") return stratum::PoolState::connecting;
+        if (value == "authenticating") return stratum::PoolState::authenticating;
+        if (value == "waiting_for_job") return stratum::PoolState::waiting_for_job;
+        if (value == "reconnecting") return stratum::PoolState::reconnecting;
+        if (value == "stopped") return stratum::PoolState::stopped;
+        return stratum::PoolState::offline;
+    };
+
+    auto* worker = object(root, "worker");
+    auto* session = object(root, "session");
+    if (!worker) worker = root;
+
+    observatory::Snapshot snapshot;
+    snapshot.sequence = integer(root, "sequence").value_or(0);
+    snapshot.sampled_unix_ms = static_cast<std::int64_t>(integer(root, "sampled_unix_ms").value_or(0));
+    const auto uptime_seconds = session ? number(session, "uptime_seconds") : number(worker, "uptime_seconds");
+    snapshot.mining.elapsed_ms = uptime_seconds
+        ? static_cast<std::uint64_t>(std::llround(std::max(0.0, *uptime_seconds) * 1000.0)) : 0u;
+    snapshot.exit_reason = session ? text(session, "exit_reason") : text(worker, "exit_reason");
+    if (auto* pool = object(worker, "pool"))
+        snapshot.mining.pool_state = parse_pool_state(text(pool, "state"));
+    if (auto* guardian = object(root, "guardian")) {
+        snapshot.guardian_state = text(guardian, "state");
+        snapshot.guardian_reason = text(guardian, "reason");
+    }
+    if (snapshot.guardian_state.empty()) snapshot.guardian_state = "disabled";
+
+    auto* throughput = object(worker, "throughput");
+    if (throughput) {
+        snapshot.rolling_seconds = number(throughput, "rolling_seconds");
+        if (auto* useful = object(throughput, "useful")) {
+            snapshot.useful.rolling = number(useful, "rolling_graphs_per_second");
+            snapshot.useful.cumulative = number(useful, "cumulative_graphs_per_second");
+        }
+        if (auto* solver = object(throughput, "solver")) {
+            snapshot.solver.rolling = number(solver, "rolling_graphs_per_second");
+            snapshot.solver.cumulative = number(solver, "cumulative_graphs_per_second");
+        }
+    }
+    auto* aggregate = object(session, "aggregate");
+    auto* shares = object(worker, "shares");
+    auto& stats = snapshot.mining.statistics;
+    stats.accepted = integer(aggregate, "accepted").value_or(integer(shares, "accepted").value_or(0));
+    stats.rejected = integer(aggregate, "rejected").value_or(integer(shares, "rejected").value_or(0));
+    stats.remote_stale = integer(aggregate, "stale").value_or(integer(shares, "stale").value_or(0));
+    if (auto* useful = object(throughput, "useful")) {
+        stats.useful_graphs_completed = integer(aggregate, "useful_completed_graphs")
+            .value_or(integer(useful, "completed").value_or(0));
+    } else {
+        stats.useful_graphs_completed = integer(aggregate, "useful_completed_graphs").value_or(0);
+    }
+    if (auto* solver = object(throughput, "solver")) {
+        stats.solver_graphs_completed = integer(aggregate, "solver_completed_graphs")
+            .value_or(integer(solver, "completed").value_or(0));
+    } else {
+        stats.solver_graphs_completed = integer(aggregate, "solver_completed_graphs").value_or(0);
+    }
+    if (!snapshot.useful.rolling && aggregate) {
+        const auto average = number(aggregate, "useful_graphs_per_second");
+        if (average) snapshot.useful.rolling = average;
+        if (!snapshot.useful.cumulative) snapshot.useful.cumulative = average;
+    }
+    if (auto* graph_counts = object(worker, "graph_counts")) {
+        stats.graphs_started = integer(graph_counts, "started").value_or(0);
+        stats.graphs_completed = integer(graph_counts, "completed").value_or(0);
+        stats.switched_graphs_completed = integer(graph_counts, "stale_completed").value_or(0);
+        stats.switched_graphs_dropped = integer(graph_counts, "discarded").value_or(0);
+    } else if (throughput) {
+        stats.graphs_started = integer(throughput, "graphs_started").value_or(0);
+    }
+    if (auto* job_switch = object(worker, "job_switch")) {
+        stats.replacements = integer(job_switch, "replacements").value_or(0);
+        if (!stats.switched_graphs_completed)
+            stats.switched_graphs_completed = integer(job_switch, "superseded_completed_graphs").value_or(0);
+        if (!stats.switched_graphs_dropped)
+            stats.switched_graphs_dropped = integer(job_switch, "dropped_graphs").value_or(0);
+        const auto trim = number(job_switch, "trim_seconds");
+        const auto search = number(job_switch, "search_seconds");
+        const auto recovery = number(job_switch, "recovery_seconds");
+        if (trim) stats.superseded_trim_seconds = *trim;
+        if (search) stats.superseded_search_seconds = *search;
+        if (recovery) stats.superseded_recovery_seconds = *recovery;
+        snapshot.mining.job_switch_timings = trim || search || recovery;
+    }
+    if (auto* devices = array(worker, "devices")) {
+        std::size_t index = 0, maximum = 0;
+        yyjson_val* item = nullptr;
+        yyjson_arr_foreach(devices, index, maximum, item) {
+            if (!yyjson_is_obj(item)) continue;
+            observatory::DeviceSample sample;
+            sample.identity.id = text(item, "id");
+            sample.identity.pci = text(item, "pci");
+            sample.identity.uuid = text(item, "uuid");
+            sample.identity.backend = text(item, "backend");
+            sample.identity.name = text(item, "name");
+            sample.identity.architecture = text(item, "architecture");
+            sample.identity.layout = text(item, "layout");
+            sample.identity.engine = text(item, "engine");
+            sample.identity.state = text(item, "state");
+            sample.identity.guardian_state = text(item, "guardian_state");
+            sample.identity.guardian_reason = text(item, "guardian_reason");
+            sample.state = text(item, "state");
+            sample.guardian_state = sample.identity.guardian_state;
+            sample.guardian_reason = sample.identity.guardian_reason;
+            sample.sampled_unix_ms = static_cast<std::int64_t>(integer(item, "sampled_unix_ms").value_or(0));
+            sample.board.temperature = number(item, "core_temperature_c");
+            sample.board.memory_junction_c = number(item, "memory_junction_temperature_c");
+            sample.board.memory_c = number(item, "memory_temperature_c");
+            sample.board.watts = number(item, "power_watts");
+            sample.board.utilization = number(item, "utilization_percent");
+            sample.board.fan_speed_percent = number(item, "fan_speed_percent");
+            sample.board.fan_count = integer(item, "fan_count");
+            sample.board.joules = number(item, "board_energy_joules");
+            sample.board.energy_source = text(item, "energy_source");
+            sample.board.estimated_energy = sample.board.energy_source == "estimated" ||
+                sample.board.energy_source == "integrated_power";
+            sample.board.availability = text(item, "availability");
+            sample.board.core_mhz = number(item, "core_clock_mhz");
+            sample.board.memory_mhz = number(item, "memory_clock_mhz");
+            sample.board.used_gib = number(item, "memory_used_gib");
+            sample.board.total_gib = number(item, "memory_total_gib");
+            if (auto* fans = array(item, "fans")) {
+                std::size_t fan_index = 0, fan_max = 0;
+                yyjson_val* fan = nullptr;
+                yyjson_arr_foreach(fans, fan_index, fan_max, fan) {
+                    if (!yyjson_is_obj(fan)) continue;
+                    FanSample entry;
+                    entry.index = static_cast<unsigned>(integer(fan, "fan_index").value_or(fan_index));
+                    entry.speed_percent = number(fan, "speed_percent");
+                    entry.speed_rpm = number(fan, "speed_rpm");
+                    entry.target_percent = number(fan, "target_percent");
+                    sample.board.fans.push_back(std::move(entry));
+                }
+            }
+            sample.useful_graphs_per_joule = number(item, "rolling_useful_graphs_per_joule");
+            if (auto* device_throughput = object(item, "throughput")) {
+                if (auto* device_useful = object(device_throughput, "useful")) {
+                    sample.useful.rolling = number(device_useful, "rolling_graphs_per_second");
+                    sample.useful.cumulative = number(device_useful, "cumulative_graphs_per_second");
+                    sample.useful_completed = integer(device_useful, "completed");
+                }
+                if (auto* device_solver = object(device_throughput, "solver")) {
+                    sample.solver.rolling = number(device_solver, "rolling_graphs_per_second");
+                    sample.solver.cumulative = number(device_solver, "cumulative_graphs_per_second");
+                    sample.solver_completed = integer(device_solver, "completed");
+                }
+            }
+            if (!sample.useful_completed)
+                sample.useful_completed = integer(item, "useful_completed");
+            if (auto* device_shares = object(item, "shares")) {
+                sample.accepted = integer(device_shares, "accepted");
+                sample.rejected = integer(device_shares, "rejected");
+                sample.stale = integer(device_shares, "stale");
+                sample.shares_known = true;
+            }
+            snapshot.devices.push_back(std::move(sample));
+        }
+    }
+    return snapshot;
+}
+
 } // namespace tst::console

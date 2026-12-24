@@ -12,6 +12,8 @@ struct PanelContext {
     std::string engine = "sch1";
     std::string profile = "default";
     std::string config_path;
+    std::string endpoint;
+    std::string worker;
     unsigned cpu_workers = 0;
     std::string memory_layout = "auto";
     bool guardian_enabled = false;

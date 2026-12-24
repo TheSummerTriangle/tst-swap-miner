@@ -370,3 +370,54 @@ Normal compact `N` is a balanced two-column panel with three rows per column:
   grid.
 - Existing navigation keys, preferences, JSON schema/content, ANSI/ASCII
   fallbacks and integrated/standalone shutdown help are unchanged.
+
+## 12. TST-UI-001R2 interaction consistency
+
+R2 closes the interaction differences found in the R0/R1 review without changing
+the Mocha visual language or product-specific panels.
+
+### 12.1 H/Overview uses the periodic dashboard
+
+- `H` in both products is the same overview renderer used by periodic summaries
+  and shutdown output. It is no longer a separate developer performance view.
+- TST Swap Miner removed the standalone `performance_panel`; `render_panel('H')`
+  converts the existing Observatory envelope/worker JSON to a snapshot and calls
+  the shared `render_dashboard` function. Interactive `H` in the supervised
+  parent console uses the same renderer through the JSON overload of
+  `Display::dashboard(...)`; non-supervised sessions reuse the latest snapshot.
+- Compact `H` keeps the shared R1 dashboard geometry: `Session` / `Performance`
+  and `Shares` / `Connection` columns on wide terminals, stacked cleanly when
+  narrow.
+- Detailed `H` adds diagnostic-only sections below the overview:
+  `Throughput diagnostics` (`Solver rate`, `Solver graphs`, `Window`, `Started`,
+  `Completed`) and `Job diagnostics` (`Stale done`, `Discarded`, `Job switches`,
+  `Trim time`, `Search time`, `Recovery`), plus per-device `Utilization` when
+  telemetry provides it. Compact mode omits all of these developer fields.
+- MicroPool already shared `home_block` between `H` and periodic summaries; R2
+  locks that equality with byte-for-byte tests in compact and detailed modes at
+  80, 100 and 120 columns.
+
+### 12.2 Shared shortcut names and feedback
+
+Both products use the same operator-facing names and confirmation text:
+
+| Key | Shared name | Feedback |
+|---|---|---|
+| `H` | `Overview` | Dashboard block (no standalone panel title) |
+| `A` | `Accepted shares` | `Accepted shares On` / `Accepted shares Off` |
+| `J` | `New jobs` | `New jobs On` / `New jobs Off` |
+| `V` | `Verbosity` | `Verbosity quiet` / `Verbosity normal` / `Verbosity verbose` |
+| `C` | `Display` | `Display compact` / `Display detailed` |
+
+- Help panels use these labels and state values (`Overview`, `Accepted shares`,
+  `New jobs`, `Verbosity`, `Display`) consistently; product-specific panels and
+  session controls stay unchanged.
+- TST Swap Miner single-session and Constellation interactive paths both handle
+  `C` and `V` with the same lowercase confirmation text and persist the
+  resulting preferences; Constellation previously handled only `A` and `J`.
+- MicroPool `A`/`J` confirmations now match the shared wording
+  (`Accepted shares`, `New jobs`), while its existing `C`/`V` wording and
+  preference persistence are unchanged.
+- Compact/detailed mode continues to control density across dashboards, panels
+  and applicable event lines; no safety warning, Guardian state, stale condition
+  or failure message is hidden by compact mode.

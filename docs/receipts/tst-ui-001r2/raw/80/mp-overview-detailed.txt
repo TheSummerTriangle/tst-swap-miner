@@ -1,0 +1,34 @@
+── TST Swap MicroPool · MOCK · Running ─────────────────────────────────────────
+── Pool ───────────────────────────────  ── Performance ────────────────────────
+  Uptime             05:08:07              Effective rate     13.82 g/s
+  Workers            2 connected           Rolling rate       13.88 g/s
+  Miners             cpu-ref-a.1,          Network rate       17.067 g/s
+                     cpu-ref-b.1           Time to find       18.5 s
+  Endpoint           127.0.0.1:41235       Block reward       N/A
+  Node               Synchronized          Est. gross/day     N/A
+  Height             16330435              Block effort       N/A
+  Difficulty         8                     Miner throughput   N/A (not measured)
+  Persistence        Healthy               Rate source        pool-settled
+  Source             Mock RPC                                 accepted shares
+  Telemetry          single snapshot
+                     (interval 1000 ms)
+  CPU                2.4% (100% = 1
+                     core)
+  Memory             23.0 MiB
+  Capacity           2 / 32 sessions, 2
+                     / 64 connections
+  Jobs               96 issued / 12
+                     broadcasts
+  Node state         ready
+
+── Shares ─────────────────────────────  ── Blocks ─────────────────────────────
+  Accepted           196                   Confirmed          1
+  Rejected           2                     Matured            0
+  Stale              4 (2.0%)              Orphaned           0
+  Acceptance         97.0%                 Unknown            0
+  Duplicate          1                     Candidates         2 discovered / 2
+  Mismatched         0                                        admitted
+  Predecessor        3                     Accepted           1
+                                           Attempts           2
+                                           Rejected           0
+────────────────────────────────────────────────────────────────────────────────

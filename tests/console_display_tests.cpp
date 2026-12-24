@@ -876,6 +876,7 @@ int main(int argc, char** argv) {
             set_columns("100");
             auto summary_options = options();
             summary_options.summary_interval_ms = 1000;
+            summary_options.compact = true;
             auto periodic = preview_snapshot(1, false);
             periodic.mining.pool_state = tst::stratum::PoolState::active;
             tst::console::Startup startup;
@@ -935,6 +936,35 @@ int main(int argc, char** argv) {
             check(upper < lower && lower < end, "summary section geometry malformed");
             check(lower - upper == 9u, "upper columns are not seven rows");
             check(end - lower == 4u, "lower columns are not three rows");
+            // R2: compact preserves R1 geometry; detailed adds diagnostics and
+            // H/Overview reuses the same renderer as periodic summaries.
+            auto detailed_options = options();
+            detailed_options.summary_interval_ms = 1000;
+            const auto compact_dashboard = flatten_colored(
+                tst::console::render_dashboard(periodic, startup, false, 100, false, true), false);
+            const auto detailed_dashboard = flatten_colored(
+                tst::console::render_dashboard(periodic, startup, false, 100, false, false), false);
+            check(compact_dashboard.find("Throughput diagnostics") == std::string::npos &&
+                  compact_dashboard.find("Job diagnostics") == std::string::npos &&
+                  detailed_dashboard.find("Throughput diagnostics") != std::string::npos &&
+                  detailed_dashboard.find("Job diagnostics") != std::string::npos,
+                  "dashboard compact/detailed diagnostic density mismatch");
+            for (const bool compact_mode : {true, false}) {
+                auto parity_options = options();
+                parity_options.summary_interval_ms = 1000;
+                parity_options.compact = compact_mode;
+                const auto periodic_output = capture([&] {
+                    tst::console::Display display(parity_options, startup, true);
+                    display.stats(periodic);
+                });
+                const auto manual_output = capture([&] {
+                    tst::console::Display display(parity_options, startup, true);
+                    display.stats(periodic);
+                    display.dashboard();
+                });
+                check(manual_output == periodic_output + periodic_output,
+                      "H/Overview output differs from periodic dashboard");
+            }
         }
         // TST-UI-001: temperature colors follow configured Guardian thresholds
         // and availability, never a universal fixed band.
@@ -1334,8 +1364,11 @@ int main(int argc, char** argv) {
         compact.compact = true;
         const auto compact_output = render(snapshot(4), compact);
         const auto detailed_output = render(snapshot(4), options());
-        check(compact_output == detailed_output,
-              "session summary uses the same structured dashboard in compact and detailed modes");
+        check(compact_output != detailed_output &&
+              compact_output.find("Throughput diagnostics") == std::string::npos &&
+              detailed_output.find("Throughput diagnostics") != std::string::npos &&
+              detailed_output.find("Job diagnostics") != std::string::npos,
+              "session summary compact/detailed diagnostic density mismatch");
         check(compact_output.find("AGG") == std::string::npos, "compact mode omits detailed table");
         check(compact_output.find("Devices") != std::string::npos &&
               compact_output.find("GPU 0") != std::string::npos,
@@ -1468,6 +1501,10 @@ int main(int argc, char** argv) {
         const auto help_panel = render_panel_text('?', "", context, options());
         check(help_panel.find("Panels") != std::string::npos &&
               help_panel.find("Accepted shares") != std::string::npos &&
+              help_panel.find("Overview") != std::string::npos &&
+              help_panel.find("New jobs") != std::string::npos &&
+              help_panel.find("Verbosity") != std::string::npos &&
+              help_panel.find("Display") != std::string::npos &&
               help_panel.find("never overrides thermal") != std::string::npos, "keyboard help panel safety");
         const auto engine_panel = render_panel_text('T', "", context, options());
         check(engine_panel.find("SCH1-64K") != std::string::npos &&
@@ -1486,7 +1523,7 @@ int main(int argc, char** argv) {
               unsupervised_help.find("Unavailable") != std::string::npos,
               "unsupervised help reports pause/resume as unavailable");
         const auto empty_panel = render_panel_text('H', "", context, options());
-        check(empty_panel.find("Waiting for worker telemetry") != std::string::npos,
+        check(empty_panel.find("Waiting for telemetry") != std::string::npos,
               "missing telemetry panel handled");
         const std::string enriched = R"({
           "schema_version":1,
@@ -1770,18 +1807,23 @@ int main(int argc, char** argv) {
             compact_h.unicode = true;
             const auto compact_performance = flatten_colored(
                 render_panel('H', preview_envelope(1), compact_h, options()), false);
-            check(compact_performance.find("Useful rate") != std::string::npos &&
-                  compact_performance.find("Current job") != std::string::npos &&
-                  compact_performance.find("Shares") != std::string::npos,
-                  "compact H panel dropped useful operator fields");
+            check(compact_performance.find("Session") != std::string::npos &&
+                  compact_performance.find("Performance") != std::string::npos &&
+                  compact_performance.find("Shares") != std::string::npos &&
+                  compact_performance.find("Connection") != std::string::npos &&
+                  compact_performance.find("Current rate") != std::string::npos,
+                  "compact H panel dropped overview operator fields");
             for (const auto* detailed : {"Solver rate", "Solver graphs", "Started",
-                                         "Completed", "Trim time", "Search time", "Recovery"})
+                                         "Completed", "Trim time", "Search time", "Recovery",
+                                         "Throughput diagnostics", "Job diagnostics"})
                 check(compact_performance.find(detailed) == std::string::npos,
                       "compact H panel retained developer-only fields");
             const auto detailed_performance = flatten_colored(
                 render_panel('H', preview_envelope(1), rich, options()), false);
             check(detailed_performance.find("Solver rate") != std::string::npos &&
-                  detailed_performance.find("Trim time") != std::string::npos,
+                  detailed_performance.find("Trim time") != std::string::npos &&
+                  detailed_performance.find("Throughput diagnostics") != std::string::npos &&
+                  detailed_performance.find("Job diagnostics") != std::string::npos,
                   "detailed H panel lost diagnostic fields");
         }
 
@@ -1800,13 +1842,14 @@ int main(int argc, char** argv) {
             wide.width = 100;
             wide.unicode = true;
             const auto performance = flatten_colored(render_panel('H', preview_envelope(2), wide, options()), false);
-            for (const auto* label : {"Session", "Current window", "Shares", "Current job", "Started",
+            for (const auto* label : {"Session", "Performance", "Shares", "Connection",
+                                      "Throughput diagnostics", "Job diagnostics", "Started",
                                       "Completed", "Stale done", "Discarded", "Job switches",
                                       "Trim time", "Search time", "Recovery", "GPU 0", "RTX 3080"})
                 check(performance.find(label) != std::string::npos,
-                      "performance panel missing current-job or shares detail");
+                      "overview panel missing dashboard or diagnostics detail");
             check(performance.find("Superseded") == std::string::npos,
-                  "performance panel duplicated legacy job-switch counters");
+                  "overview panel duplicated legacy job-switch counters");
             const auto energy = flatten_colored(render_panel('E', preview_envelope(2), wide, options()), false);
             for (const auto* label : {"Board energy", "Avg GPU power", "Active energy", "Inactive GPU",
                                       "Graphs/kJ", "J/Graph", "Daily GPU est", "Efficiency",

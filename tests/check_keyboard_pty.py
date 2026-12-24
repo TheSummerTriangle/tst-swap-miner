@@ -171,15 +171,18 @@ try:
         active = termios.tcgetattr(slave)
         check(not (active[3] & (termios.ICANON | termios.ECHO)),
               "terminal did not enter nonblocking raw/cbreak mode")
-        #[H] performance summary
+        #[H] overview dashboard
         os.write(master, b"?")
         check(reader.wait("Accepted shares", timeout=3), "help panel missing")
+        check(reader.wait("Overview", timeout=3), "help panel missing Overview label")
         os.write(master, b"H")
-        check(reader.wait("PERFORMANCE", timeout=3) and reader.wait("Session", timeout=3), "H panel missing")
+        check(reader.wait("Current rate", timeout=3) and reader.wait("Connection", timeout=3),
+              "H dashboard missing")
         os.write(master, b"G")
         check(reader.wait("GPU 0", timeout=3) and reader.wait("Ampere", timeout=3), "G panel missing")
         os.write(master, b"e")
-        check(reader.wait("ENERGY", timeout=3) and reader.wait("Board energy", timeout=3), "E panel missing")
+        check(reader.wait("ENERGY", timeout=3) and reader.wait("Session Energy", timeout=3) and
+              reader.wait("Device energy", timeout=3), "E panel missing")
         os.write(master, b"S")
         check(reader.wait("SHARES", timeout=3) and reader.wait("Verified", timeout=3), "S panel missing")
         os.write(master, b"N")
@@ -196,7 +199,10 @@ try:
         os.write(master, b"V")
         check(reader.wait("Verbosity verbose", timeout=3), "verbosity toggle confirmation missing")
         os.write(master, b"C")
-        check(reader.wait("Display Detailed", timeout=3), "compact toggle confirmation missing")
+        check(reader.wait("Display detailed", timeout=3), "compact toggle confirmation missing")
+        os.write(master, b"H")
+        check(reader.wait("Throughput diagnostics", timeout=3) and
+              reader.wait("Job diagnostics", timeout=3), "detailed H dashboard missing")
         deadline = time.monotonic() + 3
         prefs = base / "config" / "tst-swap-miner" / "preferences.json"
         while time.monotonic() < deadline and not prefs.exists():

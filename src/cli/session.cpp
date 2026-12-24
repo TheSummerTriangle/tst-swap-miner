@@ -1479,7 +1479,6 @@ int main(int argc, char** argv) {
             tst::console::Keyboard keyboard([&](tst::console::Key key) {
                 const auto title = [&](const char* fallback) {
                     switch (key) {
-                    case tst::console::Key::graph: return std::string("PERFORMANCE");
                     case tst::console::Key::gpu: return std::string("GPU");
                     case tst::console::Key::energy: return std::string("ENERGY");
                     case tst::console::Key::shares: return std::string("SHARES");
@@ -1491,6 +1490,12 @@ int main(int argc, char** argv) {
                 };
                 switch (key) {
                 case tst::console::Key::graph:
+                    if (display) {
+                        const auto telemetry = store ? store->response(observatory_state) : std::string{};
+                        if (telemetry.empty()) display->dashboard();
+                        else display->dashboard(telemetry);
+                    }
+                    break;
                 case tst::console::Key::gpu:
                 case tst::console::Key::energy:
                 case tst::console::Key::shares:
@@ -1498,9 +1503,8 @@ int main(int argc, char** argv) {
                 case tst::console::Key::tuning:
                 case tst::console::Key::help: {
                     if (!display) break;
-                    char character = 'H';
+                    char character = 'G';
                     switch (key) {
-                    case tst::console::Key::graph: character = 'H'; break;
                     case tst::console::Key::gpu: character = 'G'; break;
                     case tst::console::Key::energy: character = 'E'; break;
                     case tst::console::Key::shares: character = 'S'; break;
@@ -1561,7 +1565,7 @@ int main(int argc, char** argv) {
                     if (display) {
                         display->set_compact(console.compact);
                         display->message("CONSOLE", std::string("Display ") +
-                            (console.compact ? "Compact" : "Detailed"));
+                            (console.compact ? "compact" : "detailed"));
                     }
                     sync_console_state();
                     persist_console_preferences();
@@ -1828,6 +1832,17 @@ int main(int argc, char** argv) {
         tst::console::Keyboard keyboard([&](tst::console::Key key) {
             switch (key) {
             case tst::console::Key::graph:
+                if (display) {
+                    std::string telemetry;
+                    if (store) telemetry = store->response();
+                    else {
+                        std::lock_guard lock(latest_mutex);
+                        telemetry = latest_telemetry;
+                    }
+                    if (telemetry.empty()) display->dashboard();
+                    else display->dashboard(telemetry);
+                }
+                break;
             case tst::console::Key::gpu:
             case tst::console::Key::energy:
             case tst::console::Key::shares:
@@ -1835,10 +1850,9 @@ int main(int argc, char** argv) {
             case tst::console::Key::tuning:
             case tst::console::Key::help: {
                 if (!display) break;
-                char character = 'H';
+                char character = 'G';
                 const char* title = "INFO";
                 switch (key) {
-                case tst::console::Key::graph: character = 'H'; title = "PERFORMANCE"; break;
                 case tst::console::Key::gpu: character = 'G'; title = "GPU"; break;
                 case tst::console::Key::energy: character = 'E'; title = "ENERGY"; break;
                 case tst::console::Key::shares: character = 'S'; title = "SHARES"; break;
@@ -1916,7 +1930,7 @@ int main(int argc, char** argv) {
                 if (display) {
                     display->set_compact(console.compact);
                     display->message("CONSOLE", std::string("Display ") +
-                        (console.compact ? "Compact" : "Detailed"));
+                        (console.compact ? "compact" : "detailed"));
                 }
                 {
                     std::string error;
