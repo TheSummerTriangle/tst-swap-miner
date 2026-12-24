@@ -95,3 +95,16 @@ jobs:
           path: build/ctest-windows.xml
           retention-days: 7
           if-no-files-found: warn
+
+  docs-links:
+    name: docs-links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Public documentation and release links
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -I docs/showcase-001/check_showcase.py
+          python3 -I tools/check_public_links.py --online

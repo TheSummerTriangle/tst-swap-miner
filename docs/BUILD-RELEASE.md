@@ -22,7 +22,7 @@ sources and pinned public build inputs without private infrastructure.
 ```bash
 git clone https://github.com/TheSummerTriangle/tst-swap-miner.git
 cd tst-swap-miner
-git checkout release/mocha-2.1-integration
+git checkout main  # or the release tag you are verifying
 ./tools/build-release.sh
 ./tools/verify-release.sh
 ```
@@ -105,7 +105,7 @@ contact a pool or start mining.
 ```powershell
 git clone https://github.com/TheSummerTriangle/tst-swap-miner.git
 cd tst-swap-miner
-git checkout release/mocha-2.1-integration
+git checkout main  # or the release tag you are verifying
 .\tools\build-release.ps1
 .\tools\verify-release.ps1
 ```
@@ -114,10 +114,10 @@ Expected outputs in `dist\`: `tst-swap-miner-win64.zip`,
 `tst-miner-corresponding-source.tar.zst`,
 `corresponding-source.manifest.json`, `SHA256SUMS`.
 
-On a non-Windows host the Windows archive hash/manifest checks are runnable but
-native `.exe` smoke and native build remain **NOT RUN**. The current campaign
-did not have an authorized native Windows host; Windows package hashes are not
-claimed until built there.
+On a non-Windows host the Windows archive hash/manifest checks are runnable, but
+native `.exe` smoke and native build require a Windows host. Native Windows
+packages are built and verified in release CI; physical Windows hardware
+qualification remains open.
 
 ### Driverless Windows commands
 
@@ -193,8 +193,8 @@ cd tst-src/tst-miner
 
 Windows archive-only builds use the same layout with
 `.\tools\build-release.ps1` and `.\tools\verify-release.ps1 --smoke`
-(native Windows host still mandatory; Linux campaign leaves native Windows
-smoke/build **NOT RUN**). `tools/repack-source-archive.py` deterministically
+(native Windows host still mandatory; Linux hosts cannot run native Windows
+smoke/build). `tools/repack-source-archive.py` deterministically
 reproduces the source archive from the extracted tree without Git objects.
 
 ## DIST-001C preflight hardening and native Windows plan
@@ -234,3 +234,26 @@ records the unified cross-platform manifest and preserved Windows identities in
 BLOCKED there until the retained Windows candidate archives are locally
 available; build qualification does not imply physical GPU qualification or
 release authorization.
+
+## Release link maintenance
+
+The GitHub release page is the authoritative download location. Keep
+version-specific links in `README.md`, `docs/INSTALLATION.md` and
+`docs/RELEASE-NOTES-2.3.md` so every published package remains reproducible.
+Do not use `releases/latest/download` while only pre-releases exist.
+
+Before publishing a release:
+
+1. Build and verify both platform packages, the corresponding source and the
+   provenance archive; publish them under the new tag.
+2. Update the release tag in `README.md`, `docs/INSTALLATION.md` and the
+   release notes. The validation script reads the current tag from
+   `README.md` and rejects outdated tags elsewhere.
+3. Run `python3 -I docs/showcase-001/check_showcase.py` and
+   `python3 -I tools/check_public_links.py --online` with a GitHub token.
+4. Confirm the release is marked pre-release for Early Access (or latest stable
+   for 1.0), that all five assets exist, and that the companion-product link is
+   intact.
+5. For 1.0, update the Early Access and qualification wording in the README,
+   release notes and hardware qualification records before publishing as a
+   stable release.

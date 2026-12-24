@@ -222,7 +222,9 @@ advertisement or mandatory proprietary service.
 Quick start:
   Expand-Archive tst-swap-miner-win64.zip -DestinationPath tst-swap-miner
   cd tst-swap-miner
-  .\tst-swap-miner.exe --run --pool HOST:PORT --login WALLET --pass x
+  .\tst-swap-miner.exe --run --pool HOST:PORT --login LOGIN --pass x
+  LOGIN is a worker name for your own MicroPool, or a public wallet address if
+  the pool asks for one.
 
 Live pool mining continues until Ctrl+C unless --duration-ms, --shares or
 --max-graphs sets a session limit. `tst-swap-miner.exe --help` lists all options.
@@ -309,9 +311,9 @@ Tools:
   components are included.
 
 Verify:
-  Get-FileHash -Algorithm SHA256 * ; compare with SHA256SUMS (or use Python
-  tools/verify-release.py). .\tst-swap-miner.exe --help and
-  .\tst-cli.exe --list-profiles run without a GPU driver.
+  Get-FileHash -Algorithm SHA256 * ; compare with SHA256SUMS.
+  .\tst-swap-miner.exe --help and .\tst-cli.exe --list-profiles run without a
+  GPU driver.
 
 Corresponding source:
   Complete corresponding source for this release and the pinned third-party

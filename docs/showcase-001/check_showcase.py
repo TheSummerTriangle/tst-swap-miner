@@ -132,6 +132,18 @@ for f, text in every.items():
             continue
         for m in re.finditer(pat, strip_code(body) if why != "personal path or private address" else body):
             fails.append(f"{f.relative_to(ROOT)}: {why}: {m.group(0)!r}")
+RELEASE = "https://github.com/TheSummerTriangle/tst-swap-miner/releases"
+tag_match = re.search(re.escape(RELEASE) + r"/tag/(v[0-9A-Za-z._-]+)", readme)
+TAG = tag_match.group(1) if tag_match else "__missing__"
+if not tag_match:
+    fails.append("README missing current release page link")
+version_match = re.search(
+    r'version\s*=\s*"([^"]+)"',
+    (ROOT / "include/tst/version.hpp").read_text(encoding="utf-8"),
+)
+VERSION = version_match.group(1) if version_match else "__missing__"
+if not version_match:
+    fails.append("version.hpp missing version string")
 required = [
     (r"(?i)zero developer fee", "zero-fee statement"), (r"GPL-3\.0-or-later", "license"),
     (r"RTX 3080", "qualified hardware"), (r"(?i)Early Access release is published", "published-release disclosure"),
@@ -142,13 +154,13 @@ required = [
     (r"(?i)not involved|no GPU, pool or wallet", "console image provenance"),
     (r"docs/INSTALLATION\.md", "installation link"), (r"docs/MICROPOOL\.md", "MicroPool link"),
     (r"(?i)tst-(swap-)?miner-win64\.zip", "Windows package name"), (r"(?i)tst-(swap-)?miner-linux-x86_64\.tar\.zst", "Linux package name"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r4/tst-swap-miner-linux-x86_64.tar.zst"), "Linux direct download"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r4/tst-swap-miner-win64.zip"), "Windows direct download"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r4/SHA256SUMS"), "checksum link"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r4/tst-swap-miner-provenance.zip"), "provenance ZIP link"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r4/tst-miner-corresponding-source.tar.zst"), "corresponding source link"),
-    (re.escape("https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r4"), "release page link"),
-    (r"(?i)2\.3\.0-early-access", "Early Access version"),
+    (re.escape(f"{RELEASE}/download/{TAG}/tst-swap-miner-linux-x86_64.tar.zst"), "Linux direct download"),
+    (re.escape(f"{RELEASE}/download/{TAG}/tst-swap-miner-win64.zip"), "Windows direct download"),
+    (re.escape(f"{RELEASE}/download/{TAG}/SHA256SUMS"), "checksum link"),
+    (re.escape(f"{RELEASE}/download/{TAG}/tst-swap-miner-provenance.zip"), "provenance ZIP link"),
+    (re.escape(f"{RELEASE}/download/{TAG}/tst-miner-corresponding-source.tar.zst"), "corresponding source link"),
+    (re.escape(f"{RELEASE}/tag/{TAG}"), "release page link"),
+    (re.escape(VERSION), "Early Access version"),
 ]
 for pat, what in required:
     if not re.search(pat, readme):
