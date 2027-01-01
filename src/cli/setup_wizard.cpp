@@ -558,6 +558,7 @@ public:
         enabled_ = true;
         DWORD output = original_output_ | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
         SetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), output);
+        set_terminal_title(tst::product);
         std::cout << "\033[?25l";
         return true;
 #else
@@ -569,6 +570,7 @@ public:
         raw.c_cc[VTIME] = 0;
         if (tcsetattr(STDIN_FILENO, TCSANOW, &raw) != 0) return false;
         enabled_ = true;
+        set_terminal_title(tst::product);
         std::cout << "\033[?25l" << std::flush;
         return true;
 #endif

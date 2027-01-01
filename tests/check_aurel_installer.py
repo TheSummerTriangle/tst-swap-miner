@@ -103,7 +103,7 @@ with tempfile.TemporaryDirectory(prefix="tst-aurel-cli-") as temporary:
     check(failed.returncode == 1 and "failed" in failed.stderr and
           "driver_identity_unavailable" in failed.stderr,
           "driverless install did not fail cleanly: " + failed.stdout + failed.stderr)
-    check(not (xdg_data / "tst-miner").exists(),
+    check(not (xdg_data / "tst-swap-miner").exists() and not (xdg_data / "tst-miner").exists(),
           "driverless install created private installation state")
 
     removed = run(["--remove-advanced-thermal"])
@@ -113,11 +113,11 @@ with tempfile.TemporaryDirectory(prefix="tst-aurel-cli-") as temporary:
     # Build a verified private installation fixture and verify CLI detection.
     arch = arch_name()
     driver = "595.99.02"
-    data_root = xdg_data / "tst-miner" / "aurel"
+    data_root = xdg_data / "tst-swap-miner" / "aurel"
     version_rel = f"versions/{arch}/{driver}"
     version_dir = data_root / version_rel
     version_dir.mkdir(parents=True, mode=0o700)
-    for directory in (xdg_data, xdg_data / "tst-miner", data_root,
+    for directory in (xdg_data, xdg_data / "tst-swap-miner", data_root,
                       data_root / "versions", data_root / "versions" / arch,
                       version_dir):
         directory.chmod(0o700)

@@ -52,7 +52,8 @@ int main(int argc, char** argv) {
             mode != "index" && mode != "observatory" && mode != "guardian" &&
             mode != "guardian-reconnect" && mode != "recover-restricted" &&
             mode != "same-header-difficulty" && mode != "attribution" &&
-            mode != "stale-telemetry") {
+            mode != "stale-telemetry" && mode != "resume-pause" &&
+            mode != "resume-stale" && mode != "resume-outage") {
             std::cerr << "unknown mode\n";
             return 2;
         }
@@ -66,7 +67,9 @@ int main(int argc, char** argv) {
         const bool force_single = test_env("TST_CONSTELLATION_TEST_SINGLE_DEVICE") == "1";
         if (!force_single && (mode == "multi" || mode == "duplicate" || mode == "observatory" ||
             mode == "guardian" || mode == "guardian-reconnect" || mode == "recover-restricted" ||
-            mode == "same-header-difficulty" || mode == "attribution")) {
+            mode == "same-header-difficulty" || mode == "attribution" ||
+            mode == "stale-telemetry" || mode == "resume-pause" ||
+            mode == "resume-stale" || mode == "resume-outage")) {
             settings.multi_gpu.enabled = true;
         } else if (force_single) {
             settings.device.index = 0;
@@ -109,25 +112,31 @@ int main(int argc, char** argv) {
         options.ownership.class_capacity =
             (mode == "multi" || mode == "duplicate" || mode == "observatory" ||
              mode == "guardian" || mode == "guardian-reconnect" || mode == "recover-restricted" ||
-             mode == "same-header-difficulty" || mode == "attribution") ? 5 : 2;
+             mode == "same-header-difficulty" || mode == "attribution" ||
+             mode == "resume-pause" || mode == "resume-stale" || mode == "resume-outage") ? 5 : 2;
         options.ownership.min_nonces_per_class = 16;
         options.run.pools = {{"127.0.0.1", static_cast<std::uint16_t>(port)}};
+        if (const auto value = test_env("TST_CONSTELLATION_TEST_BACKUP_PORT"); !value.empty())
+            options.run.pools.push_back({"127.0.0.1", static_cast<std::uint16_t>(std::stoul(value))});
         options.run.protocol.credentials.login = "fixture";
         options.run.protocol.credentials.password = "x";
         options.run.protocol.credentials.agent = "TST-Constellation-Test";
         options.run.protocol.response_timeout_ms = 1000;
         options.run.protocol.keepalive_ms = 500;
         options.run.connect_timeout_ms = 500;
-        options.run.max_reconnects = mode == "guardian-reconnect" ? 3 :
+        if (mode == "resume-outage") options.run.max_reconnects.reset();
+        else options.run.max_reconnects = mode == "guardian-reconnect" ? 3 :
             (mode == "same-header-difficulty" ? 2 : 0);
-        options.run.failover_after = 1;
+        options.run.failover_after = test_env("TST_CONSTELLATION_TEST_BACKUP_PORT").empty() ? 1 : 3;
         options.run.duration_ms = (mode == "guardian" || mode == "guardian-reconnect" ||
                                    mode == "recover-restricted") ? 2000 :
             (mode == "attribution" ? 3000 :
-             (mode == "same-header-difficulty" ? 1800 : 2500));
+             (mode == "same-header-difficulty" ? 1800 :
+              (mode == "resume-outage" ? 5000 : 2500)));
         if (mode != "observatory" && mode != "guardian" &&
             mode != "guardian-reconnect" && mode != "recover-restricted" &&
-            mode != "same-header-difficulty" && mode != "attribution")
+            mode != "same-header-difficulty" && mode != "attribution" &&
+            mode != "resume-stale")
             options.run.max_submissions = 1;
         options.run.report_interval_ms = 200;
         options.run.cpu_workers = 1;
@@ -206,6 +215,12 @@ int main(int argc, char** argv) {
              << ",\"useful_graphs_completed\":" << result.report.statistics.useful_graphs_completed
              << ",\"stale_graphs\":" << result.report.statistics.switched_graphs_completed
              << ",\"discarded_graphs\":" << result.report.statistics.switched_graphs_dropped
+             << ",\"pool_stale\":" << result.report.statistics.remote_stale
+             << ",\"jobs\":" << result.report.statistics.jobs
+             << ",\"connections\":" << result.report.statistics.connections
+             << ",\"reconnects\":" << result.report.statistics.reconnects
+             << ",\"authentication_failures\":" << result.report.statistics.authentication_failures
+             << ",\"pool_switches\":" << result.report.statistics.pool_switches
              << ",\"elapsed_seconds\":" << result.report.elapsed_seconds
              << ",\"solutions\":" << result.report.statistics.solutions << "}\n";
         return result.exit_code;

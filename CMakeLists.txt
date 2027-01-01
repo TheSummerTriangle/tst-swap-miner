@@ -330,6 +330,9 @@ if(BUILD_TESTING)
     add_test(NAME pool-display-cli COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_pool_display.py
         $<TARGET_FILE:tst-pool-display-tests> ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/swap-mainnet-16276124.txt)
     set_tests_properties(pool-display-cli PROPERTIES TIMEOUT 30)
+    add_test(NAME watchdog-recovery-cli COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_recovery_watchdog.py
+        $<TARGET_FILE:tst-pool-display-tests> ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/swap-mainnet-16276124.txt)
+    set_tests_properties(watchdog-recovery-cli PROPERTIES TIMEOUT 90)
     add_test(NAME observatory-api COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_observatory.py
         $<TARGET_FILE:tst-pool-display-tests> ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/swap-mainnet-16276124.txt)
     set_tests_properties(observatory-api PROPERTIES TIMEOUT 25)
@@ -358,6 +361,11 @@ if(BUILD_TESTING)
     target_link_libraries(tst-productive-health-tests PRIVATE tst_stratum)
     add_test(NAME productive-health COMMAND tst-productive-health-tests)
     set_tests_properties(productive-health PROPERTIES TIMEOUT 30)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME release-r1-loopback-contract COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_release_r1_loopback.py)
+        set_tests_properties(release-r1-loopback-contract PROPERTIES TIMEOUT 30)
+    endif()
     if(NOT WIN32 AND Python3_Interpreter_FOUND)
         add_test(NAME seeda-fault-lifecycle COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_seeda_fault_lifecycle.py
@@ -642,6 +650,23 @@ if(BUILD_TESTING)
     endif()
     set_tests_properties(constellation-session PROPERTIES TIMEOUT 120
         LABELS "portable;obs003d")
+    add_executable(tst-constellation-outage-worker tests/constellation_outage_worker.cpp
+        src/constellation/constellation_worker.cpp)
+    target_link_libraries(tst-constellation-outage-worker PRIVATE
+        tst_constellation_c2 tst_stratum tst_yyjson Threads::Threads)
+    set(TST_OUTAGE_DRIVER "")
+    if(WIN32)
+        set(TST_OUTAGE_DRIVER $<TARGET_FILE:tst_fake_cuda>)
+    endif()
+    add_test(NAME constellation-outage COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_constellation_outage.py
+        $<TARGET_FILE:tst-constellation-session-runner>
+        $<TARGET_FILE:tst-constellation-outage-worker>
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/swap-mainnet-16276124.txt
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/swap-mainnet-16276122.txt
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${TST_OUTAGE_DRIVER})
+    set_tests_properties(constellation-outage PROPERTIES TIMEOUT 90)
     if(WIN32)
         add_test(NAME presentation-regression COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_presentation_regression.py

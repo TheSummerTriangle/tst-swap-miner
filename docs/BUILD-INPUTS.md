@@ -40,8 +40,8 @@ Key pins:
   before the pinned V2 overlay (`solver.v2limit.cpp` `6043494b…`,
   `solution_limit.hpp` `6008d203…`).
 - Relay/alias/Track A inputs (see inventory): `swap_sm86.relay.cu`
-  `a9bd11f8…`, `mean_c29.relay.cu` `f43dbcdd…`,
-  `mean_c29.mem8.relay.cu` `9488de24…`, `tail_pipeline.hpp` `607542a5…`.
+  `8be5e913…`, `mean_c29.relay.cu` `f57ca136…`,
+  `mean_c29.mem8.relay.cu` `5d9c53d1…`, `tail_pipeline.hpp` `607542a5…`.
 - Swap verifier (`swap-dev/swap` v3.4.1 lineage), BLAKE2 reference files
   (CC0-1.0) and yyjson 0.10.0 (commit `9ddba001…`, MIT) are hosted in
   `third_party/` with notices.

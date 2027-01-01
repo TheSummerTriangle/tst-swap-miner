@@ -215,6 +215,10 @@ def finalize_windows_package(manifest, files, *, launcher_bytes, cli_bytes, lice
 
 
 README_WINDOWS = r"""TST Swap Miner - Windows x64 release
+COMMUNITY BETA - Revision 6 (v2.3.0-early-access-r6)
+
+This is an unsigned preview for testers, not production-ready. No binary of this
+revision had completed GPU qualification or endurance when it was packaged.
 
 Zero developer fee. Cuckaroo29s for Swap (XWP). No account, telemetry,
 advertisement or mandatory proprietary service.
@@ -245,7 +249,7 @@ First-time setup:
 Configuration:
   --config PATH --profile NAME --generate-config PATH --validate-config PATH
   --list-profiles --list-devices --save-preferences. User preferences and
-  optional persistent statistics use %LOCALAPPDATA%\tst-swap-miner by default. An existing tst-miner folder from an earlier release is still used; it is never moved.
+  optional persistent statistics use %LOCALAPPDATA%\tst-swap-miner by default. An existing tst-miner folder from an earlier release is copied once to tst-swap-miner (permissions preserved, canonical files never overwritten); the old folder is left untouched. Explicit config paths are respected.
 
 Optional local features (no external service required):
   --monitor-port PORT       loopback-only Observatory dashboard and read-only API
@@ -293,8 +297,10 @@ Runtime:
   qualification, which requires a receipted GPU/OS/driver-release pairing.
 
 Hardware boundary:
-  Release-qualified: NVIDIA GeForce RTX 3080 12 GB, Windows x64 and Linux
-  x86_64. RTX 40/50 builds exist but community verification is pending.
+  Community beta: not yet release-qualified on any GPU. Earlier revisions were
+  tested on NVIDIA GeForce RTX 3080 12 GB; those results do not carry over, and
+  the SeedA P0 endurance gate is open. RTX 40/50 builds exist but community
+  verification is pending.
   AMD, mixed-vendor and unlisted NVIDIA architectures are not supported.
   Native Windows Constellation C4 process/IPC and single-GPU validation are
   implemented; Linux C3 and Windows C4 multi-device orchestration is implemented
@@ -433,7 +439,8 @@ def main():
                 },
                 "licenses": sorted(licenses),
                 "supported_hardware": {
-                    "release_qualified": ["NVIDIA GeForce RTX 3080 12 GB (Windows x64)"],
+                    "release_qualified": [],
+            "beta_target": ["NVIDIA GeForce RTX 3080 12 GB (Windows x64)"],
                     "built_pending_qualification": ["RTX 40-series", "RTX 50-series"],
                     "unsupported": ["AMD", "mixed-vendor"],
                     "windows_multi_gpu": "Constellation C4 native process/IPC implementation; physical multi-GPU qualification pending (unqualified support)",

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "pool_display.hpp"
+#include "tst/productive_health.hpp"
 #include "tst/stratum.hpp"
 #include <algorithm>
 #include <chrono>
@@ -20,7 +21,9 @@ tst::stratum::PoolPipeline standin_pipeline(std::function<void(tst::console::Dev
         const char* device_name = std::getenv("TST_DISPLAY_DEVICE_NAME");
         if (display) display({device_name && *device_name ? device_name : "Fixture RTX 3080",
                               "sm_86", pci ? pci : "", "12G"});
-        std::ifstream fixture(TST_DISPLAY_FIXTURE);
+        const auto* override_fixture = std::getenv("TST_STANDIN_FIXTURE");
+        std::ifstream fixture(override_fixture && *override_fixture
+                                  ? override_fixture : TST_DISPLAY_FIXTURE);
         std::string header, nonce, proof;
         std::getline(fixture, header);
         std::getline(fixture, nonce);
@@ -32,8 +35,29 @@ tst::stratum::PoolPipeline standin_pipeline(std::function<void(tst::console::Dev
         std::copy(edges.begin(), edges.end(), candidate.edges.begin());
         const auto started = std::chrono::steady_clock::now();
         const auto* fault_path = std::getenv("TST_STANDIN_FAULT_ONCE");
+        const auto* exhaust = std::getenv("TST_STANDIN_EXHAUST");
         for (std::uint64_t i = 0; !stop.stop_requested() && (!limit || i < *limit); ++i) {
             const auto job = hooks.next();
+            // Every graph faults and falls back until the worker's consecutive
+            // fault budget is spent, as the CUDA relay does under X10_SEARCH_CAP.
+            if (exhaust && *exhaust) {
+                tst::stratum::ConsecutiveRecoveryBudget budget;
+                while (budget.consume()) {
+                    hooks.recovery(32, false);
+                    hooks.recovery(32, true);
+                    tst::solver::Result fallback;
+                    fallback.statistics.graphs_completed = 1;
+                    hooks.publish(job, fallback);
+                }
+                throw tst::stratum::ProductiveFault("synthetic recovery exhaustion fixture");
+            }
+            // A device call that never returns or honors cancellation. Once per
+            // marker file, so that the watchdog's replacement attempt is healthy.
+            if (const auto* hang = std::getenv("TST_STANDIN_HANG");
+                hang && *hang && !std::filesystem::exists(hang)) {
+                std::ofstream(hang).close();
+                for (;;) std::this_thread::sleep_for(std::chrono::seconds(1));
+            }
             tst::solver::Result result;
             result.statistics.graphs_completed = 1;
             if (!i) {

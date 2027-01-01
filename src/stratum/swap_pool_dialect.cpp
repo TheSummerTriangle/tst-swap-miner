@@ -124,7 +124,10 @@ public:
         const bool ok = status == "ok" || status == "OK";
         switch (pending) {
         case PoolRequest::login:
-            return ok ? PoolOutcome::accepted : PoolOutcome::rejected;
+            if (ok) return PoolOutcome::accepted;
+            if (reply.failed && reply.error_code == "-32508")
+                return PoolOutcome::capacity;
+            return PoolOutcome::rejected;
         case PoolRequest::submit:
             if (ok) return PoolOutcome::accepted;
             if (status == "stale") return PoolOutcome::stale;
@@ -136,6 +139,8 @@ public:
             return PoolOutcome::accepted;
         }
         case PoolRequest::job:
+            if (reply.failed && (reply.error_code == "-32506" || reply.error_code == "-32508"))
+                return PoolOutcome::no_work;
             break;
         }
         throw ProtocolError("job request failed");

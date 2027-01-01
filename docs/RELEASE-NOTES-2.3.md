@@ -1,5 +1,45 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-# TST Swap Miner 2.3 Early Access release notes — Revision 4
+# TST Swap Miner 2.3 Early Access release notes — Revision 6
+
+**Official Community Beta — Revision 6** of TST Swap Miner (`v2.3.0-early-access-r6`): open-source, zero-developer-fee Swap (XWP) mining on NVIDIA GPUs. This is an unsigned community beta for testers. It is **not** a final stable release and not a universal hardware qualification.
+
+### Downloads
+
+- **[Linux x86_64](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r6/tst-swap-miner-linux-x86_64.tar.zst)** — glibc 2.35 or newer
+- **[Windows x64](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r6/tst-swap-miner-win64.zip)**
+- [Checksums](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r6/SHA256SUMS) · [Corresponding source](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r6/tst-miner-corresponding-source.tar.zst)
+
+### Changes since Revision 4
+
+- **Automatic mining recovery.** The miner waits through a pool-side mining pause and resumes, retries with bounded backoff, fails over between pools and keeps the watchdog informed while it has no work, so only a hung worker is restarted.
+- **Solver and watchdog reliability.** Eight consecutive graph faults, or sustained degradation that job churn or an operating limit does not explain, end the worker. The supervisor reinitializes the solver at most twice, then stops with exit code 7. A failure that arrives as the solver pipeline finishes is now reported as that failure instead of a generic exit. Stopping during a fallback solve exits cleanly.
+- **Settings migration.** The one-time copy of a legacy `tst-miner` folder is published atomically and never overwrites an existing folder.
+- **Mocha console.** The unified dashboard and console presentation.
+
+### Supported hardware and drivers
+
+- NVIDIA only, official driver R580 series or newer. No CUDA toolkit needed. AMD and mixed-vendor systems are not supported.
+- Physical results exist for one card, the RTX 3080 12 GB. Physical 8 GB cards, other RTX 30-series cards, RTX 40 and 50 series, and multi-GPU are **not** qualified; building for a card is not qualification.
+- **Automatic VRAM junction protection (95 °C) covers only the RTX 3080 12 GB (device `0x220A`) on Windows driver `621.01` or conventional Linux driver `620.70.10`.** With any other card or driver the junction reading is display-only or unavailable and Guardian is not armed automatically. Set your own limits and watch temperatures.
+
+### Testing status
+
+- **Maintainer-reported:** both final Revision 6 packages mined on one RTX 3080 12 GB test system under Linux and under Windows, and went idle and recovered automatically. No independent receipt of those runs is published.
+- Package checks: release verification and smoke test passed on both platforms; the GPU code is byte-identical to the Revision 5 community beta build.
+- **Endurance is still open.** A persistent solver fallback once held a miner near 1 graph per second for hours. The probable cause was fixed in Revision 3 and checked by fault injection, but the endurance run that closes this item has not been done.
+- The README inside each package says no binary had completed GPU qualification or endurance **when it was packaged**.
+
+### Source
+
+Packages were built from development commit `9503113982b30f55c80c575f79807e3788558e11`. The corresponding source archive is a public export of that revision: every source file compiled into the shipped executables is byte-identical; internal notes, research material and infrastructure identifiers are removed. The `manifest.json` inside the packages records the development commit.
+
+### Feedback
+
+Please report problems and results at [Issues](https://github.com/TheSummerTriangle/tst-swap-miner/issues). Include GPU model, driver version, operating system and the output of `--diagnostics`. Do not post wallet secrets.
+
+---
+
+## Earlier revisions
 
 Mocha 2.3 is a usability and first-run reliability release on top of the Mocha
 2.2 console and standalone-launcher integration. **Revision 4**
@@ -8,13 +48,7 @@ presentation with its independent audit-remediation fixes on top of Revision 3's
 reliability corrections. It is an unsigned Early Access preview, not
 production-ready.
 
-## Downloads
-
-Packages, `SHA256SUMS`, the provenance ZIP and the corresponding source are on the
-[release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r4).
-Both platform packages are built from the same verified source revision.
-
-## What changed in Revision 4 (`TST-UI-001`)
+### What changed in Revision 4 (`TST-UI-001`)
 
 - **Unified Mocha dashboard and console presentation.** The Overview (`H`)
   renders the same shared two-column dashboard as periodic summaries and
@@ -48,7 +82,7 @@ Both platform packages are built from the same verified source revision.
 - **Deferred cosmetic item.** The miner uptime text color/readability
   improvement is deferred to the first post-1.0 update.
 
-## What changed in Revision 3
+### What changed in Revision 3
 
 - **Epoch telemetry and candidate rejection (`MINER-REL-004R1`).** Worker epoch
   telemetry ignores late-epoch heartbeats, and candidates from a stale job
@@ -69,7 +103,7 @@ Both platform packages are built from the same verified source revision.
   troubleshooting guidance, resolved pinned-workspace documentation links and
   the current security policy.
 
-## Highlights
+### Highlights
 
 - `./tst-swap-miner --setup`: a compact, keyboard-driven first-run wizard
   covering hardware compatibility, pools, wallet/login, worker credential,
@@ -83,7 +117,7 @@ Both platform packages are built from the same verified source revision.
   fallbacks; launcher dispatch and help updated on Linux and Windows.
 - Version `2.3.0-early-access`.
 
-## Quality
+### Quality
 
 - 65 of 66 CPU tests pass on the Revision 4 candidate; the only failure is the
   documented pre-existing `setup-wizard-aurel` fixture exception above.
@@ -97,10 +131,10 @@ Both platform packages are built from the same verified source revision.
 - Packaged binaries carry the required Revision 2/3 reliability markers on both
   Linux and Windows and preserve the qualified CUDA SASS/PTX identities.
 
-## Live smoke observation (2026-12-24)
+### Live smoke observation (2026-12-24)
 
 A 5-cycle live smoke ran for 335 s on one Windows RTX 3080 12 GB miner paired
-with the upgraded Polaris MicroPool:
+with the upgraded reference MicroPool:
 
 - 128 shares accepted by both miner and pool, 0 rejected and 0 stale; 14 pool
   blocks confirmed; miner 4,614 graphs completed at 13.724 g/s.
@@ -114,7 +148,7 @@ qualification. The tested production source is the UI-001R3 revision; the
 subsequent MicroPool test-only Windows assertion change does not alter miner
 binaries.
 
-## 24-hour live observation (2026-12-22)
+### 24-hour live observation (2026-12-22)
 
 An owner-confirmed 24-hour live mainnet observation ran on Windows 11 x64 with
 one NVIDIA GeForce RTX 3080 12 GB (driver 621.01) against TST Swap MicroPool
@@ -135,7 +169,7 @@ one NVIDIA GeForce RTX 3080 12 GB (driver 621.01) against TST Swap MicroPool
   qualify the final Revision 3 or later binaries, close seven-day endurance, or
   replace restart/failure/power-loss drills and other-card qualification.
 
-## Limitations and not included
+### Limitations and not included
 
 - Early Access packages are unsigned. Qualification remains limited to the
   existing ten-minute live sessions on one RTX 3080 12 GB, the scoped 24-hour

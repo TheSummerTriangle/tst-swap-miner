@@ -258,7 +258,7 @@ void apply_session(yyjson_val* object, SessionSettings& out, const std::string& 
     if (auto* value = member(object, "shares"))
         out.shares = optional_uint(value, path + ".shares", 1, 0xFFFFFFFFu);
     if (auto* value = member(object, "max_reconnects"))
-        out.max_reconnects = uint_field(value, path + ".max_reconnects", 0, 10);
+        out.max_reconnects = optional_uint(value, path + ".max_reconnects", 0, 10);
     if (auto* value = member(object, "connect_timeout_ms"))
         out.connect_timeout_ms = uint_field(value, path + ".connect_timeout_ms", 10, 5000);
     if (auto* value = member(object, "response_timeout_ms"))
@@ -692,9 +692,15 @@ std::string absolute_or_relative(const std::filesystem::path& path) {
     return path.lexically_normal().string();
 }
 
-std::filesystem::path config_directory() {
+namespace {
+std::filesystem::path config_directory_for_preferences(bool migrate) {
     const auto base = user_base(true);
-    return tst::naming::application_directory(base);
+    return tst::naming::application_directory(base, migrate);
+}
+} // namespace
+
+std::filesystem::path config_directory() {
+    return config_directory_for_preferences(true);
 }
 
 std::filesystem::path state_directory() {
@@ -847,9 +853,9 @@ std::string template_json(const std::string& default_profile) {
          << "  \"default_profile\": \"" << default_profile << "\",\n"
          << "  \"defaults\": {\n"
          << "    \"pool\": {\"endpoints\": [], \"login\": \"\", \"password\": \"\",\n"
-         << "             \"agent\": \"TST-Miner/Swap\", \"failover_after\": 3},\n"
+         << "             \"agent\": \"TST-Swap-Miner/Swap\", \"failover_after\": 3},\n"
          << "    \"session\": {\"coin\": \"xwp\", \"duration_ms\": null, \"max_graphs\": null,\n"
-         << "                \"shares\": null, \"max_reconnects\": 2,\n"
+         << "                \"shares\": null, \"max_reconnects\": null,\n"
          << "                \"connect_timeout_ms\": 3000, \"response_timeout_ms\": 2000},\n"
          << "    \"worker\": {\"cpu_workers\": 3},\n"
          << "    \"watchdog\": {\"enabled\": true, \"timeout_ms\": 30000, \"max_restarts\": 5},\n"
@@ -968,7 +974,7 @@ std::string settings_json(const Settings& s) {
          << ", \"duration_ms\": " << number(s.session.duration_ms)
          << ", \"max_graphs\": " << number(s.session.max_graphs)
          << ",\n                \"shares\": " << number(s.session.shares)
-         << ", \"max_reconnects\": " << s.session.max_reconnects
+         << ", \"max_reconnects\": " << number(s.session.max_reconnects)
          << ",\n                \"connect_timeout_ms\": " << s.session.connect_timeout_ms
          << ", \"response_timeout_ms\": " << s.session.response_timeout_ms << "},\n"
          << "    \"worker\": {\"cpu_workers\": " << s.worker.cpu_workers << "},\n"
@@ -1086,9 +1092,17 @@ Loaded load(const std::filesystem::path& explicit_config, const std::string& cli
         parsed.defaults = builtin_defaults();
     }
 
+    const bool explicit_source = !explicit_config.empty() ||
+        (std::getenv("TST_MINER_CONFIG") && *std::getenv("TST_MINER_CONFIG"));
+    const auto discovered_preferences = explicit_source
+        ? [&] {
+            const auto directory = config_directory_for_preferences(false);
+            return directory.empty() ? std::filesystem::path{} : directory / "preferences.json";
+        }()
+        : default_preferences_path();
     loaded.preferences_path = !preferences_override.empty() ? preferences_override :
         (env_path("TST_MINER_PREFERENCES") ? std::filesystem::path(env_path("TST_MINER_PREFERENCES")) :
-         default_preferences_path());
+         discovered_preferences);
     Preferences preferences;
     std::string preference_warning;
     if (read_preferences(loaded.preferences_path, preferences, preference_warning)) {
@@ -1161,7 +1175,8 @@ void validate(const Settings& s) {
     if (s.session.duration_ms && !*s.session.duration_ms) fail("$.defaults.session.duration_ms", "must be positive");
     if (s.session.max_graphs && !*s.session.max_graphs) fail("$.defaults.session.max_graphs", "must be positive");
     if (s.session.shares && !*s.session.shares) fail("$.defaults.session.shares", "must be positive");
-    if (s.session.max_reconnects > 10) fail("$.defaults.session.max_reconnects", "must not exceed 10");
+    if (s.session.max_reconnects && *s.session.max_reconnects > 10)
+        fail("$.defaults.session.max_reconnects", "must not exceed 10");
     if (s.session.connect_timeout_ms < 10 || s.session.connect_timeout_ms > 5000)
         fail("$.defaults.session.connect_timeout_ms", "must be 10-5000 ms");
     if (s.session.response_timeout_ms < 10 || s.session.response_timeout_ms > 60000)
@@ -1349,7 +1364,7 @@ std::string redacted_summary(const Settings& s, const Loaded* loaded) {
         (s.session.duration_ms ? std::to_string(*s.session.duration_ms) + " ms" : std::string("unlimited")) +
         "  graphs " + (s.session.max_graphs ? std::to_string(*s.session.max_graphs) : std::string("unlimited")) +
         "  shares " + (s.session.shares ? std::to_string(*s.session.shares) : std::string("unlimited")) +
-        "  reconnects " + std::to_string(s.session.max_reconnects));
+        "  reconnects " + (s.session.max_reconnects ? std::to_string(*s.session.max_reconnects) : std::string("unlimited")));
     std::string selection = "device " + std::to_string(s.device.index);
     if (s.device.uuid && !s.device.uuid->empty()) selection = "device UUID selected";
     if (s.multi_gpu.enabled) selection = "multi_gpu " +

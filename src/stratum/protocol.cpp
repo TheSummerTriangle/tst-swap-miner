@@ -176,8 +176,17 @@ void Protocol::receive(std::string_view frame, std::uint64_t now) {
             ++p.stats.authentication_failures;
             throw AuthenticationError("pool authentication rejected");
         }
+        if (disposition == PoolOutcome::capacity) {
+            p.pending.erase(found);
+            throw PoolCapacityError("pool login capacity temporarily exhausted");
+        }
         p.pending.erase(found);
         p.authenticate(); p.request(Impl::Kind::job,"{}",now);
+        return;
+    }
+    if (pending.kind == Impl::Kind::job) {
+        if (disposition != PoolOutcome::no_work) throw ProtocolError("job request failed");
+        p.pending.erase(found);
         return;
     }
     if (pending.kind == Impl::Kind::submit) {
@@ -191,6 +200,8 @@ void Protocol::receive(std::string_view frame, std::uint64_t now) {
             ++p.stats.remote_stale; outcome = "stale"; share_outcome = ShareOutcome::stale; break;
         case PoolOutcome::rejected:
             ++p.stats.rejected; outcome = "rejected"; share_outcome = ShareOutcome::rejected; break;
+        case PoolOutcome::no_work:
+            throw ProtocolError("unexpected no-work submit response");
         }
         const bool late = !p.active || pending.generation != p.active->work.identity.generation;
         if (late) ++p.stats.late_responses;
@@ -199,6 +210,11 @@ void Protocol::receive(std::string_view frame, std::uint64_t now) {
             ",\"outcome\":" + json::quote(outcome) + ",\"code\":" + reply.error_code +
             ",\"message\":" + json::quote(reply.error_message) +
             ((p.config.profile || p.config.human_events) && pending.sent_at ? ",\"submit_ms\":" + std::to_string(now-pending.sent_at) : "") + "}");
+        if (disposition == PoolOutcome::stale && !late) {
+            p.discard_unsent_shares();
+            p.active.reset();
+            ++p.generation;
+        }
     }
     p.pending.erase(found);
 }
@@ -238,6 +254,31 @@ unsigned backoff_ms(unsigned failures, unsigned initial, unsigned maximum) {
     unsigned value = initial;
     while (failures-- && value < maximum) value = value > maximum/2 ? maximum : value*2;
     return value;
+}
+PoolBudget::PoolBudget(std::size_t pools, std::optional<unsigned> max_reconnects, unsigned failover_after)
+    : connections_(std::max<std::size_t>(pools, 1)), unusable_(connections_.size()),
+      max_reconnects_(max_reconnects), failover_after_(failover_after) {}
+void PoolBudget::connecting(std::size_t pool) { ++connections_.at(pool); }
+void PoolBudget::productive(std::size_t pool) {
+    std::fill(connections_.begin(), connections_.end(), 0u);
+    // The productive connection was this pool's initial attempt.
+    connections_.at(pool) = 1;
+    failures_ = 0;
+}
+std::optional<std::size_t> PoolBudget::next(std::size_t current, bool permanent) {
+    if (permanent) unusable_.at(current) = true;
+    ++failures_;
+    const auto eligible = [&](std::size_t pool) {
+        return !unusable_[pool] && (!max_reconnects_ || connections_[pool] <= *max_reconnects_);
+    };
+    if (eligible(current) && failures_ < failover_after_) return current;
+    for (std::size_t step = 1; step <= connections_.size(); ++step) {
+        const auto pool = (current + step) % connections_.size();
+        if (!eligible(pool)) continue;
+        failures_ = 0;
+        return pool;
+    }
+    return std::nullopt;
 }
 unsigned parse_cpu_workers(std::string_view text) {
     if (text.size() != 1 || text[0] < '1' || text[0] > '3')

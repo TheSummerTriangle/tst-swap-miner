@@ -80,7 +80,13 @@ def source_scan():
                         relative_path == "src/cli/aurel_installer.cpp" and
                         ("https://download.nvidia.com/XFree86/" in line or
                          "https://developer.download.nvidia.com/compute/cuda/repos/" in line))
-                    if not any(token in line for token in allowed_urls) and not nvidia_official:
+                    public_docs_tool = (
+                        relative_path == "tools/check_public_links.py" and
+                        ("https://github.com/TheSummerTriangle/" in line or
+                         "https://github.com/{REPO}/releases" in line or
+                         "https://api.github.com/repos/{REPO}/releases/" in line))
+                    if (not any(token in line for token in allowed_urls)
+                            and not nvidia_official and not public_docs_tool):
                         urls.append(f"{relative_path}:{number}:{match.group(0)}")
                 lowered = line.lower()
                 for marker in ("curl ", "wget ", "posthog", "sentry", "google-analytics",

@@ -41,13 +41,28 @@ def check(ok, why):
 class LoopbackPool:
     def __init__(self, drop_after_first_job=False, reconnect_difficulty=None,
                  submit_responses=None, churn_ready=None, burst_jobs=0,
-                 burst_ready=None):
+                 burst_ready=None, pause_first_job=False,
+                 stale_then_push=False, refuse_connections=0, auth_reject=False,
+                 login_capacity=0):
         self.drop_after_first_job = drop_after_first_job
         self.reconnect_difficulty = reconnect_difficulty
         self.submit_responses = dict(submit_responses or {})
         self.dropped = False
         self.churn_ready = churn_ready
         self.churn_jobs = 0
+        self.pause_first_job = pause_first_job
+        self.pause_done = False
+        self.stale_then_push = stale_then_push
+        self.stale_pushed = False
+        self.stale_sent = threading.Event()
+        self.stale_push_gate = threading.Event()
+        self.refuse_connections = refuse_connections
+        self.refused = 0
+        self.auth_reject = auth_reject
+        self.login_capacity = login_capacity
+        self.login_capacity_remaining = login_capacity
+        self.connections = 0
+        self.accept_times = []
         self.burst_jobs = burst_jobs
         self.burst_sent = 0
         self.burst_ready = burst_ready
@@ -62,6 +77,15 @@ class LoopbackPool:
         self.thread = threading.Thread(target=self.serve, daemon=True)
         self.thread.start()
 
+    def make_job(self, job_id="fixture"):
+        difficulty = 1
+        if self.dropped and self.reconnect_difficulty is not None:
+            difficulty = self.reconnect_difficulty
+        return {"algo": "cuckaroo", "edgebits": 29, "proofsize": 32,
+                "noncebytes": 4, "job_id": job_id,
+                "height": 16276124, "difficulty": difficulty,
+                "pre_pow": header}
+
     def serve(self):
         try:
             deadline = time.time() + 12
@@ -74,6 +98,12 @@ class LoopbackPool:
                     if self.stop_event.is_set():
                         break
                     raise
+                self.connections += 1
+                self.accept_times.append(time.monotonic())
+                if self.refused < self.refuse_connections:
+                    self.refused += 1
+                    connection.close()
+                    continue
                 with connection, connection.makefile("rb") as stream:
                     connection.settimeout(5)
                     try:
@@ -84,16 +114,24 @@ class LoopbackPool:
                             request = json.loads(line)
                             method = request["method"]
                             error = None
-                            if method == "login" and not self.churn_ready:
+                            pause_reply = False
+                            if (method == "getjobtemplate" and self.pause_first_job and
+                                    not self.pause_done):
+                                self.pause_done = True
+                                pause_reply = True
+                                result = None
+                                error = {"code": -32506, "message": "no job available"}
+                            elif method == "login" and self.login_capacity_remaining > 0:
+                                self.login_capacity_remaining -= 1
+                                result = None
+                                error = {"code": -32508, "message": "session limit or identity capacity exhausted"}
+                            elif method == "login" and self.auth_reject:
+                                result = None
+                                error = {"code": -32504, "message": "invalid login"}
+                            elif method == "login" and not self.churn_ready:
                                 result = "ok"
                             elif method in ("login", "getjobtemplate"):
-                                difficulty = 1
-                                if self.dropped and self.reconnect_difficulty is not None:
-                                    difficulty = self.reconnect_difficulty
-                                result = {"algo": "cuckaroo", "edgebits": 29, "proofsize": 32,
-                                          "noncebytes": 4, "job_id": "fixture",
-                                          "height": 16276124, "difficulty": difficulty,
-                                          "pre_pow": header}
+                                result = self.make_job()
                             elif method == "submit":
                                 params = request.get("params", {})
                                 self.submits.append(params)
@@ -118,6 +156,21 @@ class LoopbackPool:
                             else:
                                 reply["result"] = result
                             connection.sendall(json.dumps(reply).encode() + b"\n")
+                            if pause_reply:
+                                time.sleep(0.15)
+                                push = {"jsonrpc": "2.o", "id": "Stratum",
+                                        "method": "getjobtemplate",
+                                        "result": self.make_job("fixture-resume")}
+                                connection.sendall(json.dumps(push).encode() + b"\n")
+                            if (method == "submit" and outcome == "stale" and
+                                    self.stale_then_push and not self.stale_pushed):
+                                self.stale_pushed = True
+                                self.stale_sent.set()
+                                self.stale_push_gate.wait(timeout=4)
+                                push = {"jsonrpc": "2.o", "id": "Stratum",
+                                        "method": "getjobtemplate",
+                                        "result": self.make_job("fixture-fresh")}
+                                connection.sendall(json.dumps(push).encode() + b"\n")
                             if method == "keepalived" and self.churn_ready:
                                 if self.churn_ready(self.churn_jobs) and self.churn_jobs < 2:
                                     self.churn_jobs += 1
@@ -204,10 +257,11 @@ with tempfile.TemporaryDirectory(prefix="tst-constellation-session-") as tempora
     (root / "config").mkdir()
     (root / "state").mkdir()
 
-    def run_case(label, mode, state_dir, expect_submit, expect_rc=0, env_overrides=None):
+    def run_case(label, mode, state_dir, expect_submit, expect_rc=0, env_overrides=None,
+                 pool_kwargs=None):
         state_dir.mkdir(parents=True, exist_ok=True)
         result_path = root / f"result-{label}.json"
-        with LoopbackPool() as pool:
+        with LoopbackPool(**(pool_kwargs or {})) as pool:
             env = dict(base_env)
             if env_overrides:
                 env.update(env_overrides)
@@ -614,7 +668,9 @@ with tempfile.TemporaryDirectory(prefix="tst-constellation-session-") as tempora
             "GPU-47505501-0000-0000-0000-000000000000",
             "GPU-47505502-0000-0000-0000-000000000000"},
             f"{label}: per-device share attribution missing device: {list(devices)}")
-        check(all(d.get("execution_state") == "active" for d in devices.values()),
+        expected_execution_state = ("paused" if responses.get(fixture_nonce) == "stale"
+                                    else "active")
+        check(all(d.get("execution_state") == expected_execution_state for d in devices.values()),
               f"{label}: effective execution state wrong: {devices}")
         share_a = devices[id_a.replace("cuda:", "")]["shares"]
         share_b = devices[id_b.replace("cuda:", "")]["shares"]
@@ -661,6 +717,127 @@ with tempfile.TemporaryDirectory(prefix="tst-constellation-session-") as tempora
     run_attribution("attribution-accept", {fixture_nonce: "ok"})
     run_attribution("attribution-reject", {fixture_nonce: "reject"})
     run_attribution("attribution-stale", {fixture_nonce: "stale"})
+
+    resume_outage_state = root / "state-resume-outage"
+    result_outage, _, _, _ = run_case(
+        "resume-outage", "resume-outage", resume_outage_state, True,
+        pool_kwargs={"refuse_connections": 3})
+    check(result_outage.get("connections", 0) >= 4 and result_outage.get("reconnects", 0) >= 3 and
+          result_outage.get("jobs") == 1,
+          f"resume-outage: default reconnect did not recover: {result_outage}")
+
+    outage_limit_state = root / "state-resume-outage-limit"
+    result_limit, _, _, _ = run_case(
+        "resume-outage-limit", "resume-outage", outage_limit_state, False, expect_rc=3,
+        env_overrides={"TST_CONSTELLATION_TEST_MAX_RECONNECTS": "2"},
+        pool_kwargs={"refuse_connections": 10})
+    check(result_limit.get("reason") == "reconnect_limit" and
+          result_limit.get("connections") == 3 and result_limit.get("reconnects") == 2,
+          f"resume-outage-limit: explicit finite reconnect limit not respected: {result_limit}")
+
+    # Each pool keeps its own finite budget, even when the limit is below the
+    # failover threshold.
+    with LoopbackPool(refuse_connections=10) as backup:
+        result_pools, _, _, _ = run_case(
+            "resume-outage-backup", "resume-outage", root / "state-resume-outage-backup", False,
+            expect_rc=3, env_overrides={"TST_CONSTELLATION_TEST_MAX_RECONNECTS": "2",
+                                        "TST_CONSTELLATION_TEST_BACKUP_PORT": str(backup.port)},
+            pool_kwargs={"refuse_connections": 10})
+        backup_connections = backup.connections
+    check(result_pools.get("reason") == "reconnect_limit" and backup_connections == 3 and
+          result_pools.get("connections") == 6 and result_pools.get("reconnects") == 4,
+          f"resume-outage-backup: per-pool budgets not honored: {backup_connections} {result_pools}")
+
+    outage_auth_state = root / "state-resume-outage-auth"
+    result_auth, _, _, _ = run_case(
+        "resume-outage-auth", "resume-outage", outage_auth_state, False, expect_rc=3,
+        pool_kwargs={"auth_reject": True})
+    check(result_auth.get("reason") == "authentication_failed" and
+          result_auth.get("connections") == 1 and result_auth.get("reconnects") == 0,
+          f"resume-outage-auth: invalid credentials retried: {result_auth}")
+
+    capacity_state = root / "state-resume-outage-capacity"
+    result_capacity, _, _, _ = run_case(
+        "resume-outage-capacity", "resume-outage", capacity_state, True,
+        pool_kwargs={"login_capacity": 2})
+    check(result_capacity.get("reconnects", 0) >= 2 and
+          result_capacity.get("connections", 0) >= 3 and
+          result_capacity.get("jobs") == 1 and
+          result_capacity.get("authentication_failures") == 0,
+          f"resume-outage-capacity: login capacity did not recover: {result_capacity}")
+
+    resume_pause_state = root / "state-resume-pause"
+    result_pause, submits_pause, _, _ = run_case(
+        "resume-pause", "resume-pause", resume_pause_state, True,
+        pool_kwargs={"pause_first_job": True})
+    check(result_pause.get("jobs") == 1 and result_pause.get("graphs_completed", 0) >= 2,
+          f"resume-pause: fresh job did not resume multi-GPU work: {result_pause}")
+
+    resume_stale_state = root / "state-resume-stale"
+    resume_stale_state.mkdir(parents=True, exist_ok=True)
+    resume_stale_result = root / "result-resume-stale.json"
+    with LoopbackPool(submit_responses={fixture_nonce: "stale"},
+                      stale_then_push=True) as pool:
+        env = dict(base_env)
+        process = subprocess.Popen(
+            [runner, mock_worker, str(fixture), str(pool.port), str(resume_stale_state),
+             str(resume_stale_result), "resume-stale", str(second_fixture)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        try:
+            check(pool.stale_sent.wait(5), "resume-stale: stale response never observed")
+            time.sleep(0.2)
+            stale_text = (resume_stale_state / "constellation.state").read_text()
+            stale_workers = {}
+            stale_masks = {}
+            for line in stale_text.splitlines():
+                if line.startswith("worker "):
+                    tokens = shlex.split(line)
+                    stale_workers[tokens[1]] = tokens
+                elif line.startswith("restriction "):
+                    tokens = shlex.split(line)
+                    stale_masks[tokens[1]] = int(tokens[2])
+            check(len(stale_workers) == 2 and len(stale_masks) == 2 and
+                  all(mask & 4 for mask in stale_masks.values()) and
+                  all(row[15] == "3" for row in stale_workers.values()),
+                  f"resume-stale: devices not paused on current stale: {stale_workers} {stale_masks}")
+            stale_graphs = {key: row[25] for key, row in stale_workers.items()}
+            time.sleep(0.15)
+            steady_text = (resume_stale_state / "constellation.state").read_text()
+            steady_graphs = {}
+            for line in steady_text.splitlines():
+                if line.startswith("worker "):
+                    tokens = shlex.split(line)
+                    steady_graphs[tokens[1]] = tokens[25]
+            check(steady_graphs == stale_graphs,
+                  f"resume-stale: new graphs started while work invalidated: {stale_graphs} -> {steady_graphs}")
+            pool.stale_push_gate.set()
+            time.sleep(0.2)
+            resumed_text = (resume_stale_state / "constellation.state").read_text()
+            resumed_masks = {}
+            resumed_workers = {}
+            for line in resumed_text.splitlines():
+                if line.startswith("worker "):
+                    tokens = shlex.split(line)
+                    resumed_workers[tokens[1]] = tokens
+                elif line.startswith("restriction "):
+                    tokens = shlex.split(line)
+                    resumed_masks[tokens[1]] = int(tokens[2])
+            check(all(not (mask & 4) for mask in resumed_masks.values()) and
+                  len(resumed_workers) == 2 and
+                  all(row[15] == "2" for row in resumed_workers.values()),
+                  f"resume-stale: fresh job did not resume devices: {resumed_workers} {resumed_masks}")
+            stdout, stderr = process.communicate(timeout=10)
+            check(process.returncode == 0,
+                  f"resume-stale: process failed rc={process.returncode}: {stdout} {stderr}")
+            result_stale = json.loads(resume_stale_result.read_text())
+            check(result_stale.get("pool_stale") == 1 and result_stale.get("submissions") == 1 and
+                  result_stale.get("accepted") == 0 and result_stale.get("jobs") == 2,
+                  f"resume-stale: unexpected result: {result_stale}")
+        finally:
+            pool.stale_push_gate.set()
+            if process.poll() is None:
+                process.kill()
+                process.wait()
 
     # Mixed 8G/12G layouts and launcher-resolved stable device identity contract.
     mixed_state = root / "state-mixed"

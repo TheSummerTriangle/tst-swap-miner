@@ -8,7 +8,7 @@ capture. Widths are exactly 80, 100 and 120 columns.
 
 All runs used isolated fixtures: synthetic CUDA/NVML drivers, loopback mock
 pool services, local snapshots and a mock ephemeral-port MicroPool server. No
-live service, daemon, miner, wallet, GPU, Atlas process or endurance
+live service, daemon, miner, wallet, GPU, <redacted-host> process or endurance
 installation was contacted. Values are illustrative synthetic fixture data, not
 measurements.
 

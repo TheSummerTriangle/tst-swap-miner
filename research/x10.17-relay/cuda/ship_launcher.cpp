@@ -219,6 +219,8 @@ int wmain(int argc, wchar_t** argv) {
         tokens.reserve(argc > 1 ? static_cast<std::size_t>(argc - 1) : 0);
         for (int i = 1; i < argc; ++i) tokens.push_back(to_utf8(argv[i]));
         const auto parsed = tst::launcher::parse_arguments(tokens);
+        if (parsed.output_option != "json")
+            tst::console::style::set_terminal_title(tst::product);
         if (parsed.action == tst::launcher::Action::help) {
             print_help();
             return 0;

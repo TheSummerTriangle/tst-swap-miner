@@ -190,7 +190,7 @@ int main() {
         Screen success;
         success.title = "Setup complete";
         success.success = true;
-        success.fields = {{"File", "/home/example/.config/tst-miner/config.json"}};
+        success.fields = {{"File", "/home/example/.config/tst-swap-miner/config.json"}};
         success.body = {"Configuration saved and validated."};
         for (const auto* screen : {&welcome, &failure, &cancelled, &success}) {
             for (const unsigned width : {40u, 60u, 80u}) {

@@ -6,10 +6,10 @@ Your settings live in your user profile, outside the folder.
 
 ## Download
 
-- **[Linux x86_64: tst-swap-miner-linux-x86_64.tar.zst](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r4/tst-swap-miner-linux-x86_64.tar.zst)**
-- **[Windows x64: tst-swap-miner-win64.zip](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r4/tst-swap-miner-win64.zip)**
+- **[Linux x86_64: tst-swap-miner-linux-x86_64.tar.zst](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r6/tst-swap-miner-linux-x86_64.tar.zst)**
+- **[Windows x64: tst-swap-miner-win64.zip](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r6/tst-swap-miner-win64.zip)**
 
-All files, including `SHA256SUMS`, the provenance ZIP and the corresponding source, are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r4).
+All files, including `SHA256SUMS`, the provenance ZIP and the corresponding source, are on the [release page](https://github.com/TheSummerTriangle/tst-swap-miner/releases/tag/v2.3.0-early-access-r6).
 
 ## Requirements
 
@@ -26,7 +26,7 @@ All files, including `SHA256SUMS`, the provenance ZIP and the corresponding sour
 
 ## Verify the download
 
-Compare the SHA-256 of your download with [`SHA256SUMS`](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r4/SHA256SUMS) on the release page. If they differ, delete the file and download it again.
+Compare the SHA-256 of your download with [`SHA256SUMS`](https://github.com/TheSummerTriangle/tst-swap-miner/releases/download/v2.3.0-early-access-r6/SHA256SUMS) on the release page. If they differ, delete the file and download it again.
 
 ```sh
 sha256sum tst-swap-miner-linux-x86_64.tar.zst
@@ -69,7 +69,7 @@ Download and verify the new package, extract it to a new folder and run it. Your
 
 Run `--setup` again at any time to change it.
 
-**Coming from an earlier release?** Nothing to do. If a `tst-miner` folder already exists next to the new name (`~/.config/tst-miner`, `%APPDATA%\tst-miner`, and the matching state, cache and data folders), the miner keeps using it and never moves or deletes it. Only a first-time install creates `tst-swap-miner`. Packages also contain `tst-miner` (`tst-miner.exe`), an identical copy of the launcher, so existing scripts and shortcuts keep working.
+**Coming from an earlier release?** Nothing to do. If a legacy `tst-miner` folder exists (`~/.config/tst-miner`, `%APPDATA%\tst-miner`, and the matching state, cache and data folders), it is safely copied once to `tst-swap-miner` without overwriting an existing canonical folder, and the legacy tree is retained. Packages also contain `tst-miner` (`tst-miner.exe`), an identical copy of the launcher, so existing scripts and shortcuts keep working.
 
 ## Remove
 

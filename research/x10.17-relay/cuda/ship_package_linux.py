@@ -40,6 +40,10 @@ LICENSES = {
     "NOTICE.tari": REPO / "third_party/licenses/TARI-THIRD_PARTY_NOTICES.md",
 }
 README = """TST Swap Miner - Linux x86_64 release
+COMMUNITY BETA - Revision 6 (v2.3.0-early-access-r6)
+
+This is an unsigned preview for testers, not production-ready. No binary of this
+revision had completed GPU qualification or endurance when it was packaged.
 
 Zero developer fee. Cuckaroo29s for Swap (XWP). No account, telemetry,
 advertisement or mandatory proprietary service.
@@ -73,7 +77,9 @@ Configuration:
   --list-profiles --list-devices --save-preferences. User preferences live
   under XDG_CONFIG_HOME/tst-swap-miner (or ~/.config/tst-swap-miner); optional
   persistent statistics live under XDG_STATE_HOME/tst-swap-miner. An existing
-  tst-miner folder from an earlier release is still used; it is never moved.
+  tst-miner folder from an earlier release is copied once to tst-swap-miner
+  (permissions preserved, canonical files never overwritten); the old folder
+  is left untouched. Explicit config paths are respected.
 
 Optional local features (no external service required):
   --monitor-port PORT       loopback-only Observatory dashboard and read-only API
@@ -126,8 +132,10 @@ Runtime:
   a receipted GPU/OS/driver-release pairing.
 
 Hardware boundary:
-  Release-qualified: NVIDIA GeForce RTX 3080 12 GB, Windows x64 and Linux
-  x86_64. RTX 40/50 builds exist but community verification is pending.
+  Community beta: not yet release-qualified on any GPU. Earlier revisions were
+  tested on NVIDIA GeForce RTX 3080 12 GB; those results do not carry over, and
+  the SeedA P0 endurance gate is open. RTX 40/50 builds exist but community
+  verification is pending.
   AMD, mixed-vendor and unlisted NVIDIA architectures are not supported.
   Linux N-device Constellation C3 orchestration is implemented in source;
   physical multi-GPU qualification is pending and is not claimed. Detection or
@@ -374,7 +382,8 @@ def package(args):
         "input_provenance": refdata.get("input_provenance"),
         "licenses": sorted(LICENSES),
         "supported_hardware": {
-            "release_qualified": ["NVIDIA GeForce RTX 3080 12 GB (Linux x86_64)"],
+            "release_qualified": [],
+            "beta_target": ["NVIDIA GeForce RTX 3080 12 GB (Linux x86_64)"],
             "built_pending_qualification": ["RTX 40-series", "RTX 50-series"],
             "unsupported": ["AMD", "mixed-vendor"],
             "linux_multi_gpu": "Constellation C3 source path implemented; physical multi-GPU qualification pending",

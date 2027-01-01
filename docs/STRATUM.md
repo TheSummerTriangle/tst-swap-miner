@@ -92,20 +92,35 @@ checks each candidate's cycle and target on the host before serialization.
   safety limit. There is no unbounded response or job history.
 - Connect, send and request-response timeouts are bounded. The event loop checks
   cancellation at short I/O intervals. Reconnect delay doubles from the configured
-  initial value up to a fixed cap; attempt count is bounded. Live pool duration is
-  unlimited unless `--duration-ms`, `--max-graphs` or `--shares` is supplied.
-  Reconnect reauthenticates; authentication rejection ends the session immediately.
-- Offline defaults: 2-second session, 300 ms connect, 500 ms response, 25–200 ms
+  initial value up to a fixed cap; attempt count is bounded when configured and
+  otherwise retries ordinary transient connection failures with bounded backoff.
+  The known MicroPool temporary login capacity error `-32508` is a transient
+  capacity condition: it does not count as an authentication failure and is
+  retried with the same bounded backoff. Live pool duration is unlimited unless
+  `--duration-ms`, `--max-graphs` or `--shares` is supplied. Reconnect
+  reauthenticates; invalid credentials, incompatible protocol responses and
+  permanent configuration errors are not retried indefinitely.
+- A finite reconnect limit applies to each configured pool: one initial
+  connection plus that many retries. The session moves to the next eligible pool
+  after `failover_after` consecutive failures, or sooner when the current pool
+  has no retries left, and ends when none is eligible. A rejected pool is not
+  used again. A session that completed graphs restores every pool's budget. Under
+  the watchdog, an exhausted finite budget ends the session (exit 3) without a
+  restart. A hung solver attempt stops the watchdog heartbeat even while pool
+  connections keep succeeding.
+- Offline defaults: 2-second session, 300 ms connect, 500 ms response, 250–2000 ms
   backoff, two reconnects, one submission outcome, at most four graphs, one MiB
   workspace, 100000 work steps and four candidate slots per graph. Hard caps
   refuse duration above 5 seconds, more than three reconnects, eight graphs,
   four submission outcomes or one MiB workspace. No automatic work on startup.
 - Live defaults: no implicit session, graph or share lifetime limit; use
   `--duration-ms`, `--max-graphs` or `--shares` for a bounded run. Defaults are a
-  3-second TCP connect timeout, 2-second reply timeout and two reconnects. The
-  session report omits login and worker credentials. Use a public receiving
-  address where the pool requires one. `--pass` supplies an optional pool worker
-  name or password (default `x`).
+  3-second TCP connect timeout, 2-second reply timeout, 250–2000 ms bounded
+  backoff and unattended transient reconnect unless a finite `--max-reconnects`
+  or config `session.max_reconnects` limit is configured. The session report omits
+  login and worker credentials. Use a public receiving address where the pool
+  requires one. `--pass` supplies an optional pool worker name or password
+  (default `x`).
 
 ## Explicit CLI and standalone mock
 

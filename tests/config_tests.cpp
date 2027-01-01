@@ -24,6 +24,10 @@ void write(const std::filesystem::path& path, std::string_view text) {
     file.close();
     check(bool(file) || file.eof(), "failed to write fixture");
 }
+std::string read_file_text(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
 void expect_error(const std::filesystem::path& path, std::string_view needle, const std::string& profile = {}) {
     bool threw = false;
     try { (void)load_file(path, profile); }
@@ -52,7 +56,8 @@ int main() {
         check(builtin_defaults().console.compact && template_settings.console.compact,
               "built-in and generated console defaults are compact");
         check(!load_file(template_path, "detailed").console.compact, "detailed profile remains available");
-        check(template_settings.profile == "default" && !template_settings.node.enabled &&
+        check(template_settings.profile == "default" && !template_settings.session.max_reconnects &&
+              !template_settings.node.enabled &&
               !template_settings.statistics.history_enabled &&
               !template_settings.observatory.advanced_thermal &&
               template_settings.coordinator.role == "mining", "template default profile");
@@ -102,6 +107,7 @@ int main() {
         })");
         const auto valid = load_file(valid_path);
         check(valid.profile == "shared" && valid.worker.cpu_workers == 2 &&
+              valid.session.max_reconnects && *valid.session.max_reconnects == 3 &&
               valid.pool.endpoints.size() == 1 && valid.pool.login == "private-login" &&
               valid.pool.password == "private-password", "valid config fields");
         check(valid.console.compact && valid.statistics.persist && valid.guardian_requested() == false &&
@@ -256,8 +262,9 @@ int main() {
         check(fallback.profile == "shared" && !fallback.warnings.empty(), "stale preferred profile fallback");
 
         const auto discovery = base / "config-home";
-        const auto discovered = discovery / "tst-miner" / "config.json";
-        write(discovered, R"({"schema_version":1,"default_profile":"default","profiles":{"default":{}},"defaults":{"console":{"color":"never"}}})");
+        const auto legacy_discovered = discovery / "tst-miner" / "config.json";
+        const auto discovered = discovery / "tst-swap-miner" / "config.json";
+        write(legacy_discovered, R"({"schema_version":1,"default_profile":"default","profiles":{"default":{}},"defaults":{"console":{"color":"never"}}})");
 #ifndef _WIN32
         const auto old_xdg = std::getenv("XDG_CONFIG_HOME");
         const std::string old_xdg_value = old_xdg ? old_xdg : "";
@@ -265,14 +272,22 @@ int main() {
         unset_env("TST_MINER_CONFIG");
         unset_env("TST_MINER_PROFILE");
         set_env("TST_MINER_PREFERENCES", (base / "missing-prefs.json").string());
-        check(discovery_config_path() == discovered, "XDG config discovery path");
+        check(discovery_config_path() == discovered, "XDG config discovery path migrates legacy to canonical");
         const auto discovered_loaded = load();
         check(discovered_loaded.used_config && discovered_loaded.config_path == discovered &&
               discovered_loaded.settings.console.color == "never", "discovered config load");
+        check(std::filesystem::is_regular_file(legacy_discovered), "legacy config removed during migration");
         write(discovered, "{corrupt");
         bool discovery_failed = false;
         try { (void)load(); } catch (const Error& e) { discovery_failed = std::string(e.what()).find("not valid JSON") != std::string::npos; }
         check(discovery_failed, "corrupted discovered config fails closed");
+        // Explicit paths take precedence and do not overwrite the canonical discovery path.
+        const auto explicit_path = base / "explicit.json";
+        write(explicit_path, R"({"schema_version":1,"default_profile":"default","profiles":{"default":{}},"defaults":{"console":{"color":"always"}}})");
+        const auto explicit_loaded = load(explicit_path);
+        check(explicit_loaded.used_config && explicit_loaded.config_path == explicit_path &&
+              explicit_loaded.settings.console.color == "always", "explicit config path not respected");
+        check(read_file_text(discovered) == "{corrupt", "explicit config load overwrote canonical path");
         if (old_xdg) set_env("XDG_CONFIG_HOME", old_xdg_value); else unset_env("XDG_CONFIG_HOME");
         unset_env("TST_MINER_PREFERENCES");
 #endif

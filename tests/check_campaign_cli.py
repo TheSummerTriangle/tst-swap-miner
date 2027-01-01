@@ -173,14 +173,17 @@ try:
     reject_config("schema", '{"schema_version":9,"defaults":{}}', "newer than supported")
 
     discovery_home = base / "discovery"
-    discovered = discovery_home / "tst-miner" / "config.json"
-    write(discovered, '{"schema_version":1,"default_profile":"default","profiles":{"default":{},"field":{}}}')
+    legacy_discovered = discovery_home / "tst-miner" / "config.json"
+    discovered = discovery_home / "tst-swap-miner" / "config.json"
+    write(legacy_discovered, '{"schema_version":1,"default_profile":"default","profiles":{"default":{},"field":{}}}')
     env_discovery = dict(env)
     env_discovery["XDG_CONFIG_HOME"] = str(discovery_home)
     env_discovery["APPDATA"] = str(discovery_home)
     discovered_profiles = run(["--list-profiles"], env_discovery, timeout=5)
     check(discovered_profiles.returncode == 0 and "field" in discovered_profiles.stdout,
           "cross-platform configuration discovery failed")
+    check(discovered.exists() and legacy_discovered.exists(),
+          "legacy configuration was not safely migrated to canonical discovery")
     write(discovered, "{corrupt")
     corrupt_discovered = run(["--list-profiles"], env_discovery, timeout=5)
     check(corrupt_discovered.returncode == 2 and "not valid JSON" in corrupt_discovered.stderr,

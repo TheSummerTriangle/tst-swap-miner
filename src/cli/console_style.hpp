@@ -106,6 +106,35 @@ inline void enable_console_utf8() {
 inline void enable_console_utf8() {}
 #endif
 
+inline std::string terminal_title_sequence(std::string_view title) {
+    std::string out = "\x1b]0;";
+    for (const unsigned char c : title) {
+        if (c < 32 || c == 127) continue;
+        out.push_back(static_cast<char>(c));
+    }
+    out.push_back('\a');
+    return out;
+}
+
+inline void set_terminal_title(std::string_view title) {
+#ifdef _WIN32
+    const int needed = MultiByteToWideChar(CP_UTF8, 0, title.data(),
+                                           static_cast<int>(title.size()), nullptr, 0);
+    if (needed <= 0) return;
+    std::wstring wide(static_cast<std::size_t>(needed), L'\0');
+    if (MultiByteToWideChar(CP_UTF8, 0, title.data(), static_cast<int>(title.size()),
+                            wide.data(), needed) > 0)
+        SetConsoleTitleW(wide.c_str());
+#else
+    const int descriptor = isatty(STDERR_FILENO) ? STDERR_FILENO :
+        (isatty(STDOUT_FILENO) ? STDOUT_FILENO : -1);
+    if (descriptor < 0) return;
+    const auto sequence = terminal_title_sequence(title);
+    const auto written = ::write(descriptor, sequence.data(), sequence.size());
+    (void)written;
+#endif
+}
+
 inline bool use_unicode(std::string_view requested) {
     if (requested == "never") return false;
 #ifdef _WIN32

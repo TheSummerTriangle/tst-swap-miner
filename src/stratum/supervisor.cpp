@@ -414,6 +414,12 @@ Outcome run(const std::vector<std::string>& command, std::string_view heartbeat_
         }
         if (code == 0) { outcome.reason = "worker_exited"; return outcome; }
         if (code == 2) { outcome.reason = "configuration"; return outcome; }
+        if (code == pools_exhausted_exit) {
+            // A restart would hand every pool a fresh reconnect budget.
+            outcome.reason = "pools_exhausted";
+            outcome.exit_code = 3;
+            return outcome;
+        }
         if (code == 130) {
             outcome.cancelled = true;
             outcome.reason = "cancelled";

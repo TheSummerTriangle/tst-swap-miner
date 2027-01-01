@@ -232,6 +232,32 @@ with tempfile.TemporaryDirectory() as temporary:
     canonical_help = subprocess.run([str(canonical), "--help"], capture_output=True, text=True, env=env)
     check("tst-swap-miner --run" in canonical_help.stdout and "  tst-miner --run" not in canonical_help.stdout,
           "help does not use the canonical command name")
+    # Interactive launches set the canonical terminal title; legacy launcher name
+    # still carries the canonical title while keeping legacy --version identity.
+    import pty
+    for title_launcher in (canonical, launcher):
+        master, slave = pty.openpty()
+        tty_env = dict(env)
+        tty_env.pop("TST_PREVIEW_ASCII", None)
+        tty_env["TERM"] = "xterm-256color"
+        process = subprocess.Popen([str(title_launcher), "--version"], stdout=slave, stderr=slave,
+                                   stdin=slave, env=tty_env, close_fds=True)
+        os.close(slave)
+        captured = b""
+        try:
+            while True:
+                try:
+                    chunk = os.read(master, 4096)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                captured += chunk
+        finally:
+            os.close(master)
+            process.wait(timeout=10)
+        check(process.returncode == 0 and b"\x1b]0;TST Swap Miner\x07" in captured,
+              "interactive launcher did not set the TST Swap Miner terminal title")
 
     missing = dict(env)
     missing["TST_CUDA_DRIVER_LIB"] = "/nonexistent/libcuda.so.1"

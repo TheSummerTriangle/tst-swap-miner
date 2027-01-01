@@ -670,6 +670,7 @@ Result run(Options options, std::stop_token external_stop) {
 
     std::optional<stratum::PoolJob> active_job;
     std::string active_header;
+    bool reconnecting_state = false;
     std::atomic<bool> operator_pause_requested{false};
     std::atomic<bool> operator_resume_requested{false};
     auto apply_operator_requests = [&]() {
@@ -750,7 +751,8 @@ Result run(Options options, std::stop_token external_stop) {
         sample.statistics = snapshot_stats;
         sample.elapsed_ms = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
             Clock::now() - start).count());
-        sample.pool_state = protocol.current() ? stratum::PoolState::active :
+        sample.pool_state = reconnecting_state ? stratum::PoolState::reconnecting :
+            protocol.current() ? stratum::PoolState::active :
             (protocol.authenticated() ? stratum::PoolState::waiting_for_job :
              stratum::PoolState::authenticating);
         sample.pending_submissions = protocol.pending_submissions();
@@ -1087,11 +1089,25 @@ Result run(Options options, std::stop_token external_stop) {
 
     const unsigned poll_ms = 10;
     std::size_t endpoint_index = 0;
-    unsigned endpoint_failures = 0;
     unsigned retries = 0;
+    stratum::PoolBudget budget(endpoints.size(), run_config.max_reconnects, run_config.failover_after);
     std::string reason;
     std::uint64_t last_job_generation = 0;
+    bool work_unavailable_paused = false;
     std::optional<std::string> disconnect_cause;
+
+    auto wait_reconnect = [&](std::chrono::milliseconds delay) {
+        const auto until = std::min(end_time, Clock::now() + delay);
+        while (Clock::now() < until && !stop_token.stop_requested()) {
+            apply_operator_requests();
+            // Keep draining worker channels. A worker whose writes stall
+            // stops itself, so an unread channel would lose it in a long outage.
+            runtime->poll_once();
+            guardian_poll();
+            feed_update();
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+    };
 
     auto drain_outgoing = [&](PoolSocket& socket) {
         while (!stop_token.stop_requested() && socket.writable() && !socket.has_input()) {
@@ -1106,14 +1122,17 @@ Result run(Options options, std::stop_token external_stop) {
     };
 
     while (!stop_token.stop_requested() && Clock::now() < end_time) {
+        reconnecting_state = false;
         bool disconnected = false;
         bool authentication_failure = false;
+        bool protocol_failure = false;
         disconnect_cause.reset();
         const auto graphs_at_connect = stats.graphs_completed;
         try {
             feed_update();
             PoolSocket socket;
             ++stats.connections;
+            budget.connecting(endpoint_index);
             const auto connect_budget = remaining_ms();
             if (!connect_budget) break;
             const auto endpoint = endpoints[endpoint_index];
@@ -1131,7 +1150,15 @@ Result run(Options options, std::stop_token external_stop) {
                             protocol.current()->work.identity.generation, last_job_generation,
                             [&] { apply_job(*protocol.current()); },
                             [&] { runtime->poll_once(); });
+                        work_unavailable_paused = false;
                     } else {
+                        if (!work_unavailable_paused) {
+                            if (active_job || !runtime->supervisor().header().empty())
+                                pause_for_disconnect();
+                            active_job.reset();
+                            active_header.clear();
+                            work_unavailable_paused = true;
+                        }
                         last_job_generation = 0;
                     }
                     if (const auto limited = limit_reason(); !limited.empty()) {
@@ -1152,6 +1179,9 @@ Result run(Options options, std::stop_token external_stop) {
                 drain_outgoing(socket);
                 socket.wait_for_input(std::min(poll_ms, remaining_ms()));
             }
+        } catch (const stratum::PoolCapacityError&) {
+            disconnected = true;
+            disconnect_cause = "Pool login capacity temporarily exhausted";
         } catch (const stratum::AuthenticationError&) {
             ++stats.authentication_failures;
             authentication_failure = true;
@@ -1163,6 +1193,7 @@ Result run(Options options, std::stop_token external_stop) {
             disconnect_cause = "Response or connection timed out";
         } catch (const stratum::ProtocolError&) {
             ++stats.protocol_errors;
+            protocol_failure = true;
             disconnected = true;
             disconnect_cause = "Pool protocol error";
         } catch (const std::runtime_error& exception) {
@@ -1178,31 +1209,32 @@ Result run(Options options, std::stop_token external_stop) {
         active_job.reset();
         active_header.clear();
         last_job_generation = 0;
+        work_unavailable_paused = true;
         if (!reason.empty() || stop_token.stop_requested() || Clock::now() >= end_time) break;
         if (!disconnected) break;
         if (stats.graphs_completed != graphs_at_connect) {
             retries = 0;
-            endpoint_failures = 0;
+            budget.productive(endpoint_index);
         }
         ++stats.pool_failures;
-        ++endpoint_failures;
-        const bool multiple = endpoints.size() > 1;
-        const bool switch_pool = multiple &&
-            (authentication_failure || endpoint_failures >= run_config.failover_after);
-        if (switch_pool) {
-            endpoint_index = (endpoint_index + 1) % endpoints.size();
-            endpoint_failures = 0;
+        const bool permanent = authentication_failure || protocol_failure;
+        const auto target = budget.next(endpoint_index, permanent);
+        if (!target) {
+            reason = authentication_failure ? "authentication_failed" :
+                protocol_failure ? "protocol_error" : "reconnect_limit";
+            break;
+        }
+        if (*target != endpoint_index) {
+            endpoint_index = *target;
             retries = 0;
             ++stats.pool_switches;
             emit_event("pool_switch", endpoints[endpoint_index].host);
-        }
-        if (authentication_failure) {
-            reason = "authentication_failed";
-            break;
-        }
-        if (retries == run_config.max_reconnects) {
-            reason = "reconnect_limit";
-            break;
+            const auto delay = stratum::backoff_ms(
+                static_cast<unsigned>(std::min<std::uint64_t>(stats.pool_switches, 10)),
+                run_config.backoff_initial_ms, run_config.backoff_max_ms);
+            reconnecting_state = true;
+            wait_reconnect(std::chrono::milliseconds(delay));
+            continue;
         }
         const auto delay = stratum::backoff_ms(retries++, run_config.backoff_initial_ms,
                                                run_config.backoff_max_ms);
@@ -1212,12 +1244,8 @@ Result run(Options options, std::stop_token external_stop) {
                 ",\"backoff_ms\":" + std::to_string(delay) + ",\"cause\":\"" +
                 json_escape(disconnect_cause.value_or("")) + "\"}");
         }
-        const auto until = std::min(end_time, Clock::now() + std::chrono::milliseconds(delay));
-        while (Clock::now() < until && !stop_token.stop_requested()) {
-            apply_operator_requests();
-            guardian_poll();
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        }
+        reconnecting_state = true;
+        wait_reconnect(std::chrono::milliseconds(delay));
     }
 
     if (reason.empty())

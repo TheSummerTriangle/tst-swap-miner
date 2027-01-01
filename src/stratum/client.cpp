@@ -62,10 +62,12 @@ class Socket {
         if (r < 0 && !again(error())) throw Disconnected{};
         return r > 0;
     }
-    void wait(bool write, std::uint64_t deadline, std::stop_token stop) {
+    void wait(bool write, std::uint64_t deadline, std::stop_token stop,
+              const std::function<void()>* liveness = nullptr) {
         for (auto now = now_ms(); now < deadline; now = now_ms()) {
             if (stop.stop_requested()) throw Cancelled{};
             if (ready(write,static_cast<unsigned>(std::min<std::uint64_t>(20,deadline-now)))) return;
+            if (liveness && *liveness) (*liveness)();
         }
         throw DeadlineError("socket timeout");
     }
@@ -74,7 +76,8 @@ public:
     Socket(const Socket&) = delete;
     Socket& operator=(const Socket&) = delete;
     ~Socket() { if (socket != invalid) close_handle(socket); }
-    void connect(const std::string& host, std::uint16_t port, unsigned timeout, std::stop_token stop) {
+    void connect(const std::string& host, std::uint16_t port, unsigned timeout, std::stop_token stop,
+                 const std::function<void()>& liveness = {}) {
         sockaddr_in address{};
         address.sin_family = AF_INET;
         address.sin_port = htons(port);
@@ -101,7 +104,7 @@ public:
 #endif
         if (::connect(socket,reinterpret_cast<sockaddr*>(&address),sizeof(address)) != 0) {
             if (!again(error())) throw Disconnected{};
-            wait(true,now_ms()+timeout,stop);
+            wait(true,now_ms()+timeout,stop,&liveness);
             int status = 0;
 #if defined(_WIN32)
             int length = sizeof(status);
@@ -208,7 +211,7 @@ void validate(const RunConfig& c, bool live) {
         if (!c.nonce_first || c.nonce_first > c.nonce_stride || c.nonce_stride > 21)
             throw std::invalid_argument("invalid pool nonce partition");
         if (c.duration_ms == 0 || c.connect_timeout_ms < 10 ||
-            c.connect_timeout_ms > 5000 || c.max_reconnects > 10 || c.failover_after < 1 ||
+            c.connect_timeout_ms > 5000 || (c.max_reconnects && *c.max_reconnects > 10) || c.failover_after < 1 ||
             c.failover_after > 10 || c.max_submissions == 0 ||
             c.max_graphs == 0 || c.limits.max_solutions == 0 ||
             c.limits.max_solutions > 4 || c.limits.work_steps == 0)
@@ -218,7 +221,7 @@ void validate(const RunConfig& c, bool live) {
     if (!c.pools.empty() || !c.pool_host.empty() || c.port < 1024 || (c.port >= 19949 && c.port <= 19951))
         throw std::invalid_argument("explicit non-node pool port required");
     if (c.duration_ms < 50 || c.duration_ms > 5000 || c.connect_timeout_ms < 10 || c.connect_timeout_ms > 1000 ||
-        c.max_reconnects > 3 || c.max_submissions == 0 || c.max_submissions > 4 || c.max_graphs == 0 || c.max_graphs > 8 ||
+        (c.max_reconnects && *c.max_reconnects > 3) || c.max_submissions == 0 || c.max_submissions > 4 || c.max_graphs == 0 || c.max_graphs > 8 ||
         c.limits.memory_bytes > 1024*1024 || c.limits.work_steps == 0 || c.limits.work_steps > 1'000'000 ||
         c.limits.max_solutions == 0 || c.limits.max_solutions > 4)
         throw std::invalid_argument("offline session bounds exceeded");
@@ -235,7 +238,7 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
     Protocol protocol(std::move(protocol_config),report.statistics);
     const auto endpoints = endpoints_of(config);
     std::size_t endpoint_index = 0;
-    unsigned endpoint_failures = 0;
+    PoolBudget budget(endpoints.size(), config.max_reconnects, config.failover_after);
     const auto start = Clock::now();
     const auto end = config.duration_ms
         ? start + std::chrono::milliseconds(*config.duration_ms) : Clock::time_point::max();
@@ -283,6 +286,7 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
         std::vector<solver::Candidate> candidates;
         std::exception_ptr failure;
         std::uint64_t started = 0, completed = 0, solver_completed = 0, stale = 0, ready_at = 0;
+        std::uint64_t in_flight = 0;
         std::uint64_t solutions = 0;
         std::uint64_t solver_retries = 0, solver_fallbacks = 0;
         unsigned solver_fault_mask = 0;
@@ -290,13 +294,17 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
         double superseded_trim = 0, superseded_search = 0, superseded_recovery = 0;
         bool done = false, closing = false;
     } stream;
-    auto assign_work = [&](std::optional<solver::Job> job) {
-        std::lock_guard lock(stream.mutex);
+    auto update_work_locked = [&](std::optional<solver::Job> job) {
         if (job && stream.work && job->identity == stream.work->identity) return;
+        if (!job && stream.closing && !stream.work) return;
         stream.closing = !job;
         stream.work = std::move(job);
         stream.ready_at = now_ms();
         stream.changed.notify_all();
+    };
+    auto assign_work = [&](std::optional<solver::Job> job) {
+        std::lock_guard lock(stream.mutex);
+        update_work_locked(std::move(job));
     };
     std::jthread producer;
     if (pipeline) producer = std::jthread([&](std::stop_token token) {
@@ -316,6 +324,7 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
                 auto job = *stream.work;
                 job.nonce = *nonce;
                 ++stream.started;
+                ++stream.in_flight;
                 const auto ready_at = std::exchange(stream.ready_at, 0);
                 lock.unlock();
                 trace_switch(job, ready_at);
@@ -329,6 +338,7 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
                         std::to_string(job.nonce) + ",\"proofs\":" +
                         std::to_string(result.candidates.size()) + ",\"source\":\"relay\"}");
                 std::lock_guard lock(stream.mutex);
+                if (stream.in_flight) --stream.in_flight;
                 stream.solutions += result.candidates.size();
                 stream.solver_completed += result.statistics.graphs_completed;
                 if (!stream.work || stream.work->identity != job.identity) {
@@ -349,6 +359,7 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
             hooks.drop = [&](const solver::Job& job, const solver::Result& result) {
                 trace_graph(job, result, true);
                 std::lock_guard lock(stream.mutex);
+                if (stream.in_flight) --stream.in_flight;
                 if (stream.closing) return;
                 ++stream.superseded;
                 stream.superseded_trim += result.statistics.trimming_seconds;
@@ -476,7 +487,8 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
         auto& s = report.statistics;
         const auto previous = s.productive_health.state;
         s.productive_health = productive_health.update(now_ms(), active, {s.useful_graphs_completed,
-            s.solver_graphs_completed, s.graphs_superseded, s.solver_retries, s.solver_fallbacks});
+            s.solver_graphs_completed, s.graphs_superseded + s.graphs_superseded_completed,
+            s.solver_retries, s.solver_fallbacks}, config.productive_rate_limited && config.productive_rate_limited());
         const bool changed = s.productive_health.state != previous;
         log_health(changed && (active || previous != ProductiveState::starting));
         if (changed && active) checkpoint(true, s.productive_health.reason);
@@ -520,36 +532,72 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
             else if (!emit) ++s.stale_dropped;
         }
     };
+    auto solver_idle = [&] {
+        if (pipeline) {
+            std::lock_guard lock(stream.mutex);
+            return stream.in_flight == 0 && !stream.failure;
+        }
+        return !worker.joinable();
+    };
+    auto idle_wait = [&] {
+        return protocol.authenticated() && !protocol.current() && solver_idle();
+    };
+    auto next_idle_beat = Clock::now();
+    auto reconnect_liveness = [&] {
+        if (Clock::now() >= next_idle_beat && solver_idle()) {
+            beat();
+            next_idle_beat = Clock::now() + std::chrono::milliseconds(100);
+        }
+    };
+    auto wait_reconnect = [&](std::chrono::milliseconds delay) {
+        const auto until = std::min(end, Clock::now() + delay);
+        while (Clock::now() < until && !stop.stop_requested()) {
+            reconnect_liveness();
+            telemetry(PoolState::reconnecting);
+            if (config.checkpoint && Clock::now() >= next_checkpoint) {
+                checkpoint(false);
+                next_checkpoint = Clock::now() + std::chrono::seconds(5);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    };
     try {
         while (Clock::now() < end && !stop.stop_requested()) {
-            bool disconnected = false, authentication_failure = false;
+            bool disconnected = false, authentication_failure = false, protocol_failure = false;
             std::string_view disconnect_cause = "Connection closed";
             const auto graphs_at_connect = report.statistics.graphs_completed;
             try {
                 telemetry(PoolState::connecting);
                 Socket socket;
                 ++report.statistics.connections;
+                budget.connecting(endpoint_index);
                 const auto connect_budget = remaining_ms();
                 if (!connect_budget) break;
                 const auto& endpoint = live ? endpoints[endpoint_index] : PoolEndpoint{config.pool_host, config.port};
-                socket.connect(endpoint.host,endpoint.port,std::min(config.connect_timeout_ms,connect_budget),stop);
+                socket.connect(endpoint.host,endpoint.port,std::min(config.connect_timeout_ms,connect_budget),stop,
+                               reconnect_liveness);
                 protocol.connected(now_ms());
-                beat();
+                reconnect_liveness();
                 while (Clock::now() < end && !stop.stop_requested()) {
                     // Read replacements before handing queued shares to the socket.
                     for (unsigned i=0; i<16; ++i) {
                         auto frame = socket.receive(stop);
                         if (!frame) break;
-                        protocol.receive(*frame,now_ms());
+                        if (pipeline) {
+                            std::lock_guard lock(stream.mutex);
+                            protocol.receive(*frame,now_ms());
+                            if (protocol.current()) update_work_locked(protocol.current()->work);
+                            else update_work_locked({});
+                        } else {
+                            protocol.receive(*frame,now_ms());
+                        }
                         if (result_limit()) {
                             report.reason = "submission_limit"; break;
                         }
                         if (protocol.current() && protocol.current()->work.identity.generation != started_generation)
                             switch_at = now_ms();
-                        if (pipeline && protocol.current()) {
-                            assign_work(protocol.current()->work);
+                        if (pipeline && protocol.current())
                             started_generation = protocol.current()->work.identity.generation;
-                        }
                         if (worker.joinable() && (!protocol.current() || protocol.current()->work.identity.generation != started_generation))
                             finish(false, true);
                     }
@@ -557,6 +605,10 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
                     protocol.tick(now_ms());
                     if (pipeline) collect(true);
                     check_health(protocol.current().has_value());
+                    if (Clock::now() >= next_idle_beat && idle_wait()) {
+                        beat();
+                        next_idle_beat = Clock::now() + std::chrono::milliseconds(100);
+                    }
                     telemetry(protocol.current() ? PoolState::active :
                         protocol.authenticated() ? PoolState::waiting_for_job : PoolState::authenticating);
                     if (config.checkpoint && Clock::now() >= next_checkpoint) {
@@ -592,12 +644,22 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
                         report.reason = "submission_limit"; break;
                     }
                     if (pipeline) {
-                        std::lock_guard lock(stream.mutex);
-                        const auto& s = report.statistics;
-                        if (stream.done && stream.candidates.empty() &&
-                            s.submissions == s.accepted+s.rejected+s.remote_stale+s.lost_submissions) {
-                            if (!config.max_graphs) throw SolverFault("unlimited pool pipeline exited");
-                            report.reason = "graph_limit"; break;
+                        bool failed = false;
+                        {
+                            std::lock_guard lock(stream.mutex);
+                            failed = bool(stream.failure);
+                            if (!failed) {
+                                const auto& s = report.statistics;
+                                if (stream.done && stream.candidates.empty() &&
+                                    s.submissions == s.accepted+s.rejected+s.remote_stale+s.lost_submissions) {
+                                    if (!config.max_graphs) throw SolverFault("unlimited pool pipeline exited");
+                                    report.reason = "graph_limit"; break;
+                                }
+                            }
+                        }
+                        if (failed) {
+                            collect(true);
+                            continue;
                         }
                     }
                     if (!pipeline && protocol.current()) {
@@ -652,10 +714,23 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
                     }
                     socket.wait_for_input(std::min(poll_ms,remaining_ms()));
                 }
-            } catch (const AuthenticationError&) { authentication_failure = true; disconnected = true; disconnect_cause = "Authentication rejected"; }
-              catch (const DeadlineError&) { ++report.statistics.timeouts; disconnected = true; disconnect_cause = "Response or connection timed out"; }
-              catch (const ProtocolError&) { ++report.statistics.protocol_errors; disconnected = true; disconnect_cause = "Pool protocol error"; }
-              catch (const Disconnected&) { disconnected = true; }
+            } catch (const PoolCapacityError&) {
+                disconnected = true;
+                disconnect_cause = "Pool login capacity temporarily exhausted";
+            } catch (const AuthenticationError&) {
+                authentication_failure = true;
+                disconnected = true;
+                disconnect_cause = "Authentication rejected";
+            } catch (const DeadlineError&) {
+                ++report.statistics.timeouts;
+                disconnected = true;
+                disconnect_cause = "Response or connection timed out";
+            } catch (const ProtocolError&) {
+                ++report.statistics.protocol_errors;
+                protocol_failure = true;
+                disconnected = true;
+                disconnect_cause = "Pool protocol error";
+            } catch (const Disconnected&) { disconnected = true; }
             finish(false);
             if (pipeline) assign_work({});
             protocol.disconnected();
@@ -664,40 +739,39 @@ Report run(const RunConfig& config, const solver::Solver* solver, const PoolPipe
             if (!disconnected) break;
             if (live && report.statistics.graphs_completed != graphs_at_connect) {
                 retries = 0;
-                endpoint_failures = 0;
+                budget.productive(endpoint_index);
             }
             ++report.statistics.pool_failures;
             telemetry(PoolState::reconnecting);
-            ++endpoint_failures;
-            const bool multiple = endpoints.size() > 1;
-            const bool switch_pool = multiple &&
-                (authentication_failure || endpoint_failures >= config.failover_after);
-            if (switch_pool) {
+            const bool permanent = authentication_failure || protocol_failure;
+            const auto target = budget.next(endpoint_index, permanent);
+            if (!target) {
+                report.reason = authentication_failure ? "authentication_failed" :
+                    protocol_failure ? "protocol_error" : "reconnect_limit";
+                break;
+            }
+            if (*target != endpoint_index) {
                 const auto previous = endpoint_index;
-                endpoint_index = (endpoint_index + 1) % endpoints.size();
-                endpoint_failures = 0;
+                endpoint_index = *target;
                 retries = 0;
                 ++report.statistics.pool_switches;
                 if (config.protocol.log)
                     config.protocol.log("{\"event\":\"pool_switch\",\"from\":" +
                         std::to_string(previous) + ",\"to\":" + std::to_string(endpoint_index) +
                         ",\"failures\":" + std::to_string(report.statistics.pool_failures) + "}");
-                const auto delay = backoff_ms(static_cast<unsigned>(std::min<std::uint64_t>(report.statistics.pool_switches, 10)),
+                const auto delay = backoff_ms(
+                    static_cast<unsigned>(std::min<std::uint64_t>(report.statistics.pool_switches, 10)),
                     config.backoff_initial_ms,config.backoff_max_ms);
-                const auto until = std::min(end,Clock::now()+std::chrono::milliseconds(delay));
-                while (Clock::now() < until && !stop.stop_requested()) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                wait_reconnect(std::chrono::milliseconds(delay));
                 continue;
             }
-            if (authentication_failure) { report.reason = "authentication_failed"; break; }
-            if (retries == config.max_reconnects) { report.reason = "reconnect_limit"; break; }
             const auto delay = backoff_ms(retries++,config.backoff_initial_ms,config.backoff_max_ms);
             ++report.statistics.reconnects;
             if (config.protocol.human_events && config.protocol.log)
                 config.protocol.log("{\"event\":\"reconnect\",\"attempt\":" + std::to_string(retries) +
                     ",\"backoff_ms\":" + std::to_string(delay) + ",\"cause\":\"" +
                     std::string(disconnect_cause) + "\"}");
-            const auto until = std::min(end,Clock::now()+std::chrono::milliseconds(delay));
-            while (Clock::now() < until && !stop.stop_requested()) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            wait_reconnect(std::chrono::milliseconds(delay));
         }
     } catch (const Cancelled&) { report.reason = "cancelled"; finish(false); protocol.disconnected(); }
     catch (const ProductiveFault&) {
@@ -730,6 +804,7 @@ Report run_local(const RunConfig& config, const solver::Solver& solver, std::sto
     bounded.duration_ms = config.duration_ms.value_or(2000);
     bounded.max_submissions = config.max_submissions.value_or(1);
     bounded.max_graphs = config.max_graphs.value_or(4);
+    if (!bounded.max_reconnects) bounded.max_reconnects = 2;
     return run(bounded,&solver,nullptr,false,stop);
 }
 Report run_pool(const RunConfig& config, const solver::Solver& solver, std::stop_token stop) {

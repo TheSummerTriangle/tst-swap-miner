@@ -1030,6 +1030,7 @@ int main(int argc, char** argv) {
         if (!run) throw std::invalid_argument("explicit --run required");
         auto has = [&](std::string_view key) { return std::find(seen.begin(), seen.end(), key) != seen.end(); };
         const bool live = !config.pools.empty();
+        if (!live && !config.max_reconnects.has_value()) config.max_reconnects = 2;
         if (has("--observatory-state") && (!worker || heartbeat_path.empty() || observatory_state.empty()))
             throw std::invalid_argument("Observatory state path requires a supervised worker");
         if (has("--observatory-api-port") && !worker)
@@ -1766,10 +1767,23 @@ int main(int argc, char** argv) {
                     monitor_port, *store, std::filesystem::path{}, std::move(api));
             }
         }
+        std::atomic<bool> rate_limited{false};
+        std::optional<double> initial_power_limit;
         std::unique_ptr<tst::observatory::Feed> feed;
-        if (display || monitor || store || telemetry_json || !observatory_state.empty()) {
+        if (live || display || monitor || store || telemetry_json || !observatory_state.empty()) {
             feed = std::make_unique<tst::observatory::Feed>(config.report_interval_ms,
                 [&](const tst::observatory::Snapshot& snapshot, bool report) {
+                    bool limited = false;
+                    if (!snapshot.devices.empty()) {
+                        const auto& board = snapshot.devices.front().board;
+                        if (!board.telemetry_stale) {
+                            if (!initial_power_limit && board.enforced_power_limit_w)
+                                initial_power_limit = board.enforced_power_limit_w;
+                            limited = board.thermal_throttle || (initial_power_limit && board.enforced_power_limit_w &&
+                                *board.enforced_power_limit_w < *initial_power_limit * 0.95);
+                        }
+                    }
+                    rate_limited.store(limited);
                     auto json = std::string{};
                     if (display || store || !observatory_state.empty() || telemetry_json) {
                         json = tst::observatory::json(snapshot);
@@ -1789,6 +1803,7 @@ int main(int argc, char** argv) {
                 }, advanced_thermal);
             if (feed) feed->guardian(guardian_requested ? "armed" : "disabled");
             config.telemetry = [&](const auto& snapshot) { feed->submit(snapshot); };
+            config.productive_rate_limited = [&] { return rate_limited.load(); };
         }
         DeviceDisplay describe_device;
         if (feed) describe_device = [&](tst::console::Device device) {
@@ -2081,6 +2096,9 @@ int main(int argc, char** argv) {
         }
         const bool completed = result.reason == "submission_limit" ||
             (live && s.jobs && s.graphs_completed && (result.reason == "duration_limit" || result.reason == "graph_limit"));
+        if (worker && config.max_reconnects && (result.reason == "reconnect_limit" ||
+                result.reason == "authentication_failed" || result.reason == "protocol_error"))
+            return tst::supervisor::pools_exhausted_exit;
         return completed ? 0 : result.reason == "cancelled" ? 130 : 3;
     } catch (const tst::stratum::ProductiveFault& e) {
         if (display) display->message("WARNING", std::string("Solver recovery requested: ") + e.what());

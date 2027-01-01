@@ -206,6 +206,7 @@ struct GraphAttempt {
     Clock::time_point start;
     x10::TailTiming timing;
     unsigned fault = 0;
+    bool limit_search = true;
     u32 survivors = 0;
     double recovery_seconds = 0;
     double fallback_seconds = 0;
@@ -468,6 +469,10 @@ void run_fallback(tst::cuda::CudaSolver& reference, GraphAttempt& attempt, std::
 #endif
     auto result = reference.solve(job, limits, stop);
     reference.release_resources();
+    // A requested stop during V2 is an ordinary cancellation, not a failed
+    // recovery. An unsolicited cancelled/incomplete result remains a fault.
+    if (result.status == tst::solver::Status::cancelled)
+        x10::check_cancelled(stop);
     switch (tst::solver::fallback_verdict(result.status, result.candidates.size(), limits.max_solutions)) {
     case tst::solver::FallbackVerdict::over_limit:
         throw std::runtime_error("V2 fallback over the solution limit (solution_limit): more than " +
@@ -536,6 +541,14 @@ public:
             extra_survivors_[s - 1].emplace();
         if (const char* c = std::getenv("X10_SEARCH_CAP"))
             search_cap_ = static_cast<u32>(std::strtoul(c, nullptr, 10));
+        // Qualification-only bound: apply the existing stricter search cap
+        // to a deterministic prefix of the ordered graph sequence. The normal
+        // capacity guard is always enforced, including after the prefix.
+        if (const char* c = std::getenv("X10_SEARCH_CAP_GRAPHS")) {
+            if (!std::getenv("X10_SEARCH_CAP"))
+                throw std::invalid_argument("X10_SEARCH_CAP_GRAPHS requires X10_SEARCH_CAP");
+            limited_search_graphs_ = tst::c29s::parse_u32(c);
+        }
 #if X10_ALIAS_TRIM
         // X10_ALIAS_FINISHER=x10 runs the unchanged X10 search on the residue
         // (a comparison arm); the default is the S1 finisher, one per lane.
@@ -620,6 +633,7 @@ public:
         Attempt attempt{};
         attempt.start = Clock::now();
         attempt.job = std::move(job);
+        attempt.limit_search = !limited_search_graphs_ || index < *limited_search_graphs_;
 #ifdef TST_SESSION_SHIP
         if (!pool_current(attempt.job)) {
             attempt.stale = true;
@@ -708,7 +722,8 @@ public:
         // three keeps every buffer in bounds. A longer list faults (and takes
         // the exact V2 fallback) instead of being inserted. (D: all three are
         // 2^20; K': 2^23.)
-        const u32 search_cap = std::min<u32>(graph_cap(*attempt.search_graph), search_cap_);
+        const u32 search_cap = std::min<u32>(graph_cap(*attempt.search_graph),
+            attempt.limit_search ? search_cap_ : MAXEDGES);
         if (search_nedges > search_cap) {
             std::fprintf(stderr, "x10-search-cap %u nedges=%u cap=%u\n", attempt.job.nonce, search_nedges,
                          search_cap);
@@ -932,6 +947,7 @@ private:
     Clock::time_point first_completion_{}, last_completion_{};
     // Edge-cap guard limit; X10_SEARCH_CAP (test hook) lowers it below MAXEDGES.
     u32 search_cap_ = MAXEDGES;
+    std::optional<unsigned> limited_search_graphs_;
 
     // Largest edge list the cycle finder's graph can take without writing past
     // its links (2*MAXEDGES), adjacency (2*MAXNODES) or compressor table.

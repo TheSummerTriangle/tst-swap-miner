@@ -452,7 +452,7 @@ int main(int argc, char** argv) {
                                  {"Mining config", "SCH1-64K (XWP) only; single GPU; automatic tuning unavailable."},
                                  {"Protections", "Guardian optional (thermal limits + watchdog); Observatory optional (loopback only)."},
                                  {"Advanced thermal", "Aurel optional, display-only, disabled by default; no NVIDIA library is bundled. The optional authenticated lightweight installer runs only with explicit consent, requires no root and makes no system changes."}};
-                screen.note = "Configuration target: ~/.config/tst-miner/config.json";
+                screen.note = "Configuration target: ~/.config/tst-swap-miner/config.json";
             } else if (state == "error") {
                 screen.step = "STEP 2 OF 12";
                 screen.title = "Primary mining pool";
@@ -477,8 +477,8 @@ int main(int argc, char** argv) {
                 screen.step = "COMPLETE";
                 screen.title = "Setup complete";
                 screen.body = {"Configuration saved and validated.", ""};
-                screen.fields = {{"File", "~/.config/tst-miner/config.json"}, {"Profile", "default"},
-                                 {"Start mining", "./tst-miner --run --config \"~/.config/tst-miner/config.json\" --profile \"default\""}};
+                screen.fields = {{"File", "~/.config/tst-swap-miner/config.json"}, {"Profile", "default"},
+                                 {"Start mining", "./tst-swap-miner --run --config \"~/.config/tst-swap-miner/config.json\" --profile \"default\""}};
                 screen.note = "Mining never starts automatically. Run --diagnostics for a local health check.";
                 screen.footer = "Press Enter to exit";
             } else if (state == "review") {
@@ -491,7 +491,7 @@ int main(int argc, char** argv) {
                                  {"Advanced thermal", "disabled (optional)"},
                                  {"Statistics", "persistent with history"}, {"Console", "compact"},
                                  {"Limits", "single GPU; automatic tuning unavailable"},
-                                 {"Profile", "default"}, {"Save to", "~/.config/tst-miner/config.json"}};
+                                 {"Profile", "default"}, {"Save to", "~/.config/tst-swap-miner/config.json"}};
                 screen.hint = "t: optional bounded pool connectivity check (no login, no shares)";
             } else {
                 screen.title = "Setup";
@@ -724,9 +724,9 @@ int main(int argc, char** argv) {
                 startup.worker = "rtx3080";
                 startup.cpu_workers = 3;
                 startup.profile = "default";
-                startup.config_path = "~/.config/tst-miner/config.json";
+                startup.config_path = "~/.config/tst-swap-miner/config.json";
                 startup.config_summary =
-                    "profile: default (~/.config/tst-miner/config.json) | login=<redacted> | "
+                    "profile: default (~/.config/tst-swap-miner/config.json) | login=<redacted> | "
                     "password=<redacted> | console detailed | guardian armed | stats on";
                 startup.memory_layout = "12G";
                 startup.guardian_state = "Armed";
@@ -915,7 +915,7 @@ int main(int argc, char** argv) {
             periodic.mining.pool_state = tst::stratum::PoolState::active;
             tst::console::Startup startup;
             startup.pool = "pool.example:14650";
-            startup.worker = "atlas";
+            startup.worker = "rig1";
             const auto output = capture([&] {
                 tst::console::Display display(summary_options, startup, true);
                 display.stats(periodic);
@@ -943,7 +943,7 @@ int main(int argc, char** argv) {
                   line_contains_both(output, "Accepted", "459") &&
                   line_contains_both(output, "Pool", "Connected") &&
                   line_contains_both(output, "Endpoint", "pool.example:14650") &&
-                  line_contains_both(output, "Worker", "atlas"),
+                  line_contains_both(output, "Worker", "rig1"),
                   "structured session dashboard field mismatch");
             check(output.find("GPU Board Energy") == std::string::npos &&
                   output.find("Rate N/A") == std::string::npos &&
@@ -1391,6 +1391,9 @@ int main(int argc, char** argv) {
                   aggregate.find("g/J") == std::string::npos,
                   "aggregate efficiency fabricated when measurements are unavailable");
         }
+        check(tst::console::style::terminal_title_sequence("TST Swap Miner") ==
+                  "\x1b]0;TST Swap Miner\a",
+              "terminal title sequence does not carry the canonical product name");
         {
             const auto banner_startup = [&] {
                 tst::console::Startup startup;
@@ -1400,7 +1403,7 @@ int main(int argc, char** argv) {
                 startup.cpu_workers = 3;
                 startup.profile = "default";
                 startup.config_summary =
-                    "profile: default (~/.config/tst-miner/config.json) | login=<redacted> | "
+                    "profile: default (~/.config/tst-swap-miner/config.json) | login=<redacted> | "
                     "password=<redacted> | console detailed | guardian armed | stats on";
                 startup.memory_layout = "12G";
                 startup.guardian_state = "Armed";

@@ -665,8 +665,32 @@ def run_guardian_conflict(root, driver, thermals, resolve, multi=False):
         check(cfg["guardian"]["directory"] is None, "explicit Guardian disable not applied")
 
 
-def run_aurel_default(root, driver, library, mode):
-    env = gpu_env(driver, "none", TST_NVAPI_LIBRARY=str(library), TST_FAKE_NVAPI_BUS="1")
+# The Linux pairing Guardian accepts as authoritative for VRAM junction.
+QUALIFIED_LINUX_DRIVER = "620.70.10"
+UNQUALIFIED_DRIVER = "560.35.03"
+
+
+def compile_driver_stack(root, name, driver_line):
+    """A preload library plus the /proc files it serves for one simulated stack."""
+    proc = root / name
+    proc.mkdir(parents=True, exist_ok=True)
+    (proc / "osrelease").write_text("6.8.0-generic\n")
+    (proc / "version").write_text("Linux version 6.8.0-generic (synthetic)\n")
+    (proc / "driver_version").write_text(driver_line + "\n")
+    library = root / "libsimulated-driver-stack.so"
+    if not library.exists():
+        result = subprocess.run(["cc", "-shared", "-fPIC", "-O0", "-o", str(library),
+                                 str(source_root / "tests/fixtures/simulated_driver_stack.c"), "-ldl"],
+                                capture_output=True, text=True)
+        check(result.returncode == 0, "driver stack fixture compile failed: " + result.stderr)
+    return {"LD_PRELOAD": str(library), "TST_SIMULATED_PROC": str(proc),
+            "ASAN_OPTIONS": "verify_asan_link_order=0"}
+
+
+def run_aurel_default(root, driver, library, mode, stack):
+    version = UNQUALIFIED_DRIVER if mode == "unqualified-driver" else QUALIFIED_LINUX_DRIVER
+    env = gpu_env(driver, "none", TST_NVAPI_LIBRARY=str(library), TST_FAKE_NVAPI_BUS="1",
+                  TST_FAKE_NVML_DRIVER_VERSION=version, **stack)
     if mode == "unsupported":
         env["TST_FAKE_NVAPI_UNSUPPORTED"] = "1"
     if mode == "existing-disabled":
@@ -696,7 +720,8 @@ def run_aurel_default(root, driver, library, mode):
     finally:
         wizard.kill()
     cfg = settings(path)
-    check(cfg["observatory"]["advanced_thermal"] == (mode == "installed"),
+    # An unqualified driver keeps display-only monitoring but must not arm.
+    check(cfg["observatory"]["advanced_thermal"] == (mode in ("installed", "unqualified-driver")),
           f"{mode}: incorrect saved Aurel preference")
     check(cfg["observatory"]["monitor_port"] is None,
           "Aurel enabled unrelated monitoring")
@@ -840,9 +865,15 @@ with tempfile.TemporaryDirectory(prefix="tst-setup-pty-") as temporary:
         library = base / "libnvidia-api.so.1"
         shutil.copyfile(sys.argv[4], library)
         library.chmod(0o700)
-        for mode in ("installed", "unavailable", "unsupported", "existing-disabled", "custom-disabled"):
+        conventional = compile_driver_stack(base / "stack", "conventional",
+            f"NVRM version: NVIDIA UNIX x86_64 Kernel Module  {QUALIFIED_LINUX_DRIVER}  (synthetic)")
+        community = compile_driver_stack(base / "stack", "community",
+            "NVRM version: nvdriver clean-room module (synthetic)")
+        for mode in ("installed", "unavailable", "unsupported", "existing-disabled", "custom-disabled",
+                     "unqualified-driver", "community-stack"):
             run_aurel_default(base / mode, driver,
-                              base / "missing.so" if mode == "unavailable" else library, mode)
+                              base / "missing.so" if mode == "unavailable" else library, mode,
+                              community if mode == "community-stack" else conventional)
         print(f"PASS: {checks} Aurel wizard default assertions; synthetic hardware, no mining")
         sys.exit(0)
     if "--handoff-only" in sys.argv[3:]:

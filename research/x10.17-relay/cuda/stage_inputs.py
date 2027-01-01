@@ -10,8 +10,8 @@ the qualified derived hashes.
 
 The Windows workspace base is the file selection of tst-miner commit
 3545e39f43aa70b43258925b6c6ef57bb6705dae with Git's CRLF checkout convention applied.
-It is reconstructed from that commit when the repository has it, and otherwise from the
-vendored snapshot in workspace-base/, checked against workspace-lock.json. The two pinned
+It is staged from the vendored workspace-base/ snapshot when present, checked against
+workspace-lock.json, and otherwise reconstructed from that commit through git archive. The two pinned
 files are verified by SHA-256 before the V2-limit patch files are overlaid.
 """
 import argparse
@@ -277,16 +277,18 @@ def _materialize_workspace(dest, repo, commit, overlay_v2):
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
-    archive = subprocess.run(
-        ["git", "-C", str(repo), "archive", "--format=tar", commit],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if archive.returncode:
-        # Repositories without the original tst-miner history (tst-swap-miner) carry the pinned
-        # base as a verified snapshot instead. Same files, same hashes, same modes.
-        if commit != WS_COMMIT or not WS_SNAPSHOT.is_dir():
-            raise RuntimeError("git archive failed: " + archive.stderr.decode(errors="replace"))
+    if commit == WS_COMMIT and WS_SNAPSHOT.is_dir() and WS_LOCK_DEFAULT.is_file():
+        # Prefer the pinned, sanitized workspace snapshot so public and private
+        # clones stage byte-identical build inputs even when the historical
+        # commit is present with different documentation bytes.
         _copy_workspace_snapshot(dest)
         archive = None
+    else:
+        archive = subprocess.run(
+            ["git", "-C", str(repo), "archive", "--format=tar", commit],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if archive.returncode:
+            raise RuntimeError("git archive failed: " + archive.stderr.decode(errors="replace"))
     selected = []
     tar_stream = io.BytesIO(archive.stdout) if archive is not None else None
     with (tarfile.open(fileobj=tar_stream, mode="r:") if tar_stream is not None

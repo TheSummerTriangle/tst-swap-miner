@@ -10,15 +10,15 @@ Validate without starting mining (release package; source developers may use the
 `tst-session` target for the same commands):
 
 ```sh
-./tst-miner --validate-config examples/config/mocha.json
-./tst-miner --validate-config examples/config/mocha.json --profile lan-guardian
-./tst-miner --validate-config examples/config/minimal-mainnet.json
+./tst-swap-miner --validate-config examples/config/mocha.json
+./tst-swap-miner --validate-config examples/config/mocha.json --profile lan-guardian
+./tst-swap-miner --validate-config examples/config/minimal-mainnet.json
 ```
 
 Generate a fresh template:
 
 ```sh
-./tst-miner --generate-config ~/.config/tst-miner/config.json
+./tst-swap-miner --generate-config ~/.config/tst-swap-miner/config.json
 ```
 
 - `mocha.json`: shared defaults plus `default`, `detailed`, `quiet`, `mainnet`,

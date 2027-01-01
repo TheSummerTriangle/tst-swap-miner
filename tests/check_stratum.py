@@ -74,6 +74,8 @@ for args in [('--coin',), ('--coin', 'unknown'), ('--coin', 'xwp', '--coin', 'xw
 code, report, events=session('accept', ('--coin', 'xwp'))
 check(code == 0 and report['accepted'] == 1 and any(event['method'] == 'submit' and event['valid'] for event in events),
       'explicit XWP selection changed the Swap session')
+check([event['method'] for event in events] == ['login', 'getjobtemplate', 'submit'],
+      'quiet healthy chain emitted additional protocol traffic')
 for scenario in ['accept','fragmented','job-on-login','job-params','wide','replace','delay','flood']:
     code, report, events=session(scenario)
     check(code==0 and report['accepted']==1 and report['submissions']==1, f'{scenario}: accepted lifecycle failed {report}')
@@ -96,6 +98,29 @@ for scenario in ['malformed','oversized']:
     check(code==3 and report['protocol_errors']==1 and report['graphs_started']==0, 'malformed frame was used')
 code, report, _=session('auth-reject')
 check(code==3 and report['authentication_failures']==1 and report['reconnects']==0,'authentication rejection retried')
+# Known temporary login capacity (-32508) is retried with bounded backoff,
+# while genuine invalid credentials above remain a permanent auth failure.
+pool=module.MockPool('login-capacity', lifetime=6)
+thread=threading.Thread(target=pool.serve, daemon=True);thread.start()
+try:
+    r=subprocess.run([cli,'--run','--port',str(pool.port),'--max-reconnects','3'],
+                     capture_output=True,text=True,timeout=8)
+    check(r.stdout.startswith('{'),f'login-capacity: no session report: {r.stderr}')
+    j=json.loads(r.stdout)
+    check(r.returncode==0 and j['accepted']==1 and j['submissions']==1 and
+          j['connections']==3 and j['reconnects']==2 and
+          j['authentication_failures']==0 and j['protocol_errors']==0 and
+          j['timeouts']==0,
+          f'login capacity did not recover with bounded retries: {j}')
+    gaps=[pool.accept_times[i+1]-pool.accept_times[i]
+          for i in range(len(pool.accept_times)-1)]
+    check(len(gaps)==2 and 0.15 <= gaps[0] <= 0.8 and 0.30 <= gaps[1] <= 1.2 and
+          gaps[1] >= gaps[0],
+          f'login capacity backoff was not bounded/growing: {gaps}')
+finally:
+    pool.close();thread.join(timeout=2)
+    check(not thread.is_alive(),'login-capacity mock leaked')
+    if pool.failure:raise pool.failure
 code, report, _=session('timeout',('--response-timeout-ms','100'))
 check(code==3 and report['timeouts']==1 and report['graphs_started']==0,'response timeout failed')
 code, report, _=session('delay',('--response-timeout-ms','100'))
@@ -220,11 +245,257 @@ for mode, connections in [('--test-pool-duration', 1), ('--test-pool-day', 1),
                 if proc.poll() is None:
                     proc.kill()
 
+for error_code in (-32506, -32508):
+    with socket.socket() as listener:
+        listener.bind(('127.0.0.1', 0))
+        listener.settimeout(5)
+        listener.listen(1)
+        port = listener.getsockname()[1]
+        with subprocess.Popen([protocol_test, '--test-pool-pause-pipeline', str(port)],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+            try:
+                connection, _ = listener.accept()
+                with connection, connection.makefile('rb') as stream:
+                    connection.settimeout(3)
+                    request = json.loads(stream.readline())
+                    check(request['method'] == 'login', 'pause: login missing')
+                    login = json.loads(recording[1])
+                    login['id'] = request['id']
+                    connection.sendall(json.dumps(login).encode() + b'\n')
+                    request = json.loads(stream.readline())
+                    check(request['method'] == 'getjobtemplate', 'pause: job request missing')
+                    error = {'jsonrpc': '2.0', 'id': request['id'],
+                             'method': 'getjobtemplate',
+                             'error': {'code': error_code, 'message': 'temporary no work'}}
+                    connection.sendall(json.dumps(error).encode() + b'\n')
+                    connection.settimeout(0.15)
+                    try:
+                        extra = connection.recv(4096)
+                        check(not extra, f'pause {error_code}: client sent traffic while waiting')
+                    except socket.timeout:
+                        pass
+                    listener.settimeout(0.05)
+                    try:
+                        extra_connection, _ = listener.accept()
+                        extra_connection.close()
+                        check(False, f'pause {error_code}: client reconnected while waiting')
+                    except socket.timeout:
+                        pass
+                    connection.settimeout(3)
+                    fresh = json.loads(recording[3])['result']
+                    push = {'jsonrpc': '2.o', 'id': 'Stratum',
+                            'method': 'getjobtemplate', 'result': fresh}
+                    connection.sendall(json.dumps(push).encode() + b'\n')
+                    stdout, stderr = proc.communicate(timeout=4)
+                    check(proc.returncode == 0, f'pause {error_code} resume failed: {stdout} {stderr}')
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+
+with socket.socket() as listener:
+    listener.bind(('127.0.0.1', 0))
+    listener.settimeout(5)
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    fixture_path = root / 'tests/fixtures/swap-mainnet-16276124.txt'
+    header = fixture_path.read_text().splitlines()[0]
+    with subprocess.Popen([protocol_test, '--test-pool-stale-pipeline', str(port),
+                           str(fixture_path)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+        try:
+            connection, _ = listener.accept()
+            with connection, connection.makefile('rb') as stream:
+                connection.settimeout(3)
+                request = json.loads(stream.readline())
+                check(request['method'] == 'login', 'stale pipeline: login missing')
+                login = json.loads(recording[1])
+                login['id'] = request['id']
+                connection.sendall(json.dumps(login).encode() + b'\n')
+                request = json.loads(stream.readline())
+                check(request['method'] == 'getjobtemplate', 'stale pipeline: job request missing')
+                active = {'algo': 'cuckaroo', 'edgebits': 29, 'proofsize': 32,
+                          'noncebytes': 4, 'difficulty': 1, 'height': 16276148,
+                          'job_id': 'stale-A', 'pre_pow': header}
+                job_reply = {'jsonrpc': '2.0', 'id': request['id'],
+                             'method': 'getjobtemplate', 'result': active, 'error': None}
+                connection.sendall(json.dumps(job_reply).encode() + b'\n')
+                request = json.loads(stream.readline())
+                check(request['method'] == 'submit', 'stale pipeline: submit missing')
+                stale = {'id': request['id'], 'jsonrpc': '2.0', 'method': 'submit',
+                         'result': 'stale', 'error': None}
+                connection.sendall(json.dumps(stale).encode() + b'\n')
+                connection.settimeout(0.10)
+                try:
+                    extra = connection.recv(4096)
+                    check(not extra, 'stale pipeline: client sent traffic while invalidated')
+                except socket.timeout:
+                    pass
+                connection.settimeout(3)
+                fresh = dict(active, job_id='stale-B')
+                push = {'jsonrpc': '2.o', 'id': 'Stratum',
+                        'method': 'getjobtemplate', 'result': fresh}
+                connection.sendall(json.dumps(push).encode() + b'\n')
+                stdout, stderr = proc.communicate(timeout=4)
+                check(proc.returncode == 0, f'stale pipeline resume failed: {stdout} {stderr}')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+with socket.socket() as listener:
+    listener.bind(('127.0.0.1', 0))
+    listener.settimeout(5)
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    with subprocess.Popen([protocol_test, '--test-supervise-idle', str(port)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+        try:
+            connection, _ = listener.accept()
+            with connection, connection.makefile('rb') as stream:
+                connection.settimeout(3)
+                request = json.loads(stream.readline())
+                check(request['method'] == 'login', 'idle watchdog: login missing')
+                login = json.loads(recording[1])
+                login['id'] = request['id']
+                connection.sendall(json.dumps(login).encode() + b'\n')
+                request = json.loads(stream.readline())
+                check(request['method'] == 'getjobtemplate', 'idle watchdog: job request missing')
+                error = {'jsonrpc': '2.0', 'id': request['id'],
+                         'method': 'getjobtemplate',
+                         'error': {'code': -32506, 'message': 'no job available'}}
+                connection.sendall(json.dumps(error).encode() + b'\n')
+                connection.settimeout(0.2)
+                deadline = time.monotonic() + 1.6
+                while time.monotonic() < deadline:
+                    try:
+                        extra = connection.recv(4096)
+                        check(False, 'idle watchdog: child sent traffic or closed during pause')
+                    except socket.timeout:
+                        pass
+                connection.settimeout(3)
+                fresh = json.loads(recording[3])['result']
+                push = {'jsonrpc': '2.o', 'id': 'Stratum',
+                        'method': 'getjobtemplate', 'result': fresh}
+                connection.sendall(json.dumps(push).encode() + b'\n')
+                stdout, stderr = proc.communicate(timeout=6)
+                check(proc.returncode == 0, f'idle watchdog recovery failed: {stdout} {stderr}')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+with socket.socket() as listener:
+    listener.bind(('127.0.0.1', 0))
+    listener.settimeout(5)
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    with subprocess.Popen([protocol_test, '--test-supervise-active-hang', str(port)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+        try:
+            connection, _ = listener.accept()
+            with connection, connection.makefile('rb') as stream:
+                connection.settimeout(3)
+                request = json.loads(stream.readline())
+                check(request['method'] == 'login', 'active hang: login missing')
+                login = json.loads(recording[1])
+                login['id'] = request['id']
+                connection.sendall(json.dumps(login).encode() + b'\n')
+                request = json.loads(stream.readline())
+                check(request['method'] == 'getjobtemplate', 'active hang: job request missing')
+                job_reply = json.loads(recording[3])
+                job_reply['id'] = request['id']
+                connection.sendall(json.dumps(job_reply).encode() + b'\n')
+                try:
+                    stream.readline()
+                except socket.timeout:
+                    pass
+                except (ConnectionResetError, ConnectionAbortedError):
+                    # The watchdog terminates the hung Windows child abortively,
+                    # so the peer socket can be reset instead of closed cleanly.
+                    pass
+            stdout, stderr = proc.communicate(timeout=8)
+            check(proc.returncode == 0, f'active hang watchdog recovery failed: {stdout} {stderr}')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+with socket.socket() as listener:
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind(('127.0.0.1', 0))
+    listener.listen(16)
+    listener.settimeout(0.1)
+    port = listener.getsockname()[1]
+    with subprocess.Popen([protocol_test, '--test-supervise-reconnect', str(port)],
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as proc:
+        times = []
+        try:
+            deadline = time.monotonic() + 1.0
+            while time.monotonic() < deadline:
+                try:
+                    connection, _ = listener.accept()
+                except socket.timeout:
+                    continue
+                times.append(time.monotonic())
+                connection.close()
+            listener.settimeout(5)
+            connection, _ = listener.accept()
+            with connection, connection.makefile('rb') as stream:
+                connection.settimeout(3)
+                request = json.loads(stream.readline())
+                check(request['method'] == 'login', 'reconnect recovery: login missing')
+                login = json.loads(recording[1])
+                login['id'] = request['id']
+                connection.sendall(json.dumps(login).encode() + b'\n')
+                request = json.loads(stream.readline())
+                check(request['method'] == 'getjobtemplate', 'reconnect recovery: job request missing')
+                job_reply = json.loads(recording[3])
+                job_reply['id'] = request['id']
+                connection.sendall(json.dumps(job_reply).encode() + b'\n')
+                stdout, stderr = proc.communicate(timeout=8)
+                check(proc.returncode == 0, f'reconnect recovery failed: {stdout} {stderr}')
+            check(len(times) >= 3, 'outage did not exceed the previous reconnect budget')
+            gaps = [times[index + 1] - times[index] for index in range(len(times) - 1)]
+            check(all(gap >= 0.12 for gap in gaps) and gaps[-1] >= 0.35 and len(times) <= 6,
+                  f'reconnect backoff or frequency out of bounds: {gaps}')
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+for kind, scenario in [('auth', 'auth-reject'), ('protocol', 'malformed')]:
+    pool = module.MockPool(scenario, lifetime=6)
+    thread = threading.Thread(target=pool.serve, daemon=True)
+    thread.start()
+    try:
+        r = subprocess.run([protocol_test, '--test-permanent-error-child', str(pool.port), kind],
+                           capture_output=True, text=True, timeout=8)
+        check(r.returncode == 0, f'permanent single {kind} retried: {r.stdout} {r.stderr}')
+    finally:
+        pool.close(); thread.join(timeout=2)
+        check(not thread.is_alive(), 'permanent mock leaked')
+        if pool.failure: raise pool.failure
+
+for kind, scenario in [('auth', 'auth-reject'), ('protocol', 'malformed')]:
+    primary = module.MockPool(scenario, lifetime=6)
+    backup = module.MockPool(scenario, lifetime=6)
+    primary_thread = threading.Thread(target=primary.serve, daemon=True)
+    backup_thread = threading.Thread(target=backup.serve, daemon=True)
+    primary_thread.start(); backup_thread.start()
+    try:
+        r = subprocess.run([protocol_test, '--test-failover-permanent', kind,
+                            str(primary.port), str(backup.port)],
+                           capture_output=True, text=True, timeout=8)
+        check(r.returncode == 0, f'permanent failover {kind} retried: {r.stdout} {r.stderr}')
+    finally:
+        primary.close(); backup.close()
+        primary_thread.join(timeout=2); backup_thread.join(timeout=2)
+        check(not primary_thread.is_alive() and not backup_thread.is_alive(),
+              'permanent failover mock leaked')
+        if primary.failure: raise primary.failure
+        if backup.failure: raise backup.failure
+
 # Ordered-pool failover: primary disconnect -> live-fixture backup, then
-# primary -> auth-reject backup -> primary (cyclic fallback).
+# primary -> transient backup -> primary (cyclic fallback).
 for primary_scenario, backup_scenario, mode in [
         ('disconnect', 'live-fixture', '--test-failover'),
-        ('disconnect', 'auth-reject', '--test-failover-wrap')]:
+        ('disconnect', 'disconnect', '--test-failover-wrap')]:
     primary = module.MockPool(primary_scenario, lifetime=10)
     backup = module.MockPool(backup_scenario, lifetime=10)
     primary_thread = threading.Thread(target=primary.serve, daemon=True)

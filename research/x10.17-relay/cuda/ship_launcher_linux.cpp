@@ -25,6 +25,7 @@
 #include "tst/device_selection.hpp"
 #include "tst/memory_admission.hpp"
 #include "tst/version.hpp"
+#include "console_style.hpp"
 
 namespace {
 using namespace std::literals;
@@ -156,6 +157,8 @@ int main(int argc, char** argv) {
         tokens.reserve(argc > 1 ? static_cast<std::size_t>(argc - 1) : 0);
         for (int i = 1; i < argc; ++i) tokens.emplace_back(argv[i]);
         const auto parsed = tst::launcher::parse_arguments(tokens);
+        if (parsed.output_option != "json" && (isatty(STDOUT_FILENO) || isatty(STDERR_FILENO)))
+            tst::console::style::set_terminal_title(tst::product);
         if (parsed.action == tst::launcher::Action::help) {
             print_help();
             return 0;

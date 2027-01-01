@@ -9,6 +9,9 @@ three subsequent graphs. New workspaces use the same CUDA context and stream.
 import argparse
 from pathlib import Path
 import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_seeda_fault_lifecycle import extract
 
 
@@ -16,6 +19,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--check-status-errors', action='store_true',
+                        help='exercise checked read and synchronization API errors after the physical fault fixture')
     args = parser.parse_args()
     relay = args.source / 'research/x10.17-relay'
     seed = (relay / 'rp047/source/rp042_seeda_kernel.orig.cu').read_text()
@@ -112,6 +117,33 @@ int main() {
   } catch(const std::exception& e) { std::fprintf(stderr,"CUDA error: %s\n",e.what()); return 2; }
 }
 ''')
+
+    if args.check_status_errors:
+        if not checked.exists():
+            raise RuntimeError('status-error check requires checked candidate wrapper')
+        code = args.output.read_text()
+        marker = '    ensure(cudaStreamDestroy(t.stream));\n    return ok ? 0 : 1;'
+        error_checks = r'''    // These are deliberate host API argument/resource errors, not device
+    // memory faults. Keep them out of the clean memcheck/racecheck run.
+    const auto read_error = rp044_seeda_read_fault_checked(nullptr);
+    std::printf("checked_read_error=%d\n", static_cast<int>(read_error));
+    ok &= read_error != cudaSuccess;
+    (void)cudaGetLastError();
+    ensure(cudaStreamDestroy(t.stream));
+    // The destroyed handle must fail through the checked stream sync before
+    // the symbol reads; no kernel work is issued on the invalid handle.
+    t.trim_error=cudaSuccess;
+    const bool accepted=t.x10_check_capacity();
+    std::printf("checked_sync_error=%d capacity_accepted=%u fault=%u\n", static_cast<int>(t.trim_error), unsigned(accepted), t.x10_capacity_fault);
+    ok &= !accepted && t.trim_error != cudaSuccess && t.x10_capacity_fault == 0;
+    (void)cudaGetLastError();
+    ensure(cudaStreamCreateWithFlags(&t.stream,cudaStreamNonBlocking));
+    ok &= t.graph(false,0)==0;
+    ensure(cudaStreamDestroy(t.stream));
+    return ok ? 0 : 1;'''
+        if marker not in code:
+            raise RuntimeError('probe status check insertion point missing')
+        args.output.write_text(code.replace(marker, error_checks))
 
 
 if __name__ == '__main__':

@@ -39,10 +39,10 @@ int main() {
         require(health.update(40000, true, p).state == ProductiveState::mining, "healthy graph recovery");
         // A brief job replacement loses useful progress, then work resumes.
         p.dropped += 30;
-        require(health.update(50000, true, p).state == ProductiveState::recovering, "job transition grace");
+        require(health.update(50000, true, p).state == ProductiveState::degraded, "job transition grace");
         p.useful += 137; p.solver += 137;
         require(health.update(60000, true, p).state == ProductiveState::mining, "transient job switch recovered");
-        // Connection loss or explicit idle resets observation window without
+        // Connection loss or explicit idle suspends observation time without
         // making the GPU look degraded; no fixed threshold across GPUs.
         require(health.update(61000, false, p).state == ProductiveState::starting, "reconnect/idle");
         require(health.update(100000, false, p).state == ProductiveState::starting, "long pause");
@@ -65,7 +65,37 @@ int main() {
         for (unsigned i = 1; i <= 3; ++i) {
             p.dropped += 40;
             auto decision = health.update(i * 10000, true, p);
-            require(decision.state == (i == 1 ? ProductiveState::recovering : i == 2 ? ProductiveState::degraded : ProductiveState::failed), "persistent no useful work despite job churn");
+            require(decision.state == ProductiveState::degraded && decision.reason == "sustained_job_churn", "pool churn should degrade without stopping GPU");
+        }
+        health = {}; p = {}; calibrate(health, p);
+        // Thermal/profile constraint is explicit; it cannot hide actual faults.
+        for (unsigned i = 1; i <= 4; ++i) {
+            p.useful += 20; p.solver += 20;
+            auto d = health.update(20000 + i * 10000, true, p, true);
+            require(d.state == ProductiveState::degraded && d.reason == "operating_rate_limited", "thermal rate is externally limited");
+        }
+        for (unsigned i = 1; i <= 3; ++i) {
+            p.useful += 8; p.solver += 8; p.retries += 8; p.fallbacks += 8;
+            auto d = health.update(60000 + i * 10000, true, p, true);
+            require(d.state == (i == 1 ? ProductiveState::recovering : i == 2 ? ProductiveState::degraded : ProductiveState::failed), "thermal cannot mask true recovery failure");
+        }
+        // Disconnects suspend rather than erase the failure window.
+        health = {}; p = {}; calibrate(health, p);
+        std::uint64_t now = 20000;
+        for (unsigned i = 1; i <= 3; ++i) {
+            p.useful += 4; p.solver += 4;
+            health.update(now += 5000, false, p);
+            health.update(now += 60000, true, p);
+            p.useful += 4; p.solver += 4;
+            auto d = health.update(now += 5000, true, p);
+            require(d.state == (i == 1 ? ProductiveState::recovering : i == 2 ? ProductiveState::degraded : ProductiveState::failed), "reconnect masked rate loss");
+        }
+        health = {}; p = {}; calibrate(health, p);
+        for (unsigned i = 1; i <= 12; ++i) {
+            p.useful += 137 - i * 7; p.solver += 137 - i * 7;
+            auto d = health.update(20000 + i * 10000, true, p);
+            require(d.reference_gps == 13.7, "degradation ratcheted reference");
+            if (i == 12) require(d.state == ProductiveState::failed, "gradual degradation did not escalate");
         }
         // Persistent low-ratio retries still escalate even when enough graphs
         // complete, while a single isolated retry is allowed to recover.

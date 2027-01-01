@@ -15,7 +15,7 @@ Most people never edit this file. Setup writes it for you.
 | To | Do this |
 |---|---|
 | Find your settings | Linux: `~/.config/tst-swap-miner/config.json`. Windows: `%APPDATA%\tst-swap-miner\config.json` |
-| Earlier release | An existing `tst-miner` folder is still used and never moved. See [Naming transition](NAMING-TRANSITION.md) |
+| Earlier release | A legacy `tst-miner` folder is safely copied once to `tst-swap-miner`; an existing canonical folder is never overwritten. See [Naming transition](NAMING-TRANSITION.md) |
 | Change them | Run `./tst-swap-miner --setup` again |
 | Check a file without mining | `./tst-swap-miner --validate-config PATH` prints the effective profile with credentials redacted |
 | Start a saved profile | `./tst-swap-miner --run --config PATH --profile NAME` |
@@ -175,8 +175,8 @@ implemented production capabilities:
 
 | Section | Fields and defaults |
 | --- | --- |
-| `pool` | `endpoints` (`[]`), `login` (`""`, max 128), `password` (`""`, max 128; pool worker name/credential), `agent` (`"TST-Miner/Swap"`), `failover_after` (3, 1–10). At most eight ordered endpoints; each is `HOST:PORT` using a non-node port (1024–65535, excluding 19949–19951). Pooling requires a non-empty login. |
-| `session` | `coin` (`"xwp"`), `duration_ms` (`null` = unlimited), `max_graphs` (`null`), `shares` (`null`), `max_reconnects` (2, 0–10), `connect_timeout_ms` (3000, 10–5000), `response_timeout_ms` (2000, 10–60000). Positive session limits only. |
+| `pool` | `endpoints` (`[]`), `login` (`""`, max 128), `password` (`""`, max 128; pool worker name/credential), `agent` (`"TST-Swap-Miner/Swap"`), `failover_after` (3, 1–10). At most eight ordered endpoints; each is `HOST:PORT` using a non-node port (1024–65535, excluding 19949–19951). Pooling requires a non-empty login. |
+| `session` | `coin` (`"xwp"`), `duration_ms` (`null` = unlimited), `max_graphs` (`null`), `shares` (`null`), `max_reconnects` (`null` = unlimited in live mode; 0–10 retries per pool), `connect_timeout_ms` (3000, 10–5000), `response_timeout_ms` (2000, 10–60000). Positive session limits only. |
 | `worker` | `cpu_workers` (3, 1–3). Used by the release ship CPU workers; `--cpu-workers` remains available there and the deprecated `--workers` alias is preserved. |
 | `watchdog` | `enabled` (`true`), `timeout_ms` (30000, 0–600000), `max_restarts` (5, 0–20). Disabling this is equivalent to `--no-watchdog`. |
 | `guardian` | `directory` (`null`), `pci` (`null`), `core_c` / `hotspot_c` / `memory_c` (0 = disabled), `memory_junction_c` (`0` = automatic 95 °C only for authoritative qualified VRAM junction telemetry on the exact qualified device/driver pairing; 30–120 °C explicit), `hysteresis` (5, 1–20), `minimum_gps` (0–100000). Limits are 30–120 °C and must exceed hysteresis. Single-GPU thermal limits require a canonical PCI address; multi-GPU Guardian applies the configured limits independently to every selected GPU with its own PCI binding (an explicitly configured PCI must match a selected device). Requires a live pool session and watchdog supervision. |

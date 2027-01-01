@@ -12,7 +12,7 @@ import time
 
 FIXTURE = pathlib.Path(__file__).resolve().parents[1] / 'tests/fixtures/reduced-10-v1.txt'
 SCENARIOS = ('accept', 'canary', 'reject', 'stale', 'replace', 'reconnect', 'disconnect',
-             'malformed', 'oversized', 'auth-reject', 'timeout', 'fragmented',
+             'malformed', 'oversized', 'auth-reject', 'login-capacity', 'timeout', 'fragmented',
              'job-on-login', 'job-params', 'wide', 'mainnet', 'no-job', 'no-solution',
              'lost-ack', 'live-fixture', 'delay', 'flood')
 TRANSCRIPT = (pathlib.Path(__file__).resolve().parents[1] / 'tests/fixtures/micropool-reject.jsonl').read_text().splitlines()
@@ -39,6 +39,7 @@ class MockPool:
         self.events = []
         self.connected = threading.Event()
         self.connections = 0
+        self.accept_times = []
         self.failure = None
 
     def send(self, connection, message):
@@ -99,6 +100,9 @@ class MockPool:
                     if self.scenario == 'canary':
                         authenticated = True
                         self.send(connection, self.response(request, 'ok'))
+                        continue
+                    if self.scenario == 'login-capacity' and self.connections <= 2:
+                        self.send(connection, self.response(request, None, error={'code': -32508, 'message': 'session limit or identity capacity exhausted'}))
                         continue
                     if self.scenario == 'auth-reject' or credentials.get('login') != 'offline' or credentials.get('pass') != 'test-only':
                         self.send(connection, self.response(request, None, error={'code': -32504, 'message': 'invalid login'}))
@@ -173,6 +177,7 @@ class MockPool:
                     continue
                 self.connections += 1
                 self.connected.set()
+                self.accept_times.append(time.monotonic())
                 with connection:
                     try:
                         self.handle(connection, self.connections)

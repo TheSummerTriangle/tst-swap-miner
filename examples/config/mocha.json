@@ -6,7 +6,7 @@
       "endpoints": [],
       "login": "",
       "password": "",
-      "agent": "TST-Miner/Swap",
+      "agent": "TST-Swap-Miner/Swap",
       "failover_after": 3
     },
     "session": {
@@ -14,7 +14,7 @@
       "duration_ms": null,
       "max_graphs": null,
       "shares": null,
-      "max_reconnects": 2,
+      "max_reconnects": null,
       "connect_timeout_ms": 3000,
       "response_timeout_ms": 2000
     },
@@ -109,7 +109,7 @@
         "password": "YOUR_WORKER_NAME"
       },
       "session": {
-        "max_reconnects": 3
+        "max_reconnects": null
       },
       "observatory": {
         "monitor_port": 9410

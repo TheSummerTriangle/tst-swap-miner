@@ -15,6 +15,11 @@ namespace tst::supervisor {
 // the solver in a child process and restarts that child with exponential
 // backoff. The child refreshes a heartbeat file after every completed graph;
 // a stale heartbeat is treated as a hang.
+
+// A worker exits with this code once every configured pool has used up a finite
+// reconnect budget; the supervisor ends the session instead of restarting it.
+inline constexpr int pools_exhausted_exit = 8;
+
 enum class Action { run, pause, stop };
 struct Gate {
     Action action = Action::run;

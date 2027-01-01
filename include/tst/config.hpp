@@ -19,7 +19,7 @@ struct PoolSettings {
     std::vector<std::string> endpoints;
     std::string login;
     std::string password;
-    std::string agent = "TST-Miner/Swap";
+    std::string agent = "TST-Swap-Miner/Swap";
     unsigned failover_after = 3;
 };
 
@@ -28,7 +28,7 @@ struct SessionSettings {
     std::optional<unsigned> duration_ms;
     std::optional<unsigned> max_graphs;
     std::optional<unsigned> shares;
-    unsigned max_reconnects = 2;
+    std::optional<unsigned> max_reconnects;
     unsigned connect_timeout_ms = 3000;
     unsigned response_timeout_ms = 2000;
 };

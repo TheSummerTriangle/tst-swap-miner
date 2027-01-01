@@ -930,7 +930,9 @@ struct Display::Impl {
           verbosity(opt.verbosity), event_verbosity(opt.event_verbosity),
           width(terminal_width()), summary_interval_ms(opt.summary_interval_ms),
           next_summary(static_cast<double>(opt.summary_interval_ms) / 1000.0),
-          renderer([this] { run(); }) {}
+          renderer([this] { run(); }) {
+        if (human_output(opt)) set_terminal_title(tst::product);
+    }
     ~Impl() {
         {
             std::lock_guard lock(mutex);

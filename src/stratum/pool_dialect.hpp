@@ -7,7 +7,7 @@
 namespace tst::stratum {
 
 enum class PoolRequest { login, job, submit, keepalive };
-enum class PoolOutcome { accepted, stale, rejected };
+enum class PoolOutcome { accepted, stale, rejected, no_work, capacity };
 
 struct PoolReply {
     std::string id, method, error_code = "null", error_message;

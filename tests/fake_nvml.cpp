@@ -382,7 +382,9 @@ int nvmlShutdown() { FAKE_LOCK; ++shutdown_calls; return SUCCESS; }
 int nvmlSystemGetDriverVersion(char* version, unsigned int length) {
     FAKE_LOCK;
     if (!version || !length) return 2;
-    std::strncpy(version, driver_version_buffer, length - 1);
+    // Lets a CLI test present a specific driver without a control-API host.
+    const char* simulated = std::getenv("TST_FAKE_NVML_DRIVER_VERSION");
+    std::strncpy(version, simulated ? simulated : driver_version_buffer, length - 1);
     version[length - 1] = '\0';
     return SUCCESS;
 }

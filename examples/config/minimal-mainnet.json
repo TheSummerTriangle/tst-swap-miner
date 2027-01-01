@@ -11,7 +11,7 @@
     },
     "session": {
       "coin": "xwp",
-      "max_reconnects": 3
+      "max_reconnects": null
     },
     "worker": {
       "cpu_workers": 3

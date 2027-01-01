@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "tst/stratum.hpp"
+#include "tst/supervisor.hpp"
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -427,9 +429,11 @@ void failover_transport(std::uint16_t primary, std::uint16_t backup, bool wrap) 
     config.pool_host = "127.0.0.1";
     config.port = primary;
     config.failover_after = 1;
-    config.duration_ms = wrap ? 800 : 2000;
+    config.duration_ms = wrap ? 2000 : 2000;
     config.max_graphs = 1;
-    config.max_reconnects = 0;
+    config.max_reconnects = wrap ? 3 : 1;
+    config.backoff_initial_ms = 10;
+    config.backoff_max_ms = 40;
     config.connect_timeout_ms = 300;
     config.protocol.credentials = {"tst-wire-fixture.1", "x", "TST-Miner/Swap"};
     unsigned switches = 0;
@@ -446,9 +450,9 @@ void failover_transport(std::uint16_t primary, std::uint16_t backup, bool wrap) 
     };
     const auto result = run_pool(config, pipeline);
     if (wrap) {
-        check(result.reason == "duration_limit" && result.statistics.pool_switches >= 2 &&
-              result.statistics.pool_failures >= 2 && switches == result.statistics.pool_switches &&
-              result.statistics.connections >= 3, "ordered pools did not fall back to the primary");
+        check(result.reason == "reconnect_limit" && result.statistics.pool_switches >= 2 &&
+              result.statistics.pool_failures >= 3 && switches == result.statistics.pool_switches &&
+              result.statistics.connections >= 3, "bounded ordered failover did not wrap or respect its limit");
     } else {
         check(result.reason == "graph_limit" && result.statistics.pool_switches == 1 &&
               result.statistics.pool_failures >= 1 && result.statistics.jobs == 1 &&
@@ -456,6 +460,67 @@ void failover_transport(std::uint16_t primary, std::uint16_t backup, bool wrap) 
               switches == 1, "backup pool did not take over after the failure threshold");
     }
 }
+}
+
+// Drives a budget the way a session does and records the pool behind each
+// connection until no pool is eligible.
+std::string rotation(PoolBudget& budget, std::size_t limit = 64) {
+    std::string order;
+    std::optional<std::size_t> pool = 0;
+    while (pool && order.size() < limit) {
+        order += static_cast<char>('0' + *pool);
+        budget.connecting(*pool);
+        pool = budget.next(*pool, false);
+    }
+    return order;
+}
+
+void pool_budget() {
+    {
+        PoolBudget budget(2, 2, 3);
+        check(rotation(budget) == "000111", "finite limit below the threshold skipped a pool");
+    }
+    {
+        PoolBudget budget(3, 0, 3);
+        check(rotation(budget) == "012", "zero retries must still try every pool once");
+    }
+    {
+        PoolBudget budget(2, 4, 3);
+        check(rotation(budget) == "0001110011", "remaining retries were not kept per pool");
+    }
+    {
+        PoolBudget budget(1, 2, 3);
+        check(rotation(budget) == "000", "single pool limit changed");
+    }
+    {
+        PoolBudget budget(2, {}, 2);
+        check(rotation(budget, 9) == "001100110", "unlimited recovery stopped or lost its order");
+    }
+    {
+        PoolBudget budget(3, {}, 3);
+        budget.connecting(0);
+        check(budget.next(0, true) == 1u, "permanent rejection did not fail over at once");
+        budget.connecting(1);
+        check(budget.next(1, true) == 2u, "second rejection did not move on");
+        budget.connecting(2);
+        check(budget.next(2, false) == 2u, "rejected pools became eligible again");
+        budget.connecting(2);
+        check(!budget.next(2, true), "no eligible pool must end the session");
+    }
+    {
+        PoolBudget budget(2, 1, 3);
+        check(rotation(budget) == "0011", "setup");
+        budget.productive(1);
+        // The productive connection is pool 1's initial one; pool 0 is whole again.
+        std::string order;
+        std::optional<std::size_t> pool = budget.next(1, false);
+        while (pool && order.size() < 16) {
+            order += static_cast<char>('0' + *pool);
+            budget.connecting(*pool);
+            pool = budget.next(*pool, false);
+        }
+        check(order == "100", "productive session did not restore every budget");
+    }
 }
 
 void difficulty_update() {
@@ -476,6 +541,375 @@ void difficulty_update() {
     auto duplicate = changed;
     p.receive("{\"method\":\"job\",\"params\":" + duplicate + "}", 4);
     check(stats.duplicate_jobs == 1 && stats.replacements == 1, "identical difficulty job not a duplicate");
+}
+
+void temporary_pool_pause() {
+    for (const char* code : {"-32506", "-32508"}) {
+        Statistics stats;
+        ProtocolConfig cfg;
+        cfg.live = true;
+        Protocol p(cfg, stats);
+        const auto id = auth(p);
+        p.receive(response(id, "null", "getjobtemplate",
+                           std::string("{\"code\":") + code + ",\"message\":\"temporary\"}"), 2);
+        check(p.authenticated() && !p.current(), "temporary pool error dropped auth or installed work");
+        check(p.outgoing().empty() && stats.protocol_errors == 0 && stats.authentication_failures == 0,
+              "temporary pool error became protocol/auth failure or queued retry");
+        p.tick(1000000);
+        check(p.outgoing().empty(), "temporary pool wait emitted traffic");
+        p.receive("{\"id\":\"Stratum\",\"method\":\"getjobtemplate\",\"params\":" +
+                  job("\"resume-A\"", false) + "}", 1000001);
+        check(p.current().has_value() && stats.jobs == 1,
+              "fresh push did not resume after temporary pool error");
+    }
+    Statistics login_stats;
+    ProtocolConfig login_cfg;
+    login_cfg.live = true;
+    Protocol login(login_cfg, login_stats);
+    login.connected(0);
+    const auto out = login.outgoing();
+    rejects<PoolCapacityError>([&] {
+        login.receive(response(request_id(out[0]), "null", "login",
+                               "{\"code\":-32508,\"message\":\"session limit\"}"), 1);
+    });
+    check(login_stats.authentication_failures == 0 && !login.authenticated(),
+          "login capacity error changed classification to auth failure");
+
+    Statistics bad_login_stats;
+    ProtocolConfig bad_login_cfg;
+    bad_login_cfg.live = true;
+    Protocol bad_login(bad_login_cfg, bad_login_stats);
+    bad_login.connected(0);
+    const auto bad_out = bad_login.outgoing();
+    rejects<AuthenticationError>([&] {
+        bad_login.receive(response(request_id(bad_out[0]), "null", "login",
+                                   "{\"code\":-32504,\"message\":\"invalid login\"}"), 1);
+    });
+    check(bad_login_stats.authentication_failures == 1,
+          "permanent invalid credentials not classified as authentication failure");
+}
+
+void stale_work_invalidation() {
+    Statistics stats;
+    ProtocolConfig cfg;
+    cfg.keepalive_ms = 60000;
+    Protocol p(cfg, stats);
+    const auto id = auth(p);
+    p.receive(response(id, job("\"A\""), "getjobtemplate"), 2);
+    auto candidate = tst::solver::CpuReferenceSolver{}.solve(p.current()->work).candidates.at(0);
+    check(p.submit(candidate, 3), "current-job proof refused");
+    const auto sent = p.next_outgoing();
+    check(sent && sent->share_nonce == candidate.nonce, "current-job share missing");
+    check(p.submit(candidate, 4), "second current-job share refused");
+    p.receive(response(request_id(sent->text), "\"stale\"", "submit"), 5);
+    check(stats.remote_stale == 1 && stats.late_responses == 0 && !p.current() && p.authenticated(),
+          "current stale did not invalidate only active work");
+    check(!p.next_outgoing() && stats.submissions == 1 && stats.stale_dropped == 1,
+          "unsent share survived current stale invalidation");
+    check(!p.submit(candidate, 6), "invalidated work accepted a new candidate");
+
+    p.receive("{\"method\":\"job\",\"params\":" + job("\"B\"") + "}", 7);
+    check(p.current() && p.current()->wire_id.text == "B", "fresh job did not resume after stale");
+
+    Statistics late_stats;
+    Protocol q(cfg, late_stats);
+    const auto qid = auth(q);
+    q.receive(response(qid, job("\"A\""), "getjobtemplate"), 2);
+    auto old_candidate = tst::solver::CpuReferenceSolver{}.solve(q.current()->work).candidates.at(0);
+    check(q.submit(old_candidate, 3), "old-job proof refused");
+    const auto old_frame = q.next_outgoing();
+    q.receive("{\"method\":\"job\",\"params\":" + job("\"B\"") + "}", 4);
+    q.receive(response(request_id(old_frame->text), "\"stale\"", "submit"), 5);
+    check(q.current() && q.current()->wire_id.text == "B" &&
+          late_stats.remote_stale == 1 && late_stats.late_responses == 1,
+          "late stale invalidated newer work");
+    auto new_candidate = tst::solver::CpuReferenceSolver{}.solve(q.current()->work).candidates.at(0);
+    check(q.submit(new_candidate, 6), "newer work unusable after late stale");
+
+    for (const char* code : {"-32501", "-32502", "-32503"}) {
+        Statistics rejected_stats;
+        Protocol r(cfg, rejected_stats);
+        const auto rid = auth(r);
+        r.receive(response(rid, job("\"R\""), "getjobtemplate"), 2);
+        auto rejected_candidate = tst::solver::CpuReferenceSolver{}.solve(r.current()->work).candidates.at(0);
+        check(r.submit(rejected_candidate, 3), "proof refused before reject");
+        const auto frame = r.next_outgoing();
+        r.receive(response(request_id(frame->text), "null", "submit",
+                           std::string("{\"code\":") + code + ",\"message\":\"rejected\"}"), 4);
+        check(r.current() && r.authenticated() && rejected_stats.rejected == 1 &&
+              rejected_stats.remote_stale == 0,
+              "ordinary rejected share suspended valid work");
+        check(r.submit(rejected_candidate, 5), "valid work unusable after ordinary reject");
+    }
+}
+
+void pool_pause_pipeline(std::uint16_t port) {
+    RunConfig config;
+    config.pool_host = "127.0.0.1";
+    config.port = port;
+    config.max_graphs = 1;
+    config.max_reconnects = 0;
+    config.duration_ms = 3000;
+    config.protocol.credentials = {"tst-wire-fixture.1", "x", "TST-Miner/Swap"};
+    config.protocol.response_timeout_ms = 300;
+    bool started = false;
+    const PoolPipeline pipeline = [&](const PoolHooks& hooks, std::optional<unsigned> count, std::stop_token) {
+        check(count && *count == 1, "pause pipeline count changed");
+        const auto work = hooks.next();
+        check(work.nonce == 1, "pause pipeline nonce changed");
+        started = true;
+        tst::solver::Result result;
+        result.statistics.graphs_started = result.statistics.graphs_completed = 1;
+        hooks.publish(work, result);
+    };
+    const auto result = run_pool(config, pipeline);
+    check(started && result.reason == "graph_limit" && result.statistics.jobs == 1 &&
+          result.statistics.connections == 1 && result.statistics.reconnects == 0 &&
+          result.statistics.protocol_errors == 0 && result.statistics.timeouts == 0 &&
+          result.statistics.graphs_completed == 1,
+          "pool pause did not wait idle and resume on fresh push");
+}
+
+void idle_watchdog_child(std::uint16_t port, const char* heartbeat_path) {
+    RunConfig config;
+    config.pool_host = "127.0.0.1";
+    config.port = port;
+    config.max_graphs = 1;
+    config.max_reconnects = 0;
+    config.duration_ms = 6000;
+    config.protocol.credentials = {"tst-wire-fixture.1", "x", "TST-Miner/Swap"};
+    config.protocol.response_timeout_ms = 300;
+    config.watchdog_heartbeat_path = heartbeat_path;
+    bool saw_waiting = false;
+    config.telemetry = [&](const TelemetrySample& sample) {
+        if (sample.pool_state == PoolState::waiting_for_job) saw_waiting = true;
+    };
+    bool started = false;
+    const PoolPipeline pipeline = [&](const PoolHooks& hooks, std::optional<unsigned> count, std::stop_token) {
+        check(count && *count == 1, "idle watchdog child count changed");
+        const auto work = hooks.next();
+        started = true;
+        tst::solver::Result result;
+        result.statistics.graphs_started = result.statistics.graphs_completed = 1;
+        hooks.publish(work, result);
+    };
+    const auto result = run_pool(config, pipeline);
+    check(started && saw_waiting && result.reason == "graph_limit" && result.statistics.jobs == 1 &&
+          result.statistics.connections == 1 && result.statistics.reconnects == 0 &&
+          result.statistics.protocol_errors == 0 && result.statistics.timeouts == 0 &&
+          result.statistics.graphs_completed == 1,
+          "idle watchdog child did not wait/resume or report waiting telemetry");
+}
+
+void idle_watchdog_parent(std::uint16_t port) {
+    const auto stem = (std::filesystem::temp_directory_path() /
+        ("tst-mp011c-idle-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()))).string();
+    const auto heartbeat = stem + ".heartbeat";
+    tst::supervisor::Policy policy;
+    policy.timeout_ms = 400;
+    policy.max_restarts = 0;
+    policy.backoff_initial_ms = 10;
+    policy.backoff_max_ms = 20;
+    const std::vector<std::string> command{tst::supervisor::self_executable(),
+        "--test-idle-watchdog-child", std::to_string(port), heartbeat};
+    const auto outcome = tst::supervisor::run(command, heartbeat, std::nullopt, "--duration-ms", policy);
+    std::error_code ignored;
+    std::filesystem::remove(heartbeat, ignored);
+    check(outcome.exit_code == 0 && outcome.restarts == 0 && outcome.hangs == 0 &&
+          outcome.reason == "worker_exited", "idle pool wait was restarted by watchdog");
+}
+
+void active_hang_child(std::uint16_t port, const char* heartbeat_path, const char* marker_path) {
+    if (std::filesystem::exists(marker_path)) return;
+    {
+        std::ofstream marker(marker_path);
+        check(bool(marker), "cannot create active hang marker");
+    }
+    RunConfig config;
+    config.pool_host = "127.0.0.1";
+    config.port = port;
+    config.max_reconnects = 0;
+    config.duration_ms = 5000;
+    config.protocol.credentials = {"tst-wire-fixture.1", "x", "TST-Miner/Swap"};
+    config.protocol.response_timeout_ms = 300;
+    config.watchdog_heartbeat_path = heartbeat_path;
+    const PoolPipeline pipeline = [](const PoolHooks& hooks, std::optional<unsigned>, std::stop_token token) {
+        (void)hooks.next();
+        for (int i = 0; i < 200 && !token.stop_requested(); ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    };
+    (void)run_pool(config, pipeline);
+}
+
+void active_hang_parent(std::uint16_t port) {
+    const auto stem = (std::filesystem::temp_directory_path() /
+        ("tst-mp011c-hang-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()))).string();
+    const auto heartbeat = stem + ".heartbeat";
+    const auto marker = stem + ".marker";
+    std::error_code ignored;
+    std::filesystem::remove(heartbeat, ignored);
+    std::filesystem::remove(marker, ignored);
+    tst::supervisor::Policy policy;
+    policy.timeout_ms = 400;
+    policy.max_restarts = 1;
+    policy.backoff_initial_ms = 10;
+    policy.backoff_max_ms = 20;
+    const std::vector<std::string> command{tst::supervisor::self_executable(),
+        "--test-active-hang-child", std::to_string(port), heartbeat, marker};
+    const auto outcome = tst::supervisor::run(command, heartbeat, std::nullopt, "--duration-ms", policy);
+    std::filesystem::remove(heartbeat, ignored);
+    std::filesystem::remove(marker, ignored);
+    check(outcome.hangs == 1 && outcome.restarts == 1 && outcome.exit_code == 0 &&
+          outcome.reason == "worker_exited", "stalled active worker was not recovered by watchdog");
+}
+
+void reconnect_recovery_child(std::uint16_t port, const char* heartbeat_path) {
+    RunConfig config;
+    config.pool_host = "127.0.0.1";
+    config.port = port;
+    config.max_graphs = 1;
+    config.connect_timeout_ms = 300;
+    config.duration_ms = 8000;
+    config.protocol.credentials = {"tst-wire-fixture.1", "x", "TST-Miner/Swap"};
+    config.protocol.response_timeout_ms = 300;
+    if (heartbeat_path && *heartbeat_path) config.watchdog_heartbeat_path = heartbeat_path;
+    bool started = false;
+    const PoolPipeline pipeline = [&](const PoolHooks& hooks, std::optional<unsigned> count, std::stop_token) {
+        check(count && *count == 1, "reconnect recovery child count changed");
+        const auto work = hooks.next();
+        started = true;
+        tst::solver::Result result;
+        result.statistics.graphs_started = result.statistics.graphs_completed = 1;
+        hooks.publish(work, result);
+    };
+    const auto result = run_pool(config, pipeline);
+    check(started && result.reason == "graph_limit" && result.statistics.jobs == 1 &&
+          result.statistics.connections >= 4 && result.statistics.reconnects >= 3 &&
+          result.statistics.pool_failures >= 3 && result.statistics.protocol_errors == 0 &&
+          result.statistics.timeouts == 0,
+          "default live reconnect did not recover past the previous finite budget");
+}
+
+void supervise_reconnect_parent(std::uint16_t port) {
+    const auto stem = (std::filesystem::temp_directory_path() /
+        ("tst-mp011c-reconnect-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()))).string();
+    const auto heartbeat = stem + ".heartbeat";
+    tst::supervisor::Policy policy;
+    policy.timeout_ms = 400;
+    policy.max_restarts = 0;
+    policy.backoff_initial_ms = 10;
+    policy.backoff_max_ms = 20;
+    const std::vector<std::string> command{tst::supervisor::self_executable(),
+        "--test-reconnect-recovery-child", std::to_string(port), heartbeat};
+    const auto outcome = tst::supervisor::run(command, heartbeat, std::nullopt, "--duration-ms", policy);
+    std::error_code ignored;
+    std::filesystem::remove(heartbeat, ignored);
+    check(outcome.exit_code == 0 && outcome.restarts == 0 && outcome.hangs == 0 &&
+          outcome.reason == "worker_exited", "reconnect wait caused watchdog restarts");
+}
+
+void permanent_error_child(std::uint16_t port, std::string_view kind) {
+    RunConfig config;
+    config.pool_host = "127.0.0.1";
+    config.port = port;
+    config.max_graphs = 1;
+    config.connect_timeout_ms = 300;
+    config.duration_ms = 2000;
+    config.backoff_initial_ms = 10;
+    config.backoff_max_ms = 20;
+    config.protocol.credentials = {"tst-wire-fixture.1", "x", "TST-Miner/Swap"};
+    config.protocol.response_timeout_ms = 300;
+    const PoolPipeline pipeline = [](const PoolHooks& hooks, std::optional<unsigned>, std::stop_token) {
+        (void)hooks.next();
+    };
+    const auto result = run_pool(config, pipeline);
+    if (kind == "auth") {
+        check(result.reason == "authentication_failed" &&
+              result.statistics.authentication_failures == 1 &&
+              result.statistics.connections == 1 && result.statistics.reconnects == 0,
+              "default live retried invalid credentials");
+    } else {
+        check(result.reason == "protocol_error" && result.statistics.protocol_errors == 1 &&
+              result.statistics.connections == 1 && result.statistics.reconnects == 0,
+              "default live retried incompatible protocol");
+    }
+}
+
+void permanent_failover_child(std::uint16_t primary, std::uint16_t backup, std::string_view kind) {
+    RunConfig config;
+    config.pools = {{"127.0.0.1", primary}, {"127.0.0.1", backup}};
+    config.pool_host = "127.0.0.1";
+    config.port = primary;
+    config.failover_after = 1;
+    config.max_graphs = 1;
+    config.connect_timeout_ms = 300;
+    config.duration_ms = 2000;
+    config.backoff_initial_ms = 10;
+    config.backoff_max_ms = 20;
+    config.protocol.credentials = {"tst-wire-fixture.1", "x", "TST-Miner/Swap"};
+    config.protocol.response_timeout_ms = 300;
+    const PoolPipeline pipeline = [](const PoolHooks& hooks, std::optional<unsigned>, std::stop_token) {
+        (void)hooks.next();
+    };
+    const auto result = run_pool(config, pipeline);
+    if (kind == "auth") {
+        check(result.reason == "authentication_failed" &&
+              result.statistics.authentication_failures == 2 &&
+              result.statistics.connections == 2 && result.statistics.reconnects == 0 &&
+              result.statistics.pool_switches == 1,
+              "invalid credentials looped across endpoints");
+    } else {
+        check(result.reason == "protocol_error" && result.statistics.protocol_errors == 2 &&
+              result.statistics.connections == 2 && result.statistics.reconnects == 0 &&
+              result.statistics.pool_switches == 1,
+              "incompatible protocol looped across endpoints");
+    }
+}
+
+void pool_stale_pipeline(std::uint16_t port, const char* fixture_path) {
+    std::ifstream fixture(fixture_path);
+    std::string header, nonce_text, proof_text;
+    check(bool(std::getline(fixture, header) && std::getline(fixture, nonce_text) &&
+               std::getline(fixture, proof_text)), "stale fixture truncated");
+    const auto proof_values = tst::c29s::parse_proof(proof_text);
+    check(proof_values.size() == 32, "stale fixture proof size");
+    const auto nonce = tst::c29s::parse_u32(nonce_text);
+    RunConfig config;
+    config.pool_host = "127.0.0.1";
+    config.port = port;
+    config.max_graphs = 2;
+    config.max_reconnects = 0;
+    config.duration_ms = 3000;
+    config.protocol.credentials = {"tst-wire-fixture.1", "x", "TST-Miner/Swap"};
+    config.protocol.response_timeout_ms = 300;
+    std::uint64_t first_generation = 0;
+    unsigned published = 0;
+    const PoolPipeline pipeline = [&](const PoolHooks& hooks, std::optional<unsigned> count, std::stop_token) {
+        check(count && *count == 2, "stale pipeline count changed");
+        const auto first = hooks.next();
+        first_generation = first.identity.generation;
+        tst::solver::Result result;
+        result.statistics.graphs_started = result.statistics.graphs_completed = 1;
+        tst::solver::Candidate candidate{first.identity, nonce, {}};
+        std::copy(proof_values.begin(), proof_values.end(), candidate.edges.begin());
+        result.candidates.push_back(candidate);
+        hooks.publish(first, result);
+        ++published;
+        std::this_thread::sleep_for(std::chrono::milliseconds(120));
+        const auto second = hooks.next();
+        check(second.identity.generation != first_generation,
+              "invalidated job restarted before fresh push");
+        tst::solver::Result resumed;
+        resumed.statistics.graphs_started = resumed.statistics.graphs_completed = 1;
+        hooks.publish(second, resumed);
+        ++published;
+    };
+    const auto result = run_pool(config, pipeline);
+    check(published == 2 && result.reason == "graph_limit" && result.statistics.jobs == 2 &&
+          result.statistics.remote_stale == 1 && result.statistics.late_responses == 0 &&
+          result.statistics.reconnects == 0 && result.statistics.connections == 1 &&
+          result.statistics.protocol_errors == 0 && result.statistics.graphs_completed == 2,
+          "stale invalidation did not suspend and resume on fresh job");
 }
 
 int main(int argc, char** argv) {
@@ -506,6 +940,74 @@ int main(int argc, char** argv) {
                                mode == "--test-failover-wrap");
             return 0;
         }
+        if (mode == "--test-pool-pause-pipeline") {
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            pool_pause_pipeline(static_cast<std::uint16_t>(port));
+            return 0;
+        }
+        if (mode == "--test-pool-stale-pipeline") {
+            check(argc == 4, "expected pool port and fixture");
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            pool_stale_pipeline(static_cast<std::uint16_t>(port), argv[3]);
+            return 0;
+        }
+        if (mode == "--test-supervise-idle") {
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            idle_watchdog_parent(static_cast<std::uint16_t>(port));
+            return 0;
+        }
+        if (mode == "--test-idle-watchdog-child") {
+            check(argc == 4, "expected idle child heartbeat path");
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            idle_watchdog_child(static_cast<std::uint16_t>(port), argv[3]);
+            return 0;
+        }
+        if (mode == "--test-supervise-active-hang") {
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            active_hang_parent(static_cast<std::uint16_t>(port));
+            return 0;
+        }
+        if (mode == "--test-active-hang-child") {
+            check(argc == 5, "expected active hang heartbeat and marker paths");
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            active_hang_child(static_cast<std::uint16_t>(port), argv[3], argv[4]);
+            return 0;
+        }
+        if (mode == "--test-supervise-reconnect") {
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            supervise_reconnect_parent(static_cast<std::uint16_t>(port));
+            return 0;
+        }
+        if (mode == "--test-reconnect-recovery-child") {
+            check(argc == 4, "expected recovery child heartbeat path");
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            reconnect_recovery_child(static_cast<std::uint16_t>(port), argv[3]);
+            return 0;
+        }
+        if (mode == "--test-permanent-error-child") {
+            check(argc == 4, "expected permanent error kind");
+            const auto port = tst::c29s::parse_u32(argv[2]);
+            check(port <= 65535, "port overflow");
+            permanent_error_child(static_cast<std::uint16_t>(port), argv[3]);
+            return 0;
+        }
+        if (mode == "--test-failover-permanent") {
+            check(argc == 5, "expected failover permanent kind and ports");
+            const auto primary = tst::c29s::parse_u32(argv[3]);
+            const auto backup = tst::c29s::parse_u32(argv[4]);
+            check(primary <= 65535 && backup <= 65535, "port overflow");
+            permanent_failover_child(static_cast<std::uint16_t>(primary),
+                                     static_cast<std::uint16_t>(backup), argv[2]);
+            return 0;
+        }
         if (mode == "--test-live-pipeline-fault") {
             const auto port = tst::c29s::parse_u32(argv[2]);
             check(port <= 65535, "port overflow");
@@ -528,7 +1030,8 @@ int main(int argc, char** argv) {
             std::cout << "SOLVER_FAULT\n";
             return 0;
         }
-        basics(); lifecycle(); drops_queued_shares_on_replacement(); difficulty_update(); malformed(); timing(); swap_pool_keepalive();
+        pool_budget();
+        basics(); lifecycle(); drops_queued_shares_on_replacement(); difficulty_update(); temporary_pool_pause(); stale_work_invalidation(); malformed(); timing(); swap_pool_keepalive();
         check(argc == 3, "expected micropool transcript and mainnet fixture");
         recorded_micropool(argv[1], argv[2]);
         reference_public_pool();

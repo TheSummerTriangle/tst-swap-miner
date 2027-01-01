@@ -8,12 +8,17 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <vector>
 
 namespace tst::stratum {
 inline constexpr std::size_t max_frame_bytes = 16384;
 struct ProtocolError : std::runtime_error { using std::runtime_error::runtime_error; };
 struct DeadlineError : std::runtime_error { using std::runtime_error::runtime_error; };
 struct AuthenticationError : std::runtime_error { using std::runtime_error::runtime_error; };
+// The pool is temporarily unable to open another authenticated session. This
+// is distinct from a permanent credential rejection and is recoverable with
+// bounded reconnect backoff.
+struct PoolCapacityError : std::runtime_error { using std::runtime_error::runtime_error; };
 // A GPU/solver-pipeline failure. The release supervisor restarts the child on
 // this exit path; configuration and protocol failures are not retried here.
 struct SolverFault : std::runtime_error { using std::runtime_error::runtime_error; };
@@ -127,7 +132,10 @@ struct RunConfig {
     unsigned nonce_first = 1, nonce_stride = 1;
     std::function<void(const Statistics&, std::uint64_t elapsed_ms, bool mining, std::string_view reason)> checkpoint;
     std::function<void(const TelemetrySample&)> telemetry;
-    unsigned backoff_initial_ms = 25, backoff_max_ms = 200, max_reconnects = 2;
+    // Fresh read-only device telemetry indicating an external rate constraint.
+    std::function<bool()> productive_rate_limited;
+    unsigned backoff_initial_ms = 250, backoff_max_ms = 2000;
+    std::optional<unsigned> max_reconnects;
     // Search-relay CPU workers. Three is the qualified default; one is the
     // bit-identical fallback. The generic offline simulator does not use it.
     unsigned cpu_workers = 3;
@@ -137,6 +145,26 @@ struct RunConfig {
 };
 struct Report { Statistics statistics{}; std::string reason; double elapsed_seconds = 0; };
 unsigned backoff_ms(unsigned failures, unsigned initial, unsigned maximum);
+// Reconnect accounting and ordered failover for one session. A finite limit
+// gives every configured pool one initial connection plus that many retries of
+// its own; no limit retries transient failures indefinitely. A permanent
+// rejection removes the pool for the rest of the session.
+class PoolBudget {
+public:
+    PoolBudget(std::size_t pools, std::optional<unsigned> max_reconnects, unsigned failover_after);
+    // A connection to this pool is about to be attempted.
+    void connecting(std::size_t pool);
+    // The session on this pool completed graphs, so every budget is restored.
+    void productive(std::size_t pool);
+    // The pool to connect to after the session on `current` ended, or nothing
+    // when no configured pool is eligible any more.
+    std::optional<std::size_t> next(std::size_t current, bool permanent);
+private:
+    std::vector<unsigned> connections_;
+    std::vector<bool> unusable_;
+    std::optional<unsigned> max_reconnects_;
+    unsigned failover_after_, failures_ = 0;
+};
 // Public --cpu-workers parser. Accepts exactly 1, 2 or 3. --workers remains a
 // deprecated alias for the release ship build.
 unsigned parse_cpu_workers(std::string_view text);

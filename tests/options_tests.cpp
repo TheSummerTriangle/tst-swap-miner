@@ -21,8 +21,8 @@ int main() {
         check(parse_cpu_workers("3") == 3, "worker 3");
         for (std::string_view text : {"", "0", "4", "-1", "01", " 3", "3x", "auto", "10"})
             rejects([&] { (void)parse_cpu_workers(text); });
-        auto endpoint = tst::stratum::parse_pool_endpoint("192.168.1.189:14650");
-        check(endpoint.host == "192.168.1.189" && endpoint.port == 14650, "IPv4 endpoint");
+        auto endpoint = tst::stratum::parse_pool_endpoint("192.168.1.50:14650");
+        check(endpoint.host == "192.168.1.50" && endpoint.port == 14650, "IPv4 endpoint");
         endpoint = tst::stratum::parse_pool_endpoint("pool.example.org:8443");
         check(endpoint.host == "pool.example.org" && endpoint.port == 8443, "DNS endpoint");
         for (std::string_view text : {"", "host", ":14650", "host:", "host:0", "host:19950",

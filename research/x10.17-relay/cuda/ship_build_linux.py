@@ -49,7 +49,7 @@ os.environ.setdefault("TZ", "UTC")
 # the pool variants; the track-a reference is staged from the same commit as
 # the Windows reference (528c730) so its GPU code remains the tested SCH1-64K.
 POOL_PINS = {
-    "swap_sm86.relay.cu": "27a4009fbd98b3678646d8160581b5e87ce047e390699f6954493348a75441d4",
+    "swap_sm86.relay.cu": "8be5e9138c10b3230712aca40943b4ca870efeff99e1f544082e647262d8c09d",
     "mean_c29.relay.cu": "f57ca136bc43dce476bb063215017dc6130b649e7d3175be319fff4372cd0b80",
     "mean_c29.mem8.relay.cu": "5d9c53d139ed9a85f64d6de33b0ac34db8c10717bcd0ba08e3ef2a67fb550c7e",
     "tail_pipeline.hpp": "607542a58b82e4f46205cd2b827374969e1a74f567c5bd618bd11013d794055f",
